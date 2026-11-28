@@ -1483,13 +1483,16 @@ html:has(#journeyPage:not([hidden])) {
     transform: scaleY(1);
   }
   25% {
-    filter: brightness(1.9) saturate(1.5) drop-shadow(0 0 5px #ffffffaa);
-    transform: scaleY(1.14);
+    filter: brightness(1.45) saturate(1.2) drop-shadow(0 0 3px #ffffff66);
+    transform: scaleY(1.06);
   }
 }
-#chargePage .cell.charged {
-  animation: cell-breathe 2.2s ease-in-out infinite;
-  animation-delay: calc(var(--cell-index) * -0.11s);
+#chargePage #currentCells .cell.charged {
+  animation: none;
+}
+#chargePage #cells .cell.charged {
+  animation: cell-breathe 2.4s ease-in-out infinite;
+  animation-delay: calc(var(--cell-index) * -0.12s);
 }
 </style>
 </head>
