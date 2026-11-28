@@ -1348,31 +1348,6 @@ html:has(#journeyPage:not([hidden])) {
 #chargePage .battery-title {
   margin-bottom: 3px;
 }
-#chargePage .charge-plan-card {
-  height: 140px;
-  grid-template-rows: 28px minmax(0, 1fr);
-  padding: 6px 11px;
-}
-#chargePage .charge-plan-card .charge-options {
-  grid-template-rows: 34px 34px 16px;
-  gap: 4px;
-}
-#chargePage .plan-option {
-  grid-template-rows: 19px 10px;
-  gap: 5px;
-}
-#chargePage .plan-option:nth-child(1) {
-  transform: translateY(-3px);
-}
-#chargePage .plan-option:nth-child(2) {
-  transform: translateY(3px);
-}
-#chargePage .option-clock {
-  line-height: 19px;
-}
-#chargePage .option-bar {
-  height: 10px;
-}
 .range-tile {
   padding-top: 4px;
   padding-bottom: 4px;
@@ -1542,13 +1517,43 @@ html:has(#journeyPage:not([hidden])) {
   animation: cell-breathe 3s ease-in-out infinite;
   animation-delay: calc(var(--cell-index) * var(--step, 0.12s) - 3s);
 }
-#chargePage .option-clock {
-  font-size: clamp(15px, 4.6vw, 22px);
-  font-weight: 600;
+
+/* Metallic schedule: independent grid tracks, no floating decoration. */
+#chargePage .charge-plan-card{
+ height:166px; display:grid; grid-template-rows:25px minmax(0,1fr); gap:4px; padding:4px 7px 5px; border:5px solid transparent; border-radius:19px;
+ background:linear-gradient(155deg,#10352e,#061518 50%,#0c2924) padding-box,
+ radial-gradient(ellipse at 50% 0%,#faffff 0%,#74ffdb 9%,#1e9c7b 22%,transparent 43%) border-box,
+ radial-gradient(ellipse at 50% 100%,#faffff 0%,#74ffdb 8%,#158a72 25%,transparent 48%) border-box,
+ linear-gradient(135deg,#e5f3f1 0%,#809a99 8%,#f5ffff 13%,#4c6668 20%,#172c31 32%,#b5c8c6 48%,#293f43 65%,#d4e6e1 84%,#57716e 93%,#f5ffff) border-box;
+ box-shadow:inset 0 0 0 1px #3ab78f,inset 0 0 12px #26e5ac22,0 0 12px #20dba036,0 3px 8px #0009;
+ min-width:0;
 }
-#chargePage .option-clock b {
-  font-weight: 600;
-}
+#chargePage .charge-plan-card .tariff-head{display:flex;justify-content:space-between;align-items:center;gap:5px;padding:0 2px 3px;border-bottom:1px solid #367c69;min-width:0;white-space:nowrap;}
+#chargePage .tariff-head .head-group{display:flex;align-items:center;gap:5px;min-width:0;}
+#chargePage .head-group .cal{display:none;}
+#chargePage .tariff-head span{font-size:clamp(9px,2.7vw,12px);letter-spacing:0;font-weight:750;}
+#chargePage .charge-plan-card .tariff-head strong{font-size:clamp(14px,4.2vw,20px);line-height:1.15;letter-spacing:-.035em;}
+#chargePage #lateBtn{flex:none;font-size:clamp(10px,2.9vw,13px);padding:3px 2px;text-decoration:underline;background:none;border:0;color:#b6f1db;}
+#chargePage .charge-plan-card .charge-options{display:grid;grid-template-rows:40px 40px 19px;gap:3px;align-content:center;min-height:0;min-width:0;}
+#chargePage .charge-plan-card .charge-options.single{grid-template-rows:minmax(0,1fr);align-content:stretch;}
+#chargePage .plan-option{display:grid;grid-template-rows:11px 21px;gap:2px;padding:2px 5px;border:1px solid transparent;border-radius:10px;min-width:0;background:linear-gradient(180deg,#354e4d,#0a2022 37%,#071619 70%,#173832) padding-box,linear-gradient(180deg,#b1c9c5,#52736c 25%,#203b3a 65%,#75c4ac) border-box;box-shadow:inset 0 1px 1px #ffffff25,0 1px 3px #0008;}
+#chargePage .plan-name{display:flex;align-items:center;gap:4px;font-size:10px;line-height:11px;font-weight:800;font-style:italic;text-transform:uppercase;letter-spacing:.04em;color:#e4f4ee;}
+#chargePage .plan-name i{font-style:normal;color:#a6e6d2;}
+#chargePage .plan-row{display:grid;grid-template-columns:60px minmax(0,1fr) 60px;gap:4px;align-items:center;min-width:0;}
+#chargePage .time-pill{display:flex;align-items:center;justify-content:center;text-align:center;line-height:1;height:21px;padding:0 2px 1px;font-size:clamp(14px,4.2vw,19px);font-weight:800;border:1px solid;border-radius:999px;white-space:nowrap;font-variant-numeric:tabular-nums;}
+#chargePage .time-pill.cheap-time{background:linear-gradient(#235b49,#09221d 55%,#174536);border-color:#70dcb6;color:#85ffd0;box-shadow:inset 0 1px 1px #fff5,0 0 5px #1df0b933;}
+#chargePage .time-pill.peak-time{background:linear-gradient(#633741,#260f18 55%,#4a2430);border-color:#ed8798;color:#ff8b9e;box-shadow:inset 0 1px 1px #fff5,0 0 5px #ff5c7b33;}
+#chargePage .option-bar{height:15px;gap:1px;padding:1px 2px;border-radius:5px;border:1px solid #77978f;background:#020d10;box-shadow:inset 0 1px 3px #000;}
+#chargePage .option-bar i{border-radius:2px;box-shadow:inset 0 1px 1px #ffffffaa,inset 0 -1px 2px #0008;}
+#chargePage .duration-line{display:flex;justify-content:space-evenly;align-items:center;gap:4px;padding:0 3px;line-height:17px;font-size:clamp(10px,3.2vw,13px);border:1px solid #397b69;border-radius:7px;background:linear-gradient(#1c4037,#071918);white-space:nowrap;}
+#chargePage .duration-line .sq{display:inline-block;width:9px;height:9px;margin-right:4px;border-radius:2px;box-shadow:inset 0 1px 1px #ffffff90;}
+#chargePage .duration-line .sq.g{background:linear-gradient(#70ffd0,#009f66);}
+#chargePage .duration-line .sq.r{background:linear-gradient(#ff9ca4,#c92640);}
+#chargePage .duration-line .bar{width:1px;height:12px;background:#ffffff33;}
+#chargePage .plan-option.unavailable{grid-template-rows:1fr;align-items:center;}
+#chargePage .plan-option.unavailable .option-note{white-space:normal;text-align:right;font-size:11px;}
+#chargePage .premium-confirm{justify-content:center;grid-template-columns:auto auto;gap:10px;background:radial-gradient(ellipse at 50% 50%,#1dd79424,transparent 70%),linear-gradient(160deg,#1a3934,#081c1d);border:1px solid #62988a66;box-shadow:inset 0 1px 2px #d0fff030;}
+@media(max-width:360px){#chargePage .plan-row{grid-template-columns:51px minmax(0,1fr) 51px;gap:3px}#chargePage .tariff-head .head-group{gap:3px}#chargePage .charge-plan-card{padding-inline:5px}#chargePage .tariff-head strong{font-size:14px}#chargePage .tariff-head span{font-size:9px}}
 </style>
 </head>
 <body>
@@ -1583,7 +1588,7 @@ html:has(#journeyPage:not([hidden])) {
     </div>
     <section class="charge-plan-card">
       <div class="tariff-head" id="scheduleWindowRow">
-        <div class="head-group"><span>CHEAP HOURS</span><strong id="scheduleWindow">00:30 – 05:30</strong></div>
+        <div class="head-group"><span class="cal" aria-hidden="true">▦</span><span>CHEAP HOURS</span><strong id="scheduleWindow">00:30 – 05:30</strong></div>
         <button type="button" id="lateBtn">Arriving late?</button>
         <div class="late-active" id="latePill" hidden>
           <button type="button" class="late-time" id="lateEdit" aria-label="Change arrival time"><b id="lateText">03:00</b></button
@@ -1960,7 +1965,8 @@ function plan(title, start, end, parts) {
     const f = Math.max(0, Math.min(100, (boundary - i * 5) * 20));
     return `<i style="background:linear-gradient(180deg,#ffffff65,transparent 50%,#00000045),linear-gradient(90deg,${first} ${f}%,${second} ${f}%)"></i>`;
   }).join("");
-  return `<div class="plan-option"><div class="option-line"><span class="option-name">${title}</span><div class="option-clock"><b class="${early ? "peak-time" : "cheap-time"}">${time(start)}</b><span>–</span><b class="${early ? "cheap-time" : "peak-time"}">${time(end)}</b></div></div><div class="option-bar" role="img" aria-label="${early ? "Peak then cheap" : "Cheap then peak"}: ${dur(red)} peak, ${dur(green)} cheap">${cells}</div></div>`;
+  const pill = (m, peak) => `<b class="time-pill ${peak ? "peak-time" : "cheap-time"}">${time(m)}</b>`;
+  return `<div class="plan-option"><div class="plan-name"><i>▷</i>${title}</div><div class="plan-row">${pill(start, early)}<div class="option-bar" role="img" aria-label="${early ? "Peak then cheap" : "Cheap then peak"}: ${dur(red)} peak, ${dur(green)} cheap">${cells}</div>${pill(end, !early)}</div></div>`;
 }
 function unavailablePlan(title, reason) {
   return `<div class="plan-option unavailable"><div class="option-line"><span class="option-name">${title}</span><span class="option-note">${reason}</span></div></div>`;
@@ -2037,7 +2043,7 @@ function render() {
         ["green", g, cheapM],
         ["red", r, peakM],
       ]) +
-      `<div class="duration-line"><span class="cheap-time">Cheap · ${dur(cheapM)}</span><span class="peak-time">Peak · ${dur(peakM)}</span></div>`;
+      `<div class="duration-line"><span class="cheap-time"><i class="sq g"></i>Cheap · ${dur(cheapM)}</span><span class="bar"></span><span class="peak-time"><i class="sq r"></i>Peak · ${dur(peakM)}</span></div>`;
   }
   $("current").setAttribute("aria-valuenow", q);
   $("target").setAttribute("aria-valuenow", p);
