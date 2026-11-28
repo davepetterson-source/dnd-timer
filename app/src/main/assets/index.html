@@ -1251,6 +1251,129 @@ html:has(#journeyPage:not([hidden])) {
 .charge-plan-card .tariff-head.solo {
   justify-content: center;
 }
+
+/* ---------- Arriving late (in the plan card header) ---------- */
+.charge-plan-card .tariff-head {
+  justify-content: space-between;
+  gap: 6px;
+}
+.tariff-head .head-group {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+.charge-plan-card .tariff-head strong {
+  font-size: clamp(15px, 4.6vw, 22px);
+  letter-spacing: 0;
+}
+#lateBtn {
+  font: 650 clamp(11px, 3.3vw, 14px) system-ui;
+  color: #9fe9cb;
+  background: none;
+  border: 0;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  padding: 3px 0 3px 4px;
+  white-space: nowrap;
+}
+.late-active {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+.tariff-head .late-active span {
+  font-size: clamp(9px, 2.5vw, 11px);
+  white-space: nowrap;
+}
+.late-active {
+  flex-shrink: 0;
+}
+.late-time {
+  position: relative;
+  display: inline-flex;
+  padding: 0 7px;
+  border: 1px solid #4a9a7e;
+  border-radius: 8px;
+  background: #0b2620;
+}
+.late-time b {
+  font-size: clamp(15px, 4.6vw, 20px);
+  line-height: 1.15;
+  color: #e6fff4;
+  font-variant-numeric: tabular-nums;
+}
+.late-time input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  margin: 0;
+  border: 0;
+  padding: 0;
+}
+.late-active #lateClear {
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  font: 700 13px system-ui;
+  border: 1px solid #327d61;
+  border-radius: 50%;
+  background: #103c2d;
+  color: #d5ffe9;
+}
+.plan-option.unavailable {
+  opacity: 0.6;
+}
+.option-note {
+  font-size: clamp(12px, 3.6vw, 15px);
+  font-weight: 650;
+  color: #a9c6c0;
+  white-space: nowrap;
+}
+
+/* ---------- Fit the Charge screen to the phone height (no scrolling) ---------- */
+.app {
+  gap: clamp(4px, 0.8dvh, 9px);
+}
+#chargePage .gauge {
+  height: clamp(100px, 20.5dvh, 230px);
+  min-height: 0;
+  max-height: none;
+}
+#chargePage .battery .cells {
+  height: clamp(26px, 5.2dvh, 56px);
+}
+#chargePage .battery-title {
+  margin-bottom: 3px;
+}
+#chargePage .charge-plan-card {
+  height: 140px;
+  grid-template-rows: 28px minmax(0, 1fr);
+  padding: 6px 11px;
+}
+#chargePage .charge-plan-card .charge-options {
+  grid-template-rows: 31px 31px 16px;
+  gap: 3px;
+}
+#chargePage .plan-option {
+  grid-template-rows: 19px 10px;
+}
+#chargePage .option-clock {
+  line-height: 19px;
+}
+#chargePage .option-bar {
+  height: 10px;
+}
+.range-tile {
+  padding-top: 4px;
+  padding-bottom: 4px;
+}
+.stats {
+  padding-top: 5px;
+  padding-bottom: 5px;
+}
 </style>
 </head>
 <body>
@@ -1284,7 +1407,12 @@ html:has(#journeyPage:not([hidden])) {
     </div>
     <section class="charge-plan-card">
       <div class="tariff-head" id="scheduleWindowRow">
-        <span>CHEAP ELECTRICITY HOURS</span><strong id="scheduleWindow">00:30 – 05:30</strong>
+        <div class="head-group"><span>CHEAP HOURS</span><strong id="scheduleWindow">00:30 – 05:30</strong></div>
+        <button type="button" id="lateBtn">Arriving late?</button>
+        <div class="late-active" id="latePill" hidden>
+          <label class="late-time" title="Arrival time"><b id="lateText">03:00</b><input type="time" id="lateTime" aria-label="Arrival time" /></label
+          ><button type="button" id="lateClear" aria-label="Clear arrival time">✕</button>
+        </div>
       </div>
       <div class="charge-options" id="plans"></div>
     </section>
@@ -1429,7 +1557,15 @@ const batteryKw = () => (cfg.kw * cfg.chargeEff) / 100; // power actually stored
 const wallFactor = () => 100 / cfg.chargeEff; // wall kWh per stored kWh
 const cheapMinutes = () => (cfg.cheapEnd - cfg.cheapStart + 1440) % 1440;
 // The cheap window, assuming the car is plugged in before it starts.
-const cheapWindow = () => ({ start: cfg.cheapStart, minutes: cheapMinutes() });
+// "Arriving late?" (optional): lateAt = minutes after midnight when the car is plugged in.
+let lateAt = null;
+function cheapWindow() {
+  const length = cheapMinutes();
+  if (lateAt === null) return { start: cfg.cheapStart, wait: 1440, minutes: length };
+  const into = (lateAt - cfg.cheapStart + 1440) % 1440;
+  if (length && into < length) return { start: lateAt, wait: 0, minutes: length - into };
+  return { start: cfg.cheapStart, wait: (cfg.cheapStart - lateAt + 1440) % 1440, minutes: length };
+}
 const overnightPct = () =>
   Math.min(100, q + ((batteryKw() * cheapWindow().minutes) / 60 / cfg.battery) * 100);
 const saveSettings = () => {
@@ -1596,9 +1732,12 @@ function plan(title, start, end, parts) {
   }).join("");
   return `<div class="plan-option"><div class="option-line"><span class="option-name">${title}</span><div class="option-clock"><b class="${early ? "peak-time" : "cheap-time"}">${time(start)}</b><span>–</span><b class="${early ? "cheap-time" : "peak-time"}">${time(end)}</b></div></div><div class="option-bar" role="img" aria-label="${early ? "Peak then cheap" : "Cheap then peak"}: ${dur(red)} peak, ${dur(green)} cheap">${cells}</div></div>`;
 }
+function unavailablePlan(title, reason) {
+  return `<div class="plan-option unavailable"><div class="option-line"><span class="option-name">${title}</span><span class="option-note">${reason}</span></div></div>`;
+}
 function cheapOnlyPlan(start, end, spareMin) {
   // When the charge fills the whole window, the header already shows the times.
-  const fillsWindow = spareMin < 0.5;
+  const fillsWindow = spareMin < 0.5 && start === cfg.cheapStart;
   return `<div class="cheap-confirm premium-confirm"><div class="confirm-medallion" aria-hidden="true">✓</div><div class="confirm-copy"><strong>All on cheap rate</strong>${fillsWindow ?'<div class="actual-times">No peak-rate charging</div>' : `<div class="actual-times"><span>Charge</span> ${time(start)} <span>–</span> ${time(end)}</div>`}</div></div>`;
 }
 function render() {
@@ -1633,6 +1772,9 @@ function render() {
   $("peakMiles").textContent = "+" + Math.round(peakKwh * eff);
   $("rangeBreakdown").classList.toggle("nopeak", peakKwh < 1e-8);
   const plans = $("plans");
+  $("lateBtn").hidden = lateAt !== null;
+  $("latePill").hidden = lateAt === null;
+  if (lateAt !== null) $("lateText").textContent = time(lateAt);
   $("scheduleWindow").textContent = time(cfg.cheapStart) + " – " + time(cfg.cheapEnd);
   plans.classList.toggle("single", peakKwh < 1e-8 || windowM === 0 || total > 1440);
   if (total < 1e-8) {
@@ -1652,10 +1794,15 @@ function render() {
       r = 100 - g,
       windowEnd = win.start + win.minutes;
     plans.innerHTML =
-      plan("Start early", windowEnd - total, windowEnd, [
-        ["red", r, peakM],
-        ["green", g, cheapM],
-      ]) +
+      (lateAt === null || win.wait + 0.5 >= peakM
+        ? plan("Start early", windowEnd - total, windowEnd, [
+            ["red", r, peakM],
+            ["green", g, cheapM],
+          ])
+        : unavailablePlan(
+            "Start early",
+            win.wait ? "Needs arrival by " + time(windowEnd - total) : "Already in cheap hours",
+          )) +
       plan("Finish late", win.start, win.start + total, [
         ["green", g, cheapM],
         ["red", r, peakM],
@@ -1711,6 +1858,30 @@ new ResizeObserver(() => {
   dial(Math.round((fullMiles() * p) / 100));
 }).observe($("dial"));
 
+render();
+
+// ---------- Arriving late ----------
+const pickLate = () => {
+  const [h, mm] = $("lateTime").value.split(":").map(Number);
+  if (!Number.isFinite(h) || !Number.isFinite(mm)) return;
+  lateAt = h * 60 + mm;
+  render();
+};
+$("lateBtn").onclick = () => {
+  const d = new Date();
+  lateAt = Math.max(d.getHours() * 60 + d.getMinutes(), 0);
+  $("lateTime").value = time(lateAt);
+  render();
+  try {
+    $("lateTime").showPicker();
+  } catch (e) {}
+};
+$("lateTime").addEventListener("input", pickLate);
+$("lateTime").addEventListener("change", pickLate);
+$("lateClear").onclick = () => {
+  lateAt = null;
+  render();
+};
 render();
 
 const pence = (v) => +v.toFixed(1) + "p";
