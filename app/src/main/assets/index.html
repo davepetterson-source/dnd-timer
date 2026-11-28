@@ -1492,7 +1492,7 @@ html:has(#journeyPage:not([hidden])) {
 }
 #chargePage #cells .cell.charged {
   animation: cell-breathe 2.4s ease-in-out infinite;
-  animation-delay: calc(var(--cell-index) * -0.12s);
+  animation-delay: calc((var(--cell-index) - 20) * 0.12s);
 }
 </style>
 </head>
@@ -2000,18 +2000,27 @@ const DRUM_ITEM = 44; // px per row; must match .drum li height in the CSS
 const DRUM_TAU = 450; // ms; bigger = longer glide after a flick
 const drums = {};
 function makeDrum(id, count, onChange) {
+  // the list is repeated 5 times so the wheel can roll past the end and wrap round (23 -> 00, 00 -> 23)
   const el = $(id),
-    max = (count - 1) * DRUM_ITEM;
-  el.innerHTML = Array.from({ length: count }, (_, i) => "<li>" + String(i).padStart(2, "0") + "</li>").join("");
+    span = count * DRUM_ITEM;
+  el.innerHTML = Array.from({ length: count * 5 }, (_, i) => "<li>" + String(i % count).padStart(2, "0") + "</li>").join("");
   const d = { el, value: 0 };
-  let pos = 0,
+  let pos = 2 * span,
     raf = 0,
     drag = null;
-  const clamp = (v) => Math.max(0, Math.min(max, v));
+  const valueAt = (p) => (((Math.round(p / DRUM_ITEM) % count) + count) % count);
+  const recentre = () => {
+    const shift = Math.round((pos - 2 * span) / span) * span; // jump by whole laps; identical rows, so no visible change
+    if (shift) {
+      pos -= shift;
+      el.scrollTop = pos;
+      if (drag) drag.pos -= shift;
+    }
+  };
   const show = (p) => {
     pos = p;
     el.scrollTop = p;
-    const v = Math.round(clamp(p) / DRUM_ITEM);
+    const v = valueAt(p);
     if (v !== d.value) {
       d.value = v;
       onChange();
@@ -2022,12 +2031,12 @@ function makeDrum(id, count, onChange) {
     cancelAnimationFrame(raf);
     const from = pos,
       dist = target - from;
-    if (Math.abs(dist) < 0.5) return show(target);
+    if (Math.abs(dist) < 0.5) return (show(target), recentre());
     const tau = Math.max(110, Math.min(700, Math.abs(v) > 0.01 ? dist / v : DRUM_TAU)),
       t0 = performance.now();
     const step = (now) => {
       const left = dist * Math.exp(-(now - t0) / tau);
-      if (Math.abs(left) < 0.5) return show(target);
+      if (Math.abs(left) < 0.5) return (show(target), recentre());
       show(target - left);
       raf = requestAnimationFrame(step);
     };
@@ -2036,18 +2045,19 @@ function makeDrum(id, count, onChange) {
   d.set = (v) => {
     cancelAnimationFrame(raf);
     d.value = v;
-    pos = v * DRUM_ITEM;
+    pos = 2 * span + v * DRUM_ITEM;
     el.scrollTop = pos;
   };
-  const release = (v) => glide(clamp(Math.round((pos + v * DRUM_TAU) / DRUM_ITEM) * DRUM_ITEM), v);
+  const release = (v) => glide(Math.round((pos + v * DRUM_TAU) / DRUM_ITEM) * DRUM_ITEM, v);
   el.addEventListener("pointerdown", (e) => {
     cancelAnimationFrame(raf);
+    recentre();
     el.setPointerCapture(e.pointerId);
     drag = { y: e.clientY, pos, samples: [[performance.now(), e.clientY]] };
   });
   el.addEventListener("pointermove", (e) => {
     if (!drag) return;
-    show(clamp(drag.pos + drag.y - e.clientY));
+    show(drag.pos + drag.y - e.clientY);
     const now = performance.now();
     drag.samples.push([now, e.clientY]);
     while (drag.samples.length > 2 && now - drag.samples[0][0] > 90) drag.samples.shift();
@@ -2068,7 +2078,7 @@ function makeDrum(id, count, onChange) {
     "wheel",
     (e) => {
       e.preventDefault();
-      glide(clamp(Math.round((pos + e.deltaY) / DRUM_ITEM) * DRUM_ITEM), 0);
+      glide(Math.round((pos + e.deltaY) / DRUM_ITEM) * DRUM_ITEM, 0);
     },
     { passive: false }
   );
@@ -2076,7 +2086,7 @@ function makeDrum(id, count, onChange) {
     const k = { ArrowUp: -1, ArrowDown: 1 }[e.key];
     if (k) {
       e.preventDefault();
-      glide(clamp(Math.round(pos / DRUM_ITEM + k) * DRUM_ITEM), 0);
+      glide(Math.round(pos / DRUM_ITEM + k) * DRUM_ITEM, 0);
     }
   });
   drums[id] = d;
