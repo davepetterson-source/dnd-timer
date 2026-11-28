@@ -1385,9 +1385,9 @@ html:has(#journeyPage:not([hidden])) {
   width: min(92vw, 380px);
 }
 .late-help {
-  font-size: 13px;
-  line-height: 1.45;
-  color: #b5d0c7;
+  font-size: 16px;
+  line-height: 1.4;
+  color: #cfe6dd;
   margin: 12px 0 14px;
 }
 .drum-wrap {
@@ -1418,11 +1418,11 @@ html:has(#journeyPage:not([hidden])) {
   padding: 66px 0;
   width: 84px;
   height: 176px;
-  overflow-y: scroll;
-  scroll-snap-type: y mandatory;
-  scrollbar-width: none;
-  overscroll-behavior: contain;
-  touch-action: pan-y;
+  overflow: hidden;
+  cursor: grab;
+  user-select: none;
+  -webkit-user-select: none;
+  touch-action: none;
   -webkit-mask-image: linear-gradient(transparent, #000 32%, #000 68%, transparent);
   mask-image: linear-gradient(transparent, #000 32%, #000 68%, transparent);
 }
@@ -1437,8 +1437,6 @@ html:has(#journeyPage:not([hidden])) {
   font-weight: 750;
   font-variant-numeric: tabular-nums;
   color: #f3fffa;
-  scroll-snap-align: center;
-  scroll-snap-stop: always;
 }
 .drum:focus-visible {
   outline: 2px solid #abffdf;
@@ -1475,6 +1473,23 @@ html:has(#journeyPage:not([hidden])) {
   border: 1px solid #3b6f62;
   border-radius: 10px;
   font-weight: 650;
+}
+
+@keyframes cell-breathe {
+  0%,
+  55%,
+  to {
+    filter: brightness(1);
+    transform: scaleY(1);
+  }
+  25% {
+    filter: brightness(1.9) saturate(1.5) drop-shadow(0 0 5px #ffffffaa);
+    transform: scaleY(1.14);
+  }
+}
+#chargePage .cell.charged {
+  animation: cell-breathe 2.2s ease-in-out infinite;
+  animation-delay: calc(var(--cell-index) * -0.11s);
 }
 </style>
 </head>
@@ -1629,12 +1644,7 @@ html:has(#journeyPage:not([hidden])) {
 </dialog>
 <dialog id="lateDialog" aria-labelledby="lateTitle">
   <div class="settings-head"><h2 id="lateTitle">Arriving late?</h2></div>
-  <p class="late-help">
-    Plugging in after the cheap hours have already started? Roll the wheels to the time you will plug the
-    car in (they start at the time now). The plan then runs from that time instead of assuming the car is
-    already plugged in. Cheap hours are used first, and anything left after they end is charged at the
-    peak rate, so you will see a later finish and a higher cost.
-  </p>
+  <p class="late-help">Plugging in after cheap hours started? Roll the wheels to your plug-in time. Cheap hours are used first, then peak rate.</p>
   <div class="drum-wrap">
     <div class="drum-band"></div>
     <ul class="drum" id="drumH" tabindex="0" aria-label="Hours"></ul>
@@ -1984,22 +1994,88 @@ render();
 
 // ---------- Arriving late (pop-up with rolling time wheels) ----------
 const DRUM_ITEM = 44; // px per row; must match .drum li height in the CSS
+const DRUM_TAU = 450; // ms; bigger = longer glide after a flick
 const drums = {};
 function makeDrum(id, count, onChange) {
-  const el = $(id);
+  const el = $(id),
+    max = (count - 1) * DRUM_ITEM;
   el.innerHTML = Array.from({ length: count }, (_, i) => "<li>" + String(i).padStart(2, "0") + "</li>").join("");
   const d = { el, value: 0 };
-  el.addEventListener("scroll", () => {
-    const v = Math.max(0, Math.min(count - 1, Math.round(el.scrollTop / DRUM_ITEM)));
+  let pos = 0,
+    raf = 0,
+    drag = null;
+  const clamp = (v) => Math.max(0, Math.min(max, v));
+  const show = (p) => {
+    pos = p;
+    el.scrollTop = p;
+    const v = Math.round(clamp(p) / DRUM_ITEM);
     if (v !== d.value) {
       d.value = v;
       onChange();
     }
-  });
-  d.set = (v) => {
-    d.value = v;
-    el.scrollTop = v * DRUM_ITEM;
   };
+  // glide to a target, starting at the release speed v (px/ms), then settle on a row
+  const glide = (target, v) => {
+    cancelAnimationFrame(raf);
+    const from = pos,
+      dist = target - from;
+    if (Math.abs(dist) < 0.5) return show(target);
+    const tau = Math.max(110, Math.min(700, Math.abs(v) > 0.01 ? dist / v : DRUM_TAU)),
+      t0 = performance.now();
+    const step = (now) => {
+      const left = dist * Math.exp(-(now - t0) / tau);
+      if (Math.abs(left) < 0.5) return show(target);
+      show(target - left);
+      raf = requestAnimationFrame(step);
+    };
+    raf = requestAnimationFrame(step);
+  };
+  d.set = (v) => {
+    cancelAnimationFrame(raf);
+    d.value = v;
+    pos = v * DRUM_ITEM;
+    el.scrollTop = pos;
+  };
+  const release = (v) => glide(clamp(Math.round((pos + v * DRUM_TAU) / DRUM_ITEM) * DRUM_ITEM), v);
+  el.addEventListener("pointerdown", (e) => {
+    cancelAnimationFrame(raf);
+    el.setPointerCapture(e.pointerId);
+    drag = { y: e.clientY, pos, samples: [[performance.now(), e.clientY]] };
+  });
+  el.addEventListener("pointermove", (e) => {
+    if (!drag) return;
+    show(clamp(drag.pos + drag.y - e.clientY));
+    const now = performance.now();
+    drag.samples.push([now, e.clientY]);
+    while (drag.samples.length > 2 && now - drag.samples[0][0] > 90) drag.samples.shift();
+  });
+  const up = () => {
+    if (!drag) return;
+    const s = drag.samples,
+      a = s[0],
+      b = s[s.length - 1],
+      dt = b[0] - a[0];
+    const v = dt > 5 && performance.now() - b[0] < 80 ? (a[1] - b[1]) / dt : 0; // px/ms, finger up = positive
+    drag = null;
+    release(v);
+  };
+  el.addEventListener("pointerup", up);
+  el.addEventListener("pointercancel", up);
+  el.addEventListener(
+    "wheel",
+    (e) => {
+      e.preventDefault();
+      glide(clamp(Math.round((pos + e.deltaY) / DRUM_ITEM) * DRUM_ITEM), 0);
+    },
+    { passive: false }
+  );
+  el.addEventListener("keydown", (e) => {
+    const k = { ArrowUp: -1, ArrowDown: 1 }[e.key];
+    if (k) {
+      e.preventDefault();
+      glide(clamp(Math.round(pos / DRUM_ITEM + k) * DRUM_ITEM), 0);
+    }
+  });
   drums[id] = d;
 }
 const drumTime = () => drums.drumH.value * 60 + drums.drumM.value;
