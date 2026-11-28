@@ -1354,11 +1354,18 @@ html:has(#journeyPage:not([hidden])) {
   padding: 6px 11px;
 }
 #chargePage .charge-plan-card .charge-options {
-  grid-template-rows: 31px 31px 16px;
-  gap: 3px;
+  grid-template-rows: 34px 34px 16px;
+  gap: 4px;
 }
 #chargePage .plan-option {
   grid-template-rows: 19px 10px;
+  gap: 5px;
+}
+#chargePage .plan-option:nth-child(1) {
+  transform: translateY(-3px);
+}
+#chargePage .plan-option:nth-child(2) {
+  transform: translateY(3px);
 }
 #chargePage .option-clock {
   line-height: 19px;
@@ -1477,22 +1484,70 @@ html:has(#journeyPage:not([hidden])) {
 
 @keyframes cell-breathe {
   0%,
-  55%,
+  24%,
   to {
-    filter: brightness(1);
     transform: scaleY(1);
   }
-  25% {
-    filter: brightness(1.45) saturate(1.2) drop-shadow(0 0 3px #ffffff66);
+  12% {
     transform: scaleY(1.06);
+  }
+}
+@keyframes cell-glow {
+  0%,
+  24%,
+  to {
+    opacity: 0;
+  }
+  12% {
+    opacity: 1;
+  }
+}
+@keyframes pulse-fade {
+  0%,
+  to {
+    opacity: 0;
+  }
+  50% {
+    opacity: 1;
+  }
+}
+#dialPulse {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  animation: pulse-fade 3.2s ease-in-out infinite;
+}
+#dialPulse[hidden] {
+  display: none;
+}
+#chargePage #cells .cell.charged::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(#ffffffc0, #ffffff50);
+  opacity: 0;
+  animation: cell-glow 3s ease-in-out infinite;
+  animation-delay: calc(var(--cell-index) * var(--step, 0.12s) - 3s);
+}
+@media (prefers-reduced-motion: reduce) {
+  #dialPulse,
+  #chargePage #cells .cell.charged::after {
+    animation: none;
   }
 }
 #chargePage #currentCells .cell.charged {
   animation: none;
 }
 #chargePage #cells .cell.charged {
-  animation: cell-breathe 2.4s ease-in-out infinite;
-  animation-delay: calc((var(--cell-index) - 20) * 0.12s);
+  animation: cell-breathe 3s ease-in-out infinite;
+  animation-delay: calc(var(--cell-index) * var(--step, 0.12s) - 3s);
+}
+#chargePage .option-clock {
+  font-size: clamp(15px, 4.6vw, 22px);
+  font-weight: 600;
+}
+#chargePage .option-clock b {
+  font-weight: 600;
 }
 </style>
 </head>
@@ -1510,6 +1565,7 @@ html:has(#journeyPage:not([hidden])) {
   <div id="chargePage" class="charge-page">
     <div class="gauge">
       <canvas id="dial" role="img" aria-label="Target driving range 265 miles"></canvas>
+      <canvas id="dialPulse" aria-hidden="true" hidden></canvas>
     </div>
     <div class="range-breakdown" id="rangeBreakdown">
       <div class="range-tile inline-unit">
@@ -1702,7 +1758,7 @@ function cheapWindow() {
   return { start: cfg.cheapStart, wait: (cfg.cheapStart - lateAt + 1440) % 1440, minutes: length };
 }
 const overnightPct = () =>
-  Math.min(100, q + ((batteryKw() * cheapWindow().minutes) / 60 / cfg.battery) * 100);
+  Math.min(100, Math.ceil(q + ((batteryKw() * cheapWindow().minutes) / 60 / cfg.battery) * 100 - 1e-9));
 const saveSettings = () => {
   try {
     localStorage.setItem(storageKey, JSON.stringify(cfg));
@@ -1713,6 +1769,7 @@ const saveSettings = () => {
 };
 for (const id of ["cells", "currentCells"])
   for (let i = 0; i < 20; i++) $(id).insertAdjacentHTML("beforeend", '<div class="cell"></div>');
+const calmMotion = window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches;
 function dial(miles) {
   const c = $("dial"),
     rect = c.getBoundingClientRect(),
@@ -1797,14 +1854,50 @@ function dial(miles) {
   silver.addColorStop(0, "#ffffff");
   silver.addColorStop(0.65, "#d7eeeb");
   silver.addColorStop(1, "#8fbeb3");
-  x.fillStyle = silver;
-  x.shadowColor = "#00e99b55";
-  x.shadowBlur = 12;
-  x.fillText(miles, cx, cy - r * 0.33);
+  const ty = cy - r * 0.33,
+    depth = Math.max(3, r * 0.045);
+  // 3D: stacked darker copies give the thickness, then a soft drop shadow underneath
+  for (let i = depth; i >= 1; i--) {
+    x.fillStyle = i === depth ? "#000000" : "#" + ["0a2a2a", "0d3636", "104242", "144e4e"][Math.min(3, Math.floor(((depth - i) / depth) * 4))];
+    x.shadowColor = i === depth ? "#000000cc" : "transparent";
+    x.shadowBlur = i === depth ? 14 : 0;
+    x.shadowOffsetY = i === depth ? 6 : 0;
+    x.fillText(miles, cx + i * 0.35, ty + i);
+  }
+  x.shadowOffsetY = 0;
   x.shadowBlur = 0;
+  x.fillStyle = silver;
+  x.fillText(miles, cx, ty);
+  // thin bright edge along the top for a bevelled look
+  x.save();
+  x.beginPath();
+  x.rect(0, ty - r, w, r * 0.62);
+  x.clip();
+  x.lineWidth = 1.2;
+  x.strokeStyle = "#ffffffaa";
+  x.strokeText(miles, cx, ty);
+  x.restore();
   x.fillStyle = "#eaf9f4";
   x.font = "650 " + Math.max(10, w * 0.033) + "px system-ui";
   x.fillText("MILES · AFTER CHARGING", cx, cy + 13);
+  // peak-rate stretch: a second canvas holds just the bright red band; CSS fades it in and out (no per-frame drawing)
+  const pc = $("dialPulse"),
+    hasRed = target - cheapEnd > 1e-6;
+  pc.hidden = !hasRed;
+  pc.width = c.width;
+  pc.height = c.height;
+  if (hasRed) {
+    const px = pc.getContext("2d");
+    px.scale(dpr, dpr);
+    px.beginPath();
+    px.arc(cx, cy, r, ang(cheapEnd), ang(target));
+    px.lineWidth = width;
+    px.strokeStyle = "#ff8a92";
+    px.shadowColor = "#ff5566";
+    px.shadowBlur = 16;
+    px.globalAlpha = 0.75;
+    px.stroke();
+  }
   c.setAttribute("aria-label", "Estimated range after charging " + miles + " miles");
 }
 function paintCells(id, bounds) {
@@ -1818,6 +1911,8 @@ function paintCells(id, bounds) {
     const start = i * 5,
       end = start + 5;
     el.classList.toggle("charged", start < bounds[2]);
+    // one wave only: it crosses every charged cell (blue -> green -> red) in 80% of the 3s cycle, then starts again
+    el.style.setProperty("--step", (2.4 / Math.max(1, Math.ceil(bounds[2] / 5))).toFixed(3) + "s");
     el.style.setProperty("--cell-index", i);
     let stops = [],
       prev = 0;
@@ -1895,7 +1990,7 @@ function render() {
     start = Math.round((fullMiles() * q) / 100);
   $("targetLabel").textContent = m + " mi";
   $("currentPercent").textContent = q + "%";
-  $("targetPercent").textContent = Number(p.toFixed(1)) + "%";
+  $("targetPercent").textContent = Math.round(p) + "%";
   $("currentLabel").textContent = start + " mi";
   $("added").textContent = Math.round(energy * eff) + " mi";
   $("duration").textContent = dur(total);
