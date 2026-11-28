@@ -1374,6 +1374,108 @@ html:has(#journeyPage:not([hidden])) {
   padding-top: 5px;
   padding-bottom: 5px;
 }
+
+/* ---------- Arriving late pop-up: rolling wheels ---------- */
+.late-time {
+  cursor: pointer;
+  font: inherit;
+  color: inherit;
+}
+#lateDialog {
+  width: min(92vw, 380px);
+}
+.late-help {
+  font-size: 13px;
+  line-height: 1.45;
+  color: #b5d0c7;
+  margin: 12px 0 14px;
+}
+.drum-wrap {
+  position: relative;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 10px;
+  height: 176px;
+  margin: 0 auto;
+}
+.drum-band {
+  position: absolute;
+  left: 18%;
+  right: 18%;
+  top: 66px;
+  height: 44px;
+  border-radius: 12px;
+  border: 1px solid #3fd9a3;
+  background: #0f3a2f88;
+  box-shadow: 0 0 12px #1de59a33;
+  pointer-events: none;
+}
+.drum {
+  position: relative;
+  list-style: none;
+  margin: 0;
+  padding: 66px 0;
+  width: 84px;
+  height: 176px;
+  overflow-y: scroll;
+  scroll-snap-type: y mandatory;
+  scrollbar-width: none;
+  overscroll-behavior: contain;
+  touch-action: pan-y;
+  -webkit-mask-image: linear-gradient(transparent, #000 32%, #000 68%, transparent);
+  mask-image: linear-gradient(transparent, #000 32%, #000 68%, transparent);
+}
+.drum::-webkit-scrollbar {
+  display: none;
+}
+.drum li {
+  height: 44px;
+  line-height: 44px;
+  text-align: center;
+  font-size: 30px;
+  font-weight: 750;
+  font-variant-numeric: tabular-nums;
+  color: #f3fffa;
+  scroll-snap-align: center;
+  scroll-snap-stop: always;
+}
+.drum:focus-visible {
+  outline: 2px solid #abffdf;
+  border-radius: 10px;
+}
+.drum-colon {
+  font-size: 30px;
+  font-weight: 800;
+  color: #6bf3bb;
+}
+.late-summary {
+  text-align: center;
+  font-size: 14px;
+  color: #b5d0c7;
+  margin: 8px 0 14px;
+}
+.late-summary strong {
+  color: #6bf3bb;
+  font-size: 20px;
+  font-variant-numeric: tabular-nums;
+}
+.late-actions {
+  display: flex;
+  gap: 10px;
+}
+.late-actions button {
+  flex: 1;
+  min-height: 44px;
+  font-size: 16px;
+}
+.late-cancel {
+  background: #102e29;
+  color: #d6fff0;
+  border: 1px solid #3b6f62;
+  border-radius: 10px;
+  font-weight: 650;
+}
 </style>
 </head>
 <body>
@@ -1410,7 +1512,7 @@ html:has(#journeyPage:not([hidden])) {
         <div class="head-group"><span>CHEAP HOURS</span><strong id="scheduleWindow">00:30 – 05:30</strong></div>
         <button type="button" id="lateBtn">Arriving late?</button>
         <div class="late-active" id="latePill" hidden>
-          <label class="late-time" title="Arrival time"><b id="lateText">03:00</b><input type="time" id="lateTime" aria-label="Arrival time" /></label
+          <button type="button" class="late-time" id="lateEdit" aria-label="Change arrival time"><b id="lateText">03:00</b></button
           ><button type="button" id="lateClear" aria-label="Clear arrival time">✕</button>
         </div>
       </div>
@@ -1524,6 +1626,26 @@ html:has(#journeyPage:not([hidden])) {
     <div class="setting-summary">What work pays per mile, by where the car was charged</div>
   </section>
   <p class="settings-footer" id="saveStatus">Settings saved on this device</p>
+</dialog>
+<dialog id="lateDialog" aria-labelledby="lateTitle">
+  <div class="settings-head"><h2 id="lateTitle">Arriving late?</h2></div>
+  <p class="late-help">
+    Plugging in after the cheap hours have already started? Roll the wheels to the time you will plug the
+    car in (they start at the time now). The plan then runs from that time instead of assuming the car is
+    already plugged in. Cheap hours are used first, and anything left after they end is charged at the
+    peak rate, so you will see a later finish and a higher cost.
+  </p>
+  <div class="drum-wrap">
+    <div class="drum-band"></div>
+    <ul class="drum" id="drumH" tabindex="0" aria-label="Hours"></ul>
+    <span class="drum-colon">:</span>
+    <ul class="drum" id="drumM" tabindex="0" aria-label="Minutes"></ul>
+  </div>
+  <div class="late-summary">Plugging in at <strong id="lateSummary">00:00</strong></div>
+  <div class="late-actions">
+    <button type="button" class="late-cancel" id="lateCancel">Cancel</button>
+    <button type="button" class="done" id="lateSet">Set time</button>
+  </div>
 </dialog>
 <script>
 const $ = (id) => document.getElementById(id);
@@ -1860,24 +1982,46 @@ new ResizeObserver(() => {
 
 render();
 
-// ---------- Arriving late ----------
-const pickLate = () => {
-  const [h, mm] = $("lateTime").value.split(":").map(Number);
-  if (!Number.isFinite(h) || !Number.isFinite(mm)) return;
-  lateAt = h * 60 + mm;
+// ---------- Arriving late (pop-up with rolling time wheels) ----------
+const DRUM_ITEM = 44; // px per row; must match .drum li height in the CSS
+const drums = {};
+function makeDrum(id, count, onChange) {
+  const el = $(id);
+  el.innerHTML = Array.from({ length: count }, (_, i) => "<li>" + String(i).padStart(2, "0") + "</li>").join("");
+  const d = { el, value: 0 };
+  el.addEventListener("scroll", () => {
+    const v = Math.max(0, Math.min(count - 1, Math.round(el.scrollTop / DRUM_ITEM)));
+    if (v !== d.value) {
+      d.value = v;
+      onChange();
+    }
+  });
+  d.set = (v) => {
+    d.value = v;
+    el.scrollTop = v * DRUM_ITEM;
+  };
+  drums[id] = d;
+}
+const drumTime = () => drums.drumH.value * 60 + drums.drumM.value;
+const showDrumTime = () => ($("lateSummary").textContent = time(drumTime()));
+makeDrum("drumH", 24, showDrumTime);
+makeDrum("drumM", 60, showDrumTime);
+function openLate() {
+  const d = new Date(),
+    start = lateAt === null ? d.getHours() * 60 + d.getMinutes() : lateAt; // wheels start at "now"
+  $("lateDialog").showModal();
+  drums.drumH.set(Math.floor(start / 60));
+  drums.drumM.set(start % 60);
+  showDrumTime();
+}
+$("lateBtn").onclick = openLate;
+$("lateEdit").onclick = openLate;
+$("lateSet").onclick = () => {
+  lateAt = drumTime();
+  $("lateDialog").close();
   render();
 };
-$("lateBtn").onclick = () => {
-  const d = new Date();
-  lateAt = Math.max(d.getHours() * 60 + d.getMinutes(), 0);
-  $("lateTime").value = time(lateAt);
-  render();
-  try {
-    $("lateTime").showPicker();
-  } catch (e) {}
-};
-$("lateTime").addEventListener("input", pickLate);
-$("lateTime").addEventListener("change", pickLate);
+$("lateCancel").onclick = () => $("lateDialog").close();
 $("lateClear").onclick = () => {
   lateAt = null;
   render();
