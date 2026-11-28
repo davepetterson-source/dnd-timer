@@ -10,8 +10,25 @@ android {
         applicationId 'com.catstorm.tonightscharge'
         minSdk 28
         targetSdk 34
-        versionCode 1
-        versionName '1.0'
+        // Goes up by one with every commit on this branch, so Android accepts each build as an update.
+        def buildNo = (System.getenv('BUILD_NUMBER') ?: '1').toInteger()
+        versionCode buildNo
+        versionName "1.${buildNo}"
+    }
+
+    // One fixed signing key, so every build is signed the same way and installs over the last one.
+    signingConfigs {
+        stable {
+            storeFile file('tonightscharge.keystore')
+            storePassword 'tonightscharge'
+            keyAlias 'tc'
+            keyPassword 'tonightscharge'
+        }
+    }
+    buildTypes {
+        debug {
+            signingConfig signingConfigs.stable
+        }
     }
 
     compileOptions {

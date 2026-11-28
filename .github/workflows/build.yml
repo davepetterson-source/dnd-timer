@@ -12,6 +12,10 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Number this build (commits on this branch)
+        run: echo "BUILD_NUMBER=$(git rev-list --count HEAD)" >> $GITHUB_ENV
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
@@ -22,14 +26,14 @@ jobs:
       - name: Build debug APK
         run: gradle assembleDebug
       - name: Name the APK
-        run: cp app/build/outputs/apk/debug/app-debug.apk TonightsCharge.apk
+        run: cp app/build/outputs/apk/debug/app-debug.apk "TonightsCharge-v${BUILD_NUMBER}.apk"
       - uses: actions/upload-artifact@v4
         with:
           name: tonights-charge-apk
-          path: TonightsCharge.apk
+          path: TonightsCharge-v${{ env.BUILD_NUMBER }}.apk
       - name: Publish release with the APK
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: charge-${{ github.run_number }}
-          name: Tonight's Charge build ${{ github.run_number }}
-          files: TonightsCharge.apk
+          tag_name: tonights-charge-v${{ env.BUILD_NUMBER }}
+          name: Tonight's Charge v${{ env.BUILD_NUMBER }}
+          files: TonightsCharge-v${{ env.BUILD_NUMBER }}.apk
