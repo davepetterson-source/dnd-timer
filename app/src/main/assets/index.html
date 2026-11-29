@@ -1635,6 +1635,64 @@ html:has(#journeyPage:not([hidden])) {
 .journey-summary .journey-hero{padding:4px 5px}
 }
 </style>
+<style id="log-and-fit">
+.app-tabs button{padding:7px 4px}
+.journey-inner{display:flex;flex-direction:column;gap:8px}
+.journey-inner>*{flex-shrink:0}
+#journeyPage .journey-inner{gap:8px}
+.journey-scroll{padding-bottom:6px}
+.jsave{width:100%;min-height:46px;border:1px solid #3b7366;border-radius:12px;color:#fff;font:750 17px system-ui;background:linear-gradient(#146c50,#08392e);box-shadow:inset 0 1px 1px #63f5b5,0 0 8px #24e7a340}
+.jsave.done-flash{background:linear-gradient(#1b8a65,#0c4a3a)}
+#stopList{display:grid;gap:6px}
+#stopList:empty{display:none}
+.stoprow{display:flex;align-items:center;gap:8px;width:100%;text-align:left;border:1px solid #3b7366;background:#0e2e29;color:#fff;border-radius:10px;padding:7px 10px;font:600 15px system-ui;min-width:0}
+.stoprow b{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0;flex:0 1 auto}
+.stoprow span{margin-left:auto;color:#52bdff;white-space:nowrap;font-size:14px}
+.fieldlab{font-size:14px;font-weight:650}
+.textfield{display:block;width:100%;font:inherit;font-size:16px;color:#fff;background:#071c1c;border:1px solid #3b6f62;border-radius:10px;padding:10px;margin:4px 0 12px;color-scheme:dark}
+.late-cancel.wide{width:100%;margin-top:12px;min-height:44px}
+#stopDialog .jcontrol{padding:8px 10px;border-radius:14px;margin-bottom:10px}
+#stopDialog .jcontrol label{font-size:16px}
+#stopDialog .jcontrol output{font-size:17px;margin-left:auto}
+#stopDialog .jcontrol button{min-height:44px;min-width:44px;border:1px solid #3b7366;background:#10352d;color:#fff;border-radius:10px;font-size:23px;padding:0}
+#stopDialog .jcontrol input{height:36px}
+#stopDialog .adjust{margin-top:6px}
+.app:has(#logPage:not([hidden])){height:100dvh;min-height:0;max-height:100dvh;overflow:hidden;justify-content:flex-start;gap:8px;background-position:center clamp(20px,4dvh,40px)}
+body:has(#logPage:not([hidden])),html:has(#logPage:not([hidden])){min-height:0;overflow:hidden;overscroll-behavior:none}
+.app:has(#logPage:not([hidden]))>.app-tabs,.app:has(#logPage:not([hidden]))>header{flex:0 0 auto}
+#logPage{display:flex;flex-direction:column;gap:8px;flex:1 1 0;min-height:0;min-width:0}
+.log-nav{display:flex;align-items:center;justify-content:space-between;font-size:clamp(17px,5vw,21px)}
+.log-nav button{min-width:48px;min-height:40px;border:1px solid #3b7366;background:#10352d;color:#fff;border-radius:10px;font-size:23px;padding:0}
+.log-dow{display:grid;grid-template-columns:repeat(7,1fr);text-align:center;font-size:12px;color:#9ebdb3;margin-bottom:-4px}
+.log-grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px;grid-auto-rows:clamp(34px,5.2dvh,46px)}
+.log-day{position:relative;padding:0;border:1px solid #2a5a50;background:#0a2420c0;color:#e8f5f2;border-radius:9px;font:650 15px system-ui}
+.log-day.blank{visibility:hidden}
+.log-day.today{border-color:#eef7f5;box-shadow:0 0 8px #ffffff30}
+.log-day.has{background:linear-gradient(#124236,#08261f)}
+.log-day i{display:none;position:absolute;bottom:4px;left:50%;transform:translateX(-50%);width:7px;height:7px;border-radius:50%;background:#53f9b5}
+.log-day.has i{display:block}
+.log-day.has.loss i{background:#ff646b}
+.log-totals{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+.log-tile{border:1px solid #315f55;border-radius:12px;background:linear-gradient(#12372de8,#051c1be8);text-align:center;padding:6px 2px;min-width:0}
+.log-tile span{display:block;font-size:12px;color:#c7ded8}
+.log-tile b{display:block;font-size:clamp(16px,4.8vw,21px);margin-top:2px;white-space:nowrap}
+.log-tile.cheap b{color:#53f9b5}.log-tile.peak b{color:#ff646b}.log-tile.pub b{color:#52bdff}
+.log-sub{text-align:center;font-size:13px;color:#b5d0c7;margin-top:-4px}
+.entry{border:1px solid #28554a;border-radius:12px;padding:9px 10px;margin:8px 0;background:#0b2925;font-size:14px;line-height:1.45}
+.entry h3{margin:0 0 4px;font-size:16px}
+.entry .row{display:flex;justify-content:space-between;gap:8px}
+.entry .row span:last-child{text-align:right}.entry .row span:first-child{flex:0 1 auto}
+.entry button{margin-top:6px;border:1px solid #6b3a40;background:#2a1217;color:#ffb3b8;border-radius:9px;padding:6px 10px;font:600 13px system-ui}
+.rep-sec{margin:12px 0 4px;font-weight:700;color:#a1ffdb;font-size:14px}
+.empty-note{color:#b5d0c7;text-align:center;padding:14px 0}
+@media (max-height:700px){
+#journeyPage .journey-inner{gap:5px}
+.jsave{min-height:40px;font-size:16px}
+.stoprow{padding:4px 9px;font-size:14px}
+.log-totals{gap:4px}.log-tile{padding:3px 2px}.log-tile b{font-size:16px}
+.log-nav button{min-height:34px}
+}
+</style>
 </head>
 <body>
 <main class="app">
@@ -1645,7 +1703,8 @@ html:has(#journeyPage:not([hidden])) {
   </header>
   <nav class="app-tabs" aria-label="Main screens">
     <button id="chargeTab" aria-selected="true">Charge</button
-    ><button id="journeyTab" aria-selected="false">Journey</button>
+    ><button id="journeyTab" aria-selected="false">Journey</button
+    ><button id="logTab" aria-selected="false">Log</button>
   </nav>
   <div id="chargePage" class="charge-page">
     <div class="gauge">
@@ -1735,21 +1794,27 @@ html:has(#journeyPage:not([hidden])) {
       </div>
       <div class="jstatus" id="jStatus"></div>
     </div>
-    <div class="journey-scroll">
+    <div class="journey-scroll"><div class="journey-inner" id="journeyInner">
       <div id="journeyControls"></div>
       <div class="jpublic"><strong>Public charging</strong><button id="addStop">+ Add charger</button></div>
-      <div id="publicControls" hidden>
-        <div class="stopnav">
-          <button id="prevStop" aria-label="Previous charger">‹</button><strong id="stopTitle"></strong
-          ><button id="nextStop" aria-label="Next charger">›</button><button id="removeStop">Remove</button>
-        </div>
-        <div id="stopSliders"></div>
-      </div>
+      <div id="stopList"></div>
+      <button type="button" class="jsave" id="saveLogBtn">Save to log</button>
       <div class="jnote" id="jNote">
         Costs are allocated to energy used on this journey, not unused charge. Home miles earn 7p; public
         miles earn 15p.
       </div>
+    </div></div>
+  </section>
+  <section id="logPage" class="log-page" hidden>
+    <div class="log-nav">
+      <button type="button" id="logPrev" aria-label="Previous month">‹</button>
+      <strong id="logMonth"></strong>
+      <button type="button" id="logNext" aria-label="Next month">›</button>
     </div>
+    <div class="log-dow"><span>M</span><span>T</span><span>W</span><span>T</span><span>F</span><span>S</span><span>S</span></div>
+    <div class="log-grid" id="logGrid"></div>
+    <div class="log-totals" id="logTotals"></div>
+    <button type="button" class="jsave" id="logReport">Month report</button>
   </section>
 </main>
 <dialog id="settingsDialog" aria-labelledby="settingsTitle">
@@ -1800,6 +1865,35 @@ html:has(#journeyPage:not([hidden])) {
     <button type="button" class="late-cancel" id="lateCancel">Cancel</button>
     <button type="button" class="done" id="lateSet">Set time</button>
   </div>
+</dialog>
+<dialog id="stopDialog" aria-labelledby="stopDlgTitle">
+  <div class="settings-head"><h2 id="stopDlgTitle">Public charger</h2><button class="done" id="stopDone">Done</button></div>
+  <label class="fieldlab" for="stopProvider">Provider</label>
+  <input id="stopProvider" class="textfield" type="text" list="providerList" placeholder="e.g. Ionity, BP Pulse" maxlength="40" autocomplete="off" />
+  <datalist id="providerList"></datalist>
+  <div id="stopSliders"></div>
+  <div class="setting-summary">Cost of this charge<strong id="stopCost">£0.00</strong></div>
+  <button type="button" class="late-cancel wide" id="stopRemove">Remove charger</button>
+</dialog>
+<dialog id="saveDialog" aria-labelledby="saveTitle">
+  <div class="settings-head"><h2 id="saveTitle">Save to log</h2></div>
+  <label class="fieldlab" for="saveDate">Date</label>
+  <input id="saveDate" class="textfield" type="date" />
+  <div class="setting-summary" id="saveSummary"></div>
+  <div class="late-actions">
+    <button type="button" class="late-cancel" id="saveCancel">Cancel</button>
+    <button type="button" class="done" id="saveOk">Save</button>
+  </div>
+</dialog>
+<dialog id="dayDialog" aria-labelledby="dayTitle">
+  <div class="settings-head"><h2 id="dayTitle"></h2><button class="done" id="dayDone">Done</button></div>
+  <div id="dayBody"></div>
+</dialog>
+<dialog id="reportDialog" aria-labelledby="reportTitle">
+  <div class="settings-head"><h2 id="reportTitle"></h2><button class="done" id="reportDone">Done</button></div>
+  <div id="reportBody"></div>
+  <button type="button" class="late-cancel wide" id="csvBtn">Copy as CSV</button>
+  <textarea id="csvBox" class="textfield" rows="5" readonly hidden></textarea>
 </dialog>
 <script>
 const $ = (id) => document.getElementById(id);
@@ -2387,7 +2481,7 @@ try {
   if (Array.isArray(saved.stops))
     journey.stops = saved.stops
       .filter((s) => s && Number.isFinite(s.kwh) && Number.isFinite(s.rate))
-      .map((s) => ({ kwh: s.kwh, rate: s.rate }));
+      .map((s) => ({ kwh: s.kwh, rate: s.rate, provider: typeof s.provider === "string" ? s.provider : "" }));
 } catch (e) {}
 const saveJourney = () => {
   try {
@@ -2469,11 +2563,7 @@ function renderJourney() {
       if (key !== "miles") paintJourneyBattery(key, journey[key]);
     }
   }
-  if (journey.stops.length && $("jv-publicKwh")) {
-    let st = journey.stops[stopIndex];
-    $("jv-publicKwh").textContent = fmtEnergy(st.kwh);
-    $("jv-publicRate").textContent = st.rate.toFixed(1) + "p/kWh";
-  }
+  renderStops();
   const home = pence(cfg.homeMileRate),
     pub = pence(cfg.publicMileRate);
   $("jCheapRate").textContent = $("jPeakRate").textContent = home;
@@ -2482,6 +2572,7 @@ function renderJourney() {
     `Costs are allocated to energy used on this journey, not unused charge. Home miles earn ${home}; public miles earn ${pub}. ` +
     `Home costs include ${100 - cfg.chargeEff}% charging losses.`;
   saveJourney();
+  fitSoon();
 }
 function paintJourneyBattery(key, v) {
   const el = $("jb-" + key);
@@ -2581,77 +2672,363 @@ for (const [key, label, max, step, fmt] of [
     },
     fmt,
   );
-function showStop() {
-  let n = journey.stops.length;
-  $("publicControls").hidden = !n;
-  if (!n) {
-    renderJourney();
-    return;
+let stopIdx = 0;
+function renderStops() {
+  const box = $("stopList");
+  box.replaceChildren();
+  journey.stops.forEach((st, i) => {
+    const b = document.createElement("button");
+    b.type = "button";
+    b.className = "stoprow";
+    b.innerHTML = "<b></b><span></span>";
+    b.firstChild.textContent = st.provider || "Charger " + (i + 1);
+    b.lastChild.textContent = st.kwh.toFixed(1) + " kWh · " + st.rate.toFixed(1) + "p · " + cash((st.kwh * st.rate) / 100);
+    b.onclick = () => openStop(i);
+    box.append(b);
+  });
+  const st = journey.stops[stopIdx];
+  if ($("stopDialog").open && st) {
+    $("stopCost").textContent = cash((st.kwh * st.rate) / 100);
   }
-  stopIndex = Math.max(0, Math.min(stopIndex, n - 1));
-  $("stopTitle").textContent = "Charger " + (stopIndex + 1) + " of " + n;
-  $("prevStop").disabled = stopIndex === 0;
-  $("nextStop").disabled = stopIndex === n - 1;
+}
+function providerNames() {
+  const set = new Set();
+  for (const e of logData) for (const x of e.stops || []) if (x.provider) set.add(x.provider);
+  for (const x of journey.stops) if (x.provider) set.add(x.provider);
+  return [...set].sort();
+}
+function openStop(i) {
+  stopIdx = i;
+  const st = journey.stops[i];
+  $("stopDlgTitle").textContent = "Charger " + (i + 1);
+  $("stopProvider").value = st.provider || "";
+  $("providerList").replaceChildren(
+    ...providerNames().map((n) => {
+      const o = document.createElement("option");
+      o.value = n;
+      return o;
+    }),
+  );
   $("stopSliders").replaceChildren();
-  let st = journey.stops[stopIndex];
-  jSlider(
-    $("stopSliders"),
-    "publicKwh",
-    "Energy added",
-    0,
-    150,
-    0.1,
-    () => st.kwh,
-    (v) => (st.kwh = v),
-    fmtEnergy,
-  );
-  jSlider(
-    $("stopSliders"),
-    "publicRate",
-    "Public price",
-    0,
-    150,
-    0.1,
-    () => st.rate,
-    (v) => (st.rate = v),
-    (v) => v.toFixed(1) + "p/kWh",
-  );
+  jSlider($("stopSliders"), "publicKwh", "Energy added", 0, 150, 0.1, () => st.kwh, (v) => (st.kwh = v), fmtEnergy);
+  jSlider($("stopSliders"), "publicRate", "Price", 0, 150, 0.1, () => st.rate, (v) => (st.rate = v), (v) => v.toFixed(1) + "p/kWh");
+  $("stopDialog").showModal();
   renderJourney();
 }
+$("stopProvider").oninput = () => {
+  const st = journey.stops[stopIdx];
+  if (st) {
+    st.provider = $("stopProvider").value;
+    renderJourney();
+  }
+};
 $("addStop").onclick = () => {
-  journey.stops.push({ kwh: 0, rate: 30 });
-  stopIndex = journey.stops.length - 1;
-  showStop();
-  $("publicControls").scrollIntoView({ block: "nearest", behavior: "auto" });
+  journey.stops.push({ kwh: 0, rate: 30, provider: "" });
+  openStop(journey.stops.length - 1);
 };
-$("removeStop").onclick = () => {
-  journey.stops.splice(stopIndex, 1);
-  showStop();
+$("stopRemove").onclick = () => {
+  journey.stops.splice(stopIdx, 1);
+  $("stopDialog").close();
 };
-$("prevStop").onclick = () => {
-  stopIndex--;
-  showStop();
+$("stopDone").onclick = () => $("stopDialog").close();
+$("stopDialog").addEventListener("close", () => {
+  const st = journey.stops[stopIdx];
+  if (st && st.kwh === 0 && !st.provider) journey.stops.splice(stopIdx, 1);
+  renderJourney();
+  fitSoon();
+});
+
+// ---------- Fit the Journey tab to the screen ----------
+function fitJourney() {
+  const page = $("journeyPage");
+  if (page.hidden) return;
+  const sum = page.querySelector(".journey-summary"),
+    inner = $("journeyInner"),
+    sc = inner.parentElement;
+  const set = (z) => {
+    sum.style.zoom = z;
+    inner.style.zoom = z;
+  };
+  const over = () => sc.scrollHeight > sc.clientHeight + 1;
+  const lock = () => (sc.style.overflowY = sc.scrollHeight - sc.clientHeight > 2 ? "auto" : "hidden");
+  set(1);
+  if (!over()) return lock();
+  let lo = 0.5,
+    hi = 1;
+  for (let i = 0; i < 9; i++) {
+    const m = (lo + hi) / 2;
+    set(m);
+    if (over()) hi = m;
+    else lo = m;
+  }
+  set(lo);
+  lock();
+}
+let fitTimer = 0;
+function fitSoon() {
+  clearTimeout(fitTimer);
+  fitTimer = setTimeout(fitJourney, 120);
+}
+window.addEventListener("resize", fitSoon);
+window.addEventListener("orientationchange", fitSoon);
+
+// ---------- Daily log (saved on this device) ----------
+const logKey = "tonights-charge-log-v1";
+let logData = [];
+try {
+  const sv = JSON.parse(localStorage.getItem(logKey) || "[]");
+  if (Array.isArray(sv)) logData = sv.filter((e) => e && typeof e.date === "string");
+} catch (e) {}
+const saveLog = () => {
+  try {
+    localStorage.setItem(logKey, JSON.stringify(logData));
+  } catch (e) {}
 };
-$("nextStop").onclick = () => {
-  stopIndex++;
-  showStop();
+const pad2 = (n) => String(n).padStart(2, "0");
+const dstr = (d) => d.getFullYear() + "-" + pad2(d.getMonth() + 1) + "-" + pad2(d.getDate());
+const monthNames = ["January","February","March","April","May","June","July","August","September","October","November","December"];
+const prettyDate = (ds) => {
+  const [y, m, d] = ds.split("-").map(Number);
+  return new Date(y, m - 1, d).toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "long", year: "numeric" });
 };
-function tab(j) {
-  $("chargePage").hidden = j;
-  $("journeyPage").hidden = !j;
-  $("chargeTab").setAttribute("aria-selected", !j);
-  $("journeyTab").setAttribute("aria-selected", j);
-  if (j) renderJourney();
+const num = (v) => (Number.isFinite(v) ? v : 0);
+function makeEntry(date) {
+  const r = journeyCalc(),
+    w = wallFactor(),
+    cheapKwh = journey.cheap * w,
+    peakKwh = journey.peak * w;
+  return {
+    id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6),
+    date,
+    miles: journey.miles,
+    missing: Math.max(0, Math.round(r.remaining * cfg.eff)),
+    cheapKwh,
+    cheapRate: cfg.cheapRate,
+    cheapCost: (cheapKwh * cfg.cheapRate) / 100,
+    peakKwh,
+    peakRate: cfg.peakRate,
+    peakCost: (peakKwh * cfg.peakRate) / 100,
+    stops: journey.stops
+      .filter((x) => x.kwh > 0)
+      .map((x) => ({ provider: x.provider || "", kwh: x.kwh, rate: x.rate, cost: (x.kwh * x.rate) / 100 })),
+    income: r.income,
+    cost: r.cost,
+    profit: r.profit,
+  };
+}
+const pubKwh = (e) => (e.stops || []).reduce((a, x) => a + num(x.kwh), 0);
+const pubCost = (e) => (e.stops || []).reduce((a, x) => a + num(x.cost), 0);
+function agg(list) {
+  const t = { n: list.length, miles: 0, cheapKwh: 0, cheapCost: 0, peakKwh: 0, peakCost: 0, pubKwh: 0, pubCost: 0, profit: 0 };
+  for (const e of list) {
+    t.miles += num(e.miles);
+    t.cheapKwh += num(e.cheapKwh);
+    t.cheapCost += num(e.cheapCost);
+    t.peakKwh += num(e.peakKwh);
+    t.peakCost += num(e.peakCost);
+    t.pubKwh += pubKwh(e);
+    t.pubCost += pubCost(e);
+    t.profit += num(e.profit);
+  }
+  return t;
+}
+let logY = new Date().getFullYear(),
+  logM = new Date().getMonth();
+const monthList = () => {
+  const pre = logY + "-" + pad2(logM + 1) + "-";
+  return logData.filter((e) => e.date.startsWith(pre));
+};
+function renderLog() {
+  $("logMonth").textContent = monthNames[logM] + " " + logY;
+  const list = monthList(),
+    byDay = {};
+  for (const e of list) (byDay[e.date] = byDay[e.date] || []).push(e);
+  const grid = $("logGrid");
+  grid.replaceChildren();
+  const offset = (new Date(logY, logM, 1).getDay() + 6) % 7,
+    days = new Date(logY, logM + 1, 0).getDate(),
+    today = dstr(new Date());
+  for (let i = 0; i < offset; i++) {
+    const b = document.createElement("div");
+    b.className = "log-day blank";
+    grid.append(b);
+  }
+  for (let d = 1; d <= days; d++) {
+    const ds = logY + "-" + pad2(logM + 1) + "-" + pad2(d),
+      es = byDay[ds],
+      b = document.createElement("button");
+    b.type = "button";
+    b.className = "log-day" + (es ? " has" : "") + (es && agg(es).profit < 0 ? " loss" : "") + (ds === today ? " today" : "");
+    b.innerHTML = d + "<i></i>";
+    b.onclick = () => openDay(ds);
+    grid.append(b);
+  }
+  const t = agg(list);
+  $("logTotals").innerHTML = [
+    ["cheap", "Cheap kWh", t.cheapKwh.toFixed(1)],
+    ["peak", "Peak kWh", t.peakKwh.toFixed(1)],
+    ["", "Home cost", cash(t.cheapCost + t.peakCost)],
+    ["pub", "Public kWh", t.pubKwh.toFixed(1)],
+    ["pub", "Public cost", cash(t.pubCost)],
+    ["", "Profit", cash(t.profit)],
+  ]
+    .map((x) => '<div class="log-tile ' + x[0] + '"><span>' + x[1] + "</span><b>" + x[2] + "</b></div>")
+    .join("");
+}
+$("logPrev").onclick = () => {
+  if (--logM < 0) (logM = 11), logY--;
+  renderLog();
+};
+$("logNext").onclick = () => {
+  if (++logM > 11) (logM = 0), logY++;
+  renderLog();
+};
+const esc = (t) => String(t).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
+function entryHtml(e) {
+  let h =
+    '<div class="entry"><h3>' + Math.round(e.miles) + " mi · profit " + cash(num(e.profit)) + "</h3>" +
+    '<div class="row"><span>Home cheap</span><span>' + num(e.cheapKwh).toFixed(1) + " kWh · " + cash(num(e.cheapCost)) + "</span></div>" +
+    '<div class="row"><span>Home peak</span><span>' + num(e.peakKwh).toFixed(1) + " kWh · " + cash(num(e.peakCost)) + "</span></div>";
+  for (const x of e.stops || [])
+    h += '<div class="row"><span>' + esc(x.provider || "Public charger") + "</span><span>" + num(x.kwh).toFixed(1) + " kWh @ " + num(x.rate).toFixed(1) + "p = " + cash(num(x.cost)) + "</span></div>";
+  return h + '<button type="button" data-del="' + e.id + '">Delete entry</button></div>';
+}
+function openDay(ds) {
+  $("dayTitle").textContent = prettyDate(ds);
+  const list = logData.filter((e) => e.date === ds);
+  $("dayBody").innerHTML = list.length ? list.map(entryHtml).join("") : '<div class="empty-note">Nothing logged on this day</div>';
+  for (const b of $("dayBody").querySelectorAll("[data-del]"))
+    b.onclick = () => {
+      if (b.dataset.sure) {
+        logData = logData.filter((e) => e.id !== b.dataset.del);
+        saveLog();
+        renderLog();
+        openDay(ds);
+      } else {
+        b.dataset.sure = 1;
+        b.textContent = "Tap again to delete";
+      }
+    };
+  if (!$("dayDialog").open) $("dayDialog").showModal();
+}
+$("dayDone").onclick = () => $("dayDialog").close();
+const csvq = (t) => '"' + String(t).replace(/"/g, '""') + '"';
+function reportCsv(list) {
+  let c = "Date,Miles,Home cheap kWh,Home cheap GBP,Home peak kWh,Home peak GBP,Public kWh,Public GBP,Profit GBP\n";
+  for (const e of list)
+    c += [e.date, Math.round(e.miles), num(e.cheapKwh).toFixed(2), num(e.cheapCost).toFixed(2), num(e.peakKwh).toFixed(2), num(e.peakCost).toFixed(2), pubKwh(e).toFixed(2), pubCost(e).toFixed(2), num(e.profit).toFixed(2)].join(",") + "\n";
+  c += "\nDate,Provider,kWh,p per kWh,GBP\n";
+  for (const e of list) for (const x of e.stops || []) c += [e.date, csvq(x.provider || "Unknown"), num(x.kwh).toFixed(2), num(x.rate).toFixed(1), num(x.cost).toFixed(2)].join(",") + "\n";
+  return c;
+}
+$("logReport").onclick = () => {
+  const list = monthList().sort((a, b) => a.date.localeCompare(b.date)),
+    t = agg(list);
+  $("reportTitle").textContent = monthNames[logM] + " " + logY;
+  const row = (a, b) => '<div class="row"><span>' + a + "</span><span>" + b + "</span></div>";
+  let h = '<div class="entry"><h3>' + t.n + (t.n === 1 ? " journey · " : " journeys · ") + Math.round(t.miles) + " miles</h3>" +
+    row("Home cheap", t.cheapKwh.toFixed(1) + " kWh · " + cash(t.cheapCost)) +
+    row("Home peak", t.peakKwh.toFixed(1) + " kWh · " + cash(t.peakCost)) +
+    row("Public", t.pubKwh.toFixed(1) + " kWh · " + cash(t.pubCost)) +
+    row("Profit", cash(t.profit)) + "</div>";
+  const prov = {};
+  for (const e of list)
+    for (const x of e.stops || []) {
+      const k = x.provider || "Unknown";
+      const o = (prov[k] = prov[k] || { n: 0, kwh: 0, cost: 0 });
+      o.n++;
+      o.kwh += num(x.kwh);
+      o.cost += num(x.cost);
+    }
+  const names = Object.keys(prov);
+  if (names.length) {
+    h += '<div class="rep-sec">Public charging by provider</div><div class="entry">';
+    for (const k of names) {
+      const o = prov[k];
+      h += row(esc(k) + " ×" + o.n, o.kwh.toFixed(1) + " kWh · " + cash(o.cost) + " · " + (o.kwh ? ((o.cost / o.kwh) * 100).toFixed(1) : "0.0") + "p");
+    }
+    h += "</div>";
+    h += '<div class="rep-sec">Public charging sessions</div><div class="entry">';
+    for (const e of list)
+      for (const x of e.stops || [])
+        h += row(e.date.slice(8) + "/" + e.date.slice(5, 7) + " " + esc(x.provider || "Unknown"), num(x.kwh).toFixed(1) + " kWh @ " + num(x.rate).toFixed(1) + "p = " + cash(num(x.cost)));
+    h += "</div>";
+  }
+  $("reportBody").innerHTML = h;
+  $("csvBox").hidden = true;
+  $("csvBtn").textContent = "Copy as CSV";
+  $("reportDialog").showModal();
+};
+$("csvBtn").onclick = async () => {
+  const csv = reportCsv(monthList().sort((a, b) => a.date.localeCompare(b.date)));
+  $("csvBox").value = csv;
+  $("csvBox").hidden = false;
+  $("csvBox").select();
+  try {
+    await navigator.clipboard.writeText(csv);
+    $("csvBtn").textContent = "Copied ✓";
+  } catch (e) {
+    $("csvBtn").textContent = "Select the text below and copy";
+  }
+};
+$("reportDone").onclick = () => $("reportDialog").close();
+
+// ---------- Save journey to log ----------
+function updateSaveSummary() {
+  const e = makeEntry($("saveDate").value || dstr(new Date())),
+    already = logData.filter((x) => x.date === e.date).length;
+  $("saveSummary").innerHTML =
+    Math.round(e.miles) + " mi · Home cheap " + e.cheapKwh.toFixed(1) + " kWh · peak " + e.peakKwh.toFixed(1) + " kWh" +
+    (e.stops.length ? " · " + e.stops.length + " public" : "") +
+    (already ? "<br><small>" + already + " already saved for this day (this adds another)</small>" : "");
+  $("saveOk").disabled = !e.miles;
+}
+$("saveLogBtn").onclick = () => {
+  $("saveDate").value = dstr(new Date());
+  updateSaveSummary();
+  $("saveDialog").showModal();
+};
+$("saveDate").onchange = updateSaveSummary;
+$("saveCancel").onclick = () => $("saveDialog").close();
+$("saveOk").onclick = () => {
+  const date = $("saveDate").value || dstr(new Date());
+  logData.push(makeEntry(date));
+  saveLog();
+  $("saveDialog").close();
+  const [y, m] = date.split("-").map(Number);
+  logY = y;
+  logM = m - 1;
+  const b = $("saveLogBtn");
+  b.textContent = "Saved ✓";
+  b.classList.add("done-flash");
+  setTimeout(() => {
+    b.textContent = "Save to log";
+    b.classList.remove("done-flash");
+  }, 1800);
+};
+function tab(n) {
+  $("chargePage").hidden = n !== 0;
+  $("journeyPage").hidden = n !== 1;
+  $("logPage").hidden = n !== 2;
+  $("chargeTab").setAttribute("aria-selected", n === 0);
+  $("journeyTab").setAttribute("aria-selected", n === 1);
+  $("logTab").setAttribute("aria-selected", n === 2);
+  if (n === 1) {
+    renderJourney();
+    fitJourney();
+  } else if (n === 2) renderLog();
   else render();
 }
-$("chargeTab").onclick = () => tab(false);
-$("journeyTab").onclick = () => tab(true);
+$("chargeTab").onclick = () => tab(0);
+$("journeyTab").onclick = () => tab(1);
+$("logTab").onclick = () => tab(2);
 $("settingsDialog").addEventListener("close", () => {
   journey.cheap = Math.min(journey.cheap, cfg.battery);
   journey.peak = Math.min(journey.peak, cfg.battery - journey.cheap);
   renderJourney();
 });
-showStop();
+renderStops();
+renderJourney();
 </script>
 </body>
 </html>
