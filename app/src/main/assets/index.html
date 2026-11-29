@@ -1692,6 +1692,13 @@ body:has(#logPage:not([hidden])),html:has(#logPage:not([hidden])){min-height:0;o
 .log-totals{gap:4px}.log-tile{padding:3px 2px}.log-tile b{font-size:16px}
 .log-nav button{min-height:34px}
 }
+.textfield[hidden]{display:none}
+.stop-need{border:1px solid #6b5a2a;background:#2a2410;color:#ffbc75;border-radius:12px;padding:8px 10px;margin:0 0 10px;font:650 14px/1.35 system-ui;text-align:center}
+.stop-need.covered{border-color:#2f7a60;background:#0b2d24;color:#54edac}
+#stopProviderSel{margin-bottom:8px}
+#stopProvider{margin-top:0}
+#stopDialog .textfield{margin-bottom:10px}
+@media (max-height:700px){#stopDialog{padding:12px}#stopDialog .jcontrol{padding:5px 8px;margin-bottom:6px}#stopDialog .adjust{margin-top:2px}#stopDialog .setting-summary{padding:6px}#stopDialog .setting-summary strong{font-size:19px}.late-cancel.wide{margin-top:6px;min-height:38px}.stop-need{margin-bottom:6px;padding:5px 8px;font-size:13px}.fieldlab{font-size:13px}.textfield{padding:7px 10px;margin-bottom:6px}#stopDialog .settings-head h2{font-size:20px}}
 </style>
 </head>
 <body>
@@ -1868,8 +1875,10 @@ body:has(#logPage:not([hidden])),html:has(#logPage:not([hidden])){min-height:0;o
 </dialog>
 <dialog id="stopDialog" aria-labelledby="stopDlgTitle">
   <div class="settings-head"><h2 id="stopDlgTitle">Public charger</h2><button class="done" id="stopDone">Done</button></div>
-  <label class="fieldlab" for="stopProvider">Provider</label>
-  <input id="stopProvider" class="textfield" type="text" list="providerList" placeholder="e.g. Ionity, BP Pulse" maxlength="40" autocomplete="off" />
+  <div class="stop-need" id="stopNeed"></div>
+  <label class="fieldlab" for="stopProviderSel">Provider</label>
+  <select id="stopProviderSel" class="textfield"></select>
+  <input id="stopProvider" class="textfield" type="text" list="providerList" placeholder="Type the provider name" maxlength="40" autocomplete="off" hidden />
   <datalist id="providerList"></datalist>
   <div id="stopSliders"></div>
   <div class="setting-summary">Cost of this charge<strong id="stopCost">£0.00</strong></div>
@@ -2681,7 +2690,7 @@ function renderStops() {
     b.type = "button";
     b.className = "stoprow";
     b.innerHTML = "<b></b><span></span>";
-    b.firstChild.textContent = st.provider || "Charger " + (i + 1);
+    b.firstChild.textContent = provIcon(st.provider) + " " + (st.provider || "Charger " + (i + 1));
     b.lastChild.textContent = st.kwh.toFixed(1) + " kWh · " + st.rate.toFixed(1) + "p · " + cash((st.kwh * st.rate) / 100);
     b.onclick = () => openStop(i);
     box.append(b);
@@ -2689,7 +2698,60 @@ function renderStops() {
   const st = journey.stops[stopIdx];
   if ($("stopDialog").open && st) {
     $("stopCost").textContent = cash((st.kwh * st.rate) / 100);
+    const keep = st.kwh;
+    st.kwh = 0;
+    const before = journeyCalc().remaining;
+    st.kwh = keep;
+    const after = journeyCalc().remaining,
+      el = $("stopNeed");
+    el.classList.toggle("covered", after * cfg.eff <= 0.01 && before > 0);
+    el.textContent =
+      before * cfg.eff <= 0.01
+        ? "Journey already covered without this charger"
+        : after * cfg.eff <= 0.01
+          ? "Needed " + before.toFixed(1) + " kWh (" + Math.ceil(before * cfg.eff) + " mi) · journey fully covered"
+          : "Still to cover " + before.toFixed(1) + " kWh (" + Math.ceil(before * cfg.eff) + " mi) · " + after.toFixed(1) + " kWh short after this charge";
   }
+}
+const PROVIDERS = [
+  ["Rapid & public networks", "⚡", ["Tesla Supercharger", "Ionity", "InstaVolt", "Osprey", "GeniePoint", "Gridserve", "Fastned", "MFG EV Power", "Pod Point", "Char.gy", "Believ", "Applegreen Electric"]],
+  ["Fuel stations", "⛽", ["BP Pulse", "Shell Recharge", "Esso Pulse", "Texaco"]],
+  ["Supermarkets & shops", "🛒", ["Tesco", "Morrisons", "Sainsbury's", "Asda", "Lidl", "Aldi", "Waitrose", "Co-op", "IKEA"]],
+  ["Food & coffee", "🍔", ["McDonald's", "KFC", "Costa", "Starbucks", "Burger King"]],
+  ["Motorway services", "🛣️", ["Moto", "Welcome Break", "Roadchef"]],
+];
+const provIcons = {};
+for (const [, ic, names] of PROVIDERS) for (const n of names) provIcons[n] = ic;
+const provIcon = (n) => (n ? provIcons[n] || "📍" : "⚡");
+function buildProviderSelect(cur) {
+  const sel = $("stopProviderSel");
+  sel.replaceChildren();
+  const add = (parent, value, text) => {
+    const o = document.createElement("option");
+    o.value = value;
+    o.textContent = text;
+    parent.append(o);
+    return o;
+  };
+  add(sel, "", "Choose a provider…");
+  const recent = providerNames().filter((n) => !provIcons[n]);
+  if (recent.length) {
+    const g = document.createElement("optgroup");
+    g.label = "Your own";
+    for (const n of recent) add(g, n, "📍 " + n);
+    sel.append(g);
+  }
+  for (const [label, ic, names] of PROVIDERS) {
+    const g = document.createElement("optgroup");
+    g.label = label;
+    for (const n of names) add(g, n, ic + " " + n);
+    sel.append(g);
+  }
+  add(sel, "__other", "✏️ Other (type a name)…");
+  const known = [...sel.options].some((o) => o.value === cur && cur);
+  sel.value = known ? cur : cur ? "__other" : "";
+  $("stopProvider").hidden = sel.value !== "__other";
+  $("stopProvider").value = sel.value === "__other" ? cur : "";
 }
 function providerNames() {
   const set = new Set();
@@ -2701,7 +2763,7 @@ function openStop(i) {
   stopIdx = i;
   const st = journey.stops[i];
   $("stopDlgTitle").textContent = "Charger " + (i + 1);
-  $("stopProvider").value = st.provider || "";
+  buildProviderSelect(st.provider || "");
   $("providerList").replaceChildren(
     ...providerNames().map((n) => {
       const o = document.createElement("option");
@@ -2715,6 +2777,17 @@ function openStop(i) {
   $("stopDialog").showModal();
   renderJourney();
 }
+$("stopProviderSel").onchange = () => {
+  const st = journey.stops[stopIdx],
+    v = $("stopProviderSel").value;
+  if (!st) return;
+  $("stopProvider").hidden = v !== "__other";
+  if (v === "__other") {
+    st.provider = $("stopProvider").value.trim();
+    $("stopProvider").focus();
+  } else st.provider = v;
+  renderJourney();
+};
 $("stopProvider").oninput = () => {
   const st = journey.stops[stopIdx];
   if (st) {
@@ -2890,7 +2963,7 @@ function entryHtml(e) {
     '<div class="row"><span>Home cheap</span><span>' + num(e.cheapKwh).toFixed(1) + " kWh · " + cash(num(e.cheapCost)) + "</span></div>" +
     '<div class="row"><span>Home peak</span><span>' + num(e.peakKwh).toFixed(1) + " kWh · " + cash(num(e.peakCost)) + "</span></div>";
   for (const x of e.stops || [])
-    h += '<div class="row"><span>' + esc(x.provider || "Public charger") + "</span><span>" + num(x.kwh).toFixed(1) + " kWh @ " + num(x.rate).toFixed(1) + "p = " + cash(num(x.cost)) + "</span></div>";
+    h += '<div class="row"><span>' + provIcon(x.provider) + " " + esc(x.provider || "Public charger") + "</span><span>" + num(x.kwh).toFixed(1) + " kWh @ " + num(x.rate).toFixed(1) + "p = " + cash(num(x.cost)) + "</span></div>";
   return h + '<button type="button" data-del="' + e.id + '">Delete entry</button></div>';
 }
 function openDay(ds) {
@@ -2945,13 +3018,13 @@ $("logReport").onclick = () => {
     h += '<div class="rep-sec">Public charging by provider</div><div class="entry">';
     for (const k of names) {
       const o = prov[k];
-      h += row(esc(k) + " ×" + o.n, o.kwh.toFixed(1) + " kWh · " + cash(o.cost) + " · " + (o.kwh ? ((o.cost / o.kwh) * 100).toFixed(1) : "0.0") + "p");
+      h += row(provIcon(k) + " " + esc(k) + " ×" + o.n, o.kwh.toFixed(1) + " kWh · " + cash(o.cost) + " · " + (o.kwh ? ((o.cost / o.kwh) * 100).toFixed(1) : "0.0") + "p");
     }
     h += "</div>";
     h += '<div class="rep-sec">Public charging sessions</div><div class="entry">';
     for (const e of list)
       for (const x of e.stops || [])
-        h += row(e.date.slice(8) + "/" + e.date.slice(5, 7) + " " + esc(x.provider || "Unknown"), num(x.kwh).toFixed(1) + " kWh @ " + num(x.rate).toFixed(1) + "p = " + cash(num(x.cost)));
+        h += row(e.date.slice(8) + "/" + e.date.slice(5, 7) + " " + provIcon(x.provider) + " " + esc(x.provider || "Unknown"), num(x.kwh).toFixed(1) + " kWh @ " + num(x.rate).toFixed(1) + "p = " + cash(num(x.cost)));
     h += "</div>";
   }
   $("reportBody").innerHTML = h;
