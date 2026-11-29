@@ -1585,6 +1585,16 @@ html:has(#journeyPage:not([hidden])) {
 #chargePage .charge-plan-card .charge-options { grid-template-rows: 43px 43px 19px; }
 </style>
 <style id="no-play-icon">#chargePage .plan-name i{display:none}</style>
+<style id="plan-label-pos">
+#chargePage .plan-option:not(.unavailable) { grid-template-rows: 1fr 22px; gap: 0; align-content: stretch; }
+#chargePage .plan-name { align-self: center; }
+#chargePage .plan-option:nth-child(2) .plan-name { justify-content: flex-end; }
+</style>
+<style id="plan-room">
+#chargePage .charge-plan-card { height: 178px; }
+#chargePage .charge-plan-card .charge-options { grid-template-rows: 46px 46px 19px; }
+#chargePage .plan-option:not(.unavailable) { grid-template-rows: 1fr 22px; padding-top: 1px; padding-bottom: 3px; }
+</style>
 </head>
 <body>
 <main class="app">
