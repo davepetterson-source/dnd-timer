@@ -1468,14 +1468,12 @@ html:has(#journeyPage:not([hidden])) {
   }
 }
 @keyframes cell-glow {
-  0%,
-  24%,
-  to {
-    opacity: 0;
-  }
-  12% {
-    opacity: 1;
-  }
+  0%, 48%, to { opacity: 0; }
+  8% { opacity: 0.2; }
+  16% { opacity: 0.55; }
+  24% { opacity: 1; }
+  32% { opacity: 0.55; }
+  40% { opacity: 0.2; }
 }
 @keyframes pulse-fade {
   0%,
@@ -1499,10 +1497,13 @@ html:has(#journeyPage:not([hidden])) {
   content: "";
   position: absolute;
   inset: 0;
-  background: linear-gradient(#ffffffc0, #ffffff50);
+  background: linear-gradient(#ffffffa0, #ffffff40);
   opacity: 0;
-  animation: cell-glow 3s ease-in-out infinite;
+  animation: cell-glow 3s linear infinite;
   animation-delay: calc(var(--cell-index) * var(--step, 0.12s) - 3s);
+}
+#chargePage #cells .cell.charged.red::after {
+  background: linear-gradient(#ffd0d6e0, #ffa0acb0);
 }
 @media (prefers-reduced-motion: reduce) {
   #dialPulse,
@@ -1917,7 +1918,8 @@ function paintCells(id, bounds) {
       end = start + 5;
     el.classList.toggle("charged", start < bounds[2]);
     // one wave only: it crosses every charged cell (blue -> green -> red) in 80% of the 3s cycle, then starts again
-    el.style.setProperty("--step", (2.4 / Math.max(1, Math.ceil(bounds[2] / 5))).toFixed(3) + "s");
+    el.style.setProperty("--step", (2.6 / Math.max(1, Math.ceil(bounds[2] / 5))).toFixed(3) + "s");
+    el.classList.toggle("red", start >= bounds[1] && start < bounds[2]);
     el.style.setProperty("--cell-index", i);
     let stops = [],
       prev = 0;
