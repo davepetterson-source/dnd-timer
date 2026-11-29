@@ -2994,6 +2994,18 @@ $("stopRemove").onclick = () => {
   $("stopDialog").close();
 };
 $("stopDone").onclick = () => $("stopDialog").close();
+// finished typing as soon as a slider or +/- is touched: hide the keyboard
+$("stopDialog").addEventListener(
+  "pointerdown",
+  (e) => {
+    const t = $("stopProvider");
+    if (document.activeElement === t && e.target.closest && e.target.closest(".jcontrol")) t.blur();
+  },
+  true,
+);
+$("stopProvider").addEventListener("keydown", (e) => {
+  if (e.key === "Enter") $("stopProvider").blur();
+});
 $("stopDialog").addEventListener("close", () => {
   $("stopProviderMenu").hidden = true;
   $("stopProviderBtn").setAttribute("aria-expanded", "false");
