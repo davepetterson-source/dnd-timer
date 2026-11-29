@@ -1613,6 +1613,28 @@ html:has(#journeyPage:not([hidden])) {
 </style>
 <style id="white-labels">#chargePage .plan-name{color:#ffffff}</style>
 <style id="bigger-charge-time">#chargePage .premium-confirm .actual-times{font-size:clamp(16px,4.9vw,23px);font-weight:800}#chargePage .premium-confirm .confirm-copy{gap:9px}</style>
+<style id="journey-fit">
+#journeyPage .journey-scroll{gap:8px;padding-bottom:6px}
+#journeyPage #journeyControls,#journeyPage #stopSliders{gap:9px}
+#journeyPage .jcontrol{padding:9px 11px}
+@media (max-height:700px){
+#journeyPage .journey-scroll{gap:5px;padding-bottom:2px}
+#journeyPage #journeyControls,#journeyPage #stopSliders{gap:5px}
+#journeyPage .jcontrol{padding:5px 9px}
+#journeyPage .jcontrol label{font-size:15px;line-height:1.1}
+#journeyPage .jcontrol output{font-size:16px}
+#journeyPage .adjust{margin-top:2px}
+#journeyPage .jcontrol input{height:28px}
+#journeyPage .jcontrol button{min-height:36px;min-width:40px}
+#journeyPage .jbattery .cells{height:34px}
+#journeyPage .jbattery .battery-percent{font-size:24px}
+#journeyPage .jpublic{font-size:16px}
+#journeyPage .jpublic button{min-height:36px;padding:3px 10px;font-size:16px}
+#journeyPage .jnote{font-size:11px;line-height:1.25}
+.journey-summary .jstatus{min-height:1.6em}
+.journey-summary .journey-hero{padding:4px 5px}
+}
+</style>
 </head>
 <body>
 <main class="app">
@@ -2440,7 +2462,7 @@ function renderJourney() {
   ]) {
     let e = $("j-" + key);
     if (e) {
-      e.max = key === "miles" ? 1000 : cfg.battery;
+      e.max = key === "miles" ? 500 : cfg.battery;
       journey[key] = Math.min(+e.max, journey[key]);
       e.value = journey[key];
       $("jv-" + key).textContent = fmt(journey[key]);
@@ -2540,7 +2562,7 @@ function jSlider(parent, key, label, min, max, step, get, set, fmt) {
   if (home) installJourneyBattery(el, input, key, get, change);
 }
 for (const [key, label, max, step, fmt] of [
-  ["miles", "Journey distance", 1000, 1, (v) => v + " mi"],
+  ["miles", "Journey distance", 500, 1, (v) => v + " mi"],
   ["cheap", "Home off-peak charge", cfg.battery, 0.1, fmtHome],
   ["peak", "Home peak charge", cfg.battery, 0.1, fmtHome],
 ])
