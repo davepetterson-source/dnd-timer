@@ -1538,7 +1538,7 @@ html:has(#journeyPage:not([hidden])) {
 #chargePage .charge-plan-card .charge-options{display:grid;grid-template-rows:40px 40px 19px;gap:3px;align-content:center;min-height:0;min-width:0;}
 #chargePage .charge-plan-card .charge-options.single{grid-template-rows:minmax(0,1fr);align-content:stretch;}
 #chargePage .plan-option{display:grid;grid-template-rows:11px 21px;gap:2px;padding:2px 5px;border:1px solid transparent;border-radius:10px;min-width:0;background:linear-gradient(180deg,#354e4d,#0a2022 37%,#071619 70%,#173832) padding-box,linear-gradient(180deg,#b1c9c5,#52736c 25%,#203b3a 65%,#75c4ac) border-box;box-shadow:inset 0 1px 1px #ffffff25,0 1px 3px #0008;}
-#chargePage .plan-name{display:flex;align-items:center;gap:4px;font-size:10px;line-height:11px;font-weight:800;font-style:italic;text-transform:uppercase;letter-spacing:.04em;color:#e4f4ee;}
+#chargePage .plan-name{display:flex;align-items:center;gap:4px;font-size:10px;line-height:11px;font-weight:800;font-style:normal;text-transform:uppercase;letter-spacing:.04em;color:#e4f4ee;}
 #chargePage .plan-name i{font-style:normal;color:#a6e6d2;}
 #chargePage .plan-row{display:grid;grid-template-columns:60px minmax(0,1fr) 60px;gap:4px;align-items:center;min-width:0;}
 #chargePage .time-pill{display:flex;align-items:center;justify-content:center;text-align:center;line-height:1;height:21px;padding:0 2px 1px;font-size:clamp(14px,4.2vw,19px);font-weight:800;border:1px solid;border-radius:999px;white-space:nowrap;font-variant-numeric:tabular-nums;}
@@ -1560,6 +1560,13 @@ html:has(#journeyPage:not([hidden])) {
 #dialPulse { display: none !important; }
 #chargePage .battery-title { justify-content: center; }
 #chargePage .battery-title strong { display: none; }
+</style>
+<style id="no-oval-preview">
+#chargePage .time-pill,#chargePage .time-pill.cheap-time,#chargePage .time-pill.peak-time{background:none;border:0;box-shadow:none;border-radius:0;}
+#chargePage .time-pill{font-size:clamp(16px,5vw,22px);}
+#chargePage .plan-row{grid-template-columns:64px minmax(0,1fr) 64px;}
+#chargePage .time-pill.cheap-time{text-shadow:0 0 6px #1df0b955;}
+#chargePage .time-pill.peak-time{text-shadow:0 0 6px #ff5c7b55;}
 </style>
 </head>
 <body>
