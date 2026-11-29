@@ -1741,6 +1741,16 @@ body:has(#logPage:not([hidden])),html:has(#logPage:not([hidden])){min-height:0;o
 .entry .row span:first-child .vendor-logo{--h:18px}
 .vendor-logo.tile{background:#eef3f2;border-radius:6px;padding:3px;box-sizing:content-box}
 </style>
+<style id="v39-prov">
+#providerPage{width:100vw;max-width:none;height:100dvh;max-height:none;margin:0;border-radius:0;border:0;padding:12px 12px 0;box-sizing:border-box}
+#providerPage[open]{display:flex;flex-direction:column}
+#providerPage .vendor-menu{flex:1 1 0;min-height:0;max-height:none;margin:8px 0 10px;overflow-y:auto}
+#providerPage .vendor-menu[hidden]{display:flex}
+#providerPage .vendor-opt{padding:8px 8px}
+.prov-custom{display:flex;gap:8px;align-items:center;margin-top:6px}
+.prov-custom .textfield{flex:1;min-width:0;margin:0}
+.prov-custom .done{flex:none}
+</style>
 </head>
 <body>
 <main class="app">
@@ -1919,13 +1929,20 @@ body:has(#logPage:not([hidden])),html:has(#logPage:not([hidden])){min-height:0;o
   <label class="fieldlab" id="stopProviderLab" for="stopProviderBtn">Provider</label>
   <div class="vendor-picker" id="vendorPicker">
     <button type="button" class="vendor-trigger" id="stopProviderBtn" aria-haspopup="listbox" aria-expanded="false"></button>
-    <div class="vendor-menu" id="stopProviderMenu" role="listbox" hidden></div>
   </div>
   <input id="stopProvider" class="textfield" type="text" placeholder="Type the provider name" maxlength="40" autocomplete="off" hidden />
   <datalist id="providerList"></datalist>
   <div id="stopSliders"></div>
   <div class="setting-summary">Cost of this charge<strong id="stopCost">£0.00</strong></div>
   <button type="button" class="late-cancel wide" id="stopRemove">Remove charger</button>
+</dialog>
+<dialog id="providerPage" aria-labelledby="provPageTitle">
+  <div class="settings-head"><h2 id="provPageTitle">Choose provider</h2><button class="done" id="provBack">Back</button></div>
+  <div class="prov-custom">
+    <input id="provCustom" class="textfield" type="text" placeholder="Not listed? Type a name" maxlength="40" autocomplete="off" />
+    <button type="button" class="done" id="provUse">Use name</button>
+  </div>
+  <div class="vendor-menu" id="stopProviderMenu" role="listbox"></div>
 </dialog>
 <dialog id="addChoice" aria-labelledby="addChoiceTitle">
   <div class="settings-head"><h2 id="addChoiceTitle">Add a charger</h2></div>
@@ -2848,17 +2865,16 @@ function selectVendorValue(val) {
   const st = journey.stops[stopIdx];
   if (!st) return;
   const isOther = val === "__other";
-  $("stopProvider").hidden = !isOther;
+  $("stopProvider").hidden = true;
   if (isOther) {
-    st.provider = $("stopProvider").value.trim();
+    st.provider = $("provCustom").value.trim();
     syncVendorTrigger(st.provider, true);
-    $("stopProvider").focus();
   } else {
     st.provider = val;
     syncVendorTrigger(val, false);
   }
-  $("stopProviderMenu").hidden = true;
-  $("stopProviderBtn").setAttribute("aria-expanded", "false");
+  $("stopProviderMenu").hidden = false;
+  if ($("providerPage").open) $("providerPage").close();
   for (const opt of $("stopProviderMenu").querySelectorAll(".vendor-opt")) {
     opt.setAttribute("aria-selected", opt.dataset.val === val ? "true" : "false");
   }
@@ -2917,26 +2933,35 @@ function buildProviderSelect(cur) {
     menu.append(d);
   };
 
-  addOpt("", "Choose a provider…", "");
   if (recent.length) {
     addGrp("Recently used");
     for (const n of recent) addOpt(n, n, n);
     addGrp("All providers");
   }
   for (const n of everyone) addOpt(n, n, n);
-  addOpt("__other", "Other (type a name)…", "Custom");
 
-  $("stopProvider").hidden = !isOther;
+  $("stopProvider").hidden = true;
   $("stopProvider").value = isOther ? cur : "";
+  $("provCustom").value = isOther ? cur : "";
   syncVendorTrigger(cur, isOther);
 }
 
 $("stopProviderBtn").onclick = () => {
-  const menu = $("stopProviderMenu");
-  const open = menu.hidden;
-  menu.hidden = !open;
-  $("stopProviderBtn").setAttribute("aria-expanded", open ? "true" : "false");
+  $("stopProviderMenu").hidden = false;
+  $("providerPage").showModal();
+  $("stopProviderMenu").scrollTop = 0;
+  $("provCustom").blur();
 };
+$("provBack").onclick = () => $("providerPage").close();
+const useCustom = () => {
+  const v = $("provCustom").value.trim();
+  $("provCustom").blur();
+  if (v) selectVendorValue("__other");
+};
+$("provUse").onclick = useCustom;
+$("provCustom").addEventListener("keydown", (e) => {
+  if (e.key === "Enter") useCustom();
+});
 
 function providerNames() {
   const set = new Set();
