@@ -1747,6 +1747,9 @@ body:has(#logPage:not([hidden])),html:has(#logPage:not([hidden])){min-height:0;o
 #providerPage .vendor-menu{flex:1 1 0;min-height:0;max-height:none;margin:8px 0 10px;overflow-y:auto}
 #providerPage .vendor-menu[hidden]{display:flex}
 #providerPage .vendor-opt{padding:8px 8px}
+.vendor-opt[hidden],.vendor-grp[hidden]{display:none!important}
+.prov-none{margin:4px 4px 12px;padding:10px;border:1px dashed #3b6f62;border-radius:10px;color:#ffd199;font-weight:650;text-align:center}
+.prov-none[hidden]{display:none}
 .prov-custom{display:flex;gap:8px;align-items:center;margin-top:6px}
 .prov-custom .textfield{flex:1;min-width:0;margin:0}
 .prov-custom .done{flex:none}
@@ -1939,7 +1942,7 @@ body:has(#logPage:not([hidden])),html:has(#logPage:not([hidden])){min-height:0;o
 <dialog id="providerPage" aria-labelledby="provPageTitle">
   <div class="settings-head"><h2 id="provPageTitle">Choose provider</h2><button class="done" id="provBack">Back</button></div>
   <div class="prov-custom">
-    <input id="provCustom" class="textfield" type="text" placeholder="Not listed? Type a name" maxlength="40" autocomplete="off" />
+    <input id="provCustom" class="textfield" type="text" placeholder="Search, or type a new name" maxlength="40" autocomplete="off" />
     <button type="button" class="done" id="provUse">Use name</button>
   </div>
   <div class="vendor-menu" id="stopProviderMenu" role="listbox"></div>
@@ -2949,9 +2952,33 @@ function buildProviderSelect(cur) {
 $("stopProviderBtn").onclick = () => {
   $("stopProviderMenu").hidden = false;
   $("providerPage").showModal();
+  $("provCustom").value = "";
+  filterProviders();
   $("stopProviderMenu").scrollTop = 0;
   $("provCustom").blur();
 };
+function filterProviders() {
+  const q = $("provCustom").value.trim().toLowerCase();
+  let shown = 0;
+  for (const el of $("stopProviderMenu").children) {
+    if (el.classList.contains("vendor-grp")) el.hidden = !!q;
+    else {
+      const hit = !q || el.textContent.toLowerCase().includes(q);
+      el.hidden = !hit;
+      if (hit) shown++;
+    }
+  }
+  let nm = $("provNone");
+  if (!nm) {
+    nm = document.createElement("div");
+    nm.id = "provNone";
+    nm.className = "prov-none";
+    $("stopProviderMenu").after(nm);
+  }
+  nm.hidden = !(q && !shown);
+  nm.textContent = q && !shown ? "No match. Tap Use name to add “" + $("provCustom").value.trim() + "”" : "";
+}
+$("provCustom").addEventListener("input", filterProviders);
 $("provBack").onclick = () => $("providerPage").close();
 const useCustom = () => {
   const v = $("provCustom").value.trim();
