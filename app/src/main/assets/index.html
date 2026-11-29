@@ -1729,10 +1729,13 @@ body:has(#logPage:not([hidden])),html:has(#logPage:not([hidden])){min-height:0;o
 .jcontrol[hidden],.jlegend>div[hidden]{display:none!important}
 .journey-summary .jline b{font-size:clamp(24px,6.8vw,29px);line-height:1.05}
 .journey-summary .jline span{font-size:clamp(14px,4vw,18px)}
-#addChoice .jsave{margin-bottom:12px}
+#addChoice .jsave,#peakAsk .jsave{margin-bottom:12px}
+#peakAsk .late-cancel{width:100%;min-height:44px}
+.ask-text{margin:4px 2px 14px;font-size:16px;line-height:1.35}
 #addChoice .jsave.pub{background:linear-gradient(#1b6fa8,#0b3453);box-shadow:inset 0 1px 1px #6cc4ff,0 0 8px #28aaff40}
 #addChoice .late-cancel{width:100%;min-height:44px}
-.jcontrol .jrm{margin-left:8px;font:700 13px system-ui;color:#ff8d95;background:none;border:1px solid #7a3b44;border-radius:8px;padding:2px 8px;min-height:0;min-width:0}
+.jcontrol label{flex-wrap:nowrap;align-items:center}
+.jcontrol .jrm{width:auto!important;height:auto!important;min-height:0!important;min-width:0!important;flex:none!important;margin:0 auto 0 8px;font:700 12px system-ui!important;line-height:18px;color:#ff8d95;background:none;border:1px solid #7a3b44;border-radius:8px;padding:2px 8px;min-height:0;min-width:0}
 #dayBody .addday{margin-top:12px}
 </style>
 <style id="v30-logos">
@@ -1856,7 +1859,7 @@ body:has(#logPage:not([hidden])),html:has(#logPage:not([hidden])){min-height:0;o
     </div>
     <div class="journey-scroll"><div class="journey-inner" id="journeyInner">
       <div id="journeyControls"></div>
-      <div class="jpublic"><strong>Extra charging</strong><button id="addStop">+ Add charger</button></div>
+      <div class="jpublic"><button id="copyPlan">Copy from planner</button><button id="addStop">+ Add charger</button></div>
       <div id="stopList"></div>
       <button type="button" class="jsave" id="saveLogBtn">Save to log</button>
       <div class="jnote" id="jNote">
@@ -1946,6 +1949,12 @@ body:has(#logPage:not([hidden])),html:has(#logPage:not([hidden])){min-height:0;o
     <button type="button" class="done" id="provUse">Use name</button>
   </div>
   <div class="vendor-menu" id="stopProviderMenu" role="listbox"></div>
+</dialog>
+<dialog id="peakAsk" aria-labelledby="peakAskTitle">
+  <div class="settings-head"><h2 id="peakAskTitle">Peak charge</h2></div>
+  <p id="peakAskText" class="ask-text"></p>
+  <button type="button" class="jsave" id="peakYes">Yes, add it</button>
+  <button type="button" class="late-cancel" id="peakNo">No, leave it</button>
 </dialog>
 <dialog id="addChoice" aria-labelledby="addChoiceTitle">
   <div class="settings-head"><h2 id="addChoiceTitle">Add a charger</h2></div>
@@ -2247,6 +2256,7 @@ function render() {
     cost = (((cheapKwh * cfg.cheapRate + peakKwh * cfg.peakRate) / 100) * wallFactor()),
     m = Math.round((fullMiles() * p) / 100),
     start = Math.round((fullMiles() * q) / 100);
+  lastPlan = { wake: (p / 100) * battery, peak: peakKwh, miles: m };
   $("targetLabel").textContent = m + " mi";
   $("currentPercent").textContent = q + "%";
   $("targetPercent").textContent = Math.round(p) + "%";
@@ -2753,6 +2763,7 @@ for (const [key, label, max, step, fmt] of [
     fmt,
   );
 let stopIdx = 0;
+var lastPlan = { wake: 0, peak: 0, miles: 0 };
 const peakShown = () => !!journey.peakOn || journey.peak > 0;
 (function () {
   const el = $("j-peak").closest(".jcontrol");
@@ -2768,7 +2779,8 @@ const peakShown = () => !!journey.peakOn || journey.peak > 0;
     journey.peakOn = false;
     renderJourney();
   };
-  el.querySelector("label").append(b);
+  const lab = el.querySelector("label");
+  lab.insertBefore(b, lab.children[1] || null);
 })();
 
 // ---------- Company logos (embedded images, 72px) ----------
@@ -3021,6 +3033,37 @@ $("stopProvider").oninput = () => {
     syncVendorTrigger(st.provider, true);
     renderJourney();
   }
+};
+function doCopy(addPeak) {
+  // journey distance = range when you woke up; home cheap = the charge you woke up with, less the peak part.
+  const peakPart = Math.max(0, Math.min(cfg.battery, lastPlan.peak));
+  journey.cheap = Math.max(0, Math.min(cfg.battery, lastPlan.wake - peakPart));
+  journey.peak = addPeak ? peakPart : 0;
+  journey.peakOn = addPeak && peakPart > 0.05;
+  let mi = Math.floor(lastPlan.miles);
+  if (addPeak || peakPart <= 0.05) mi = Math.min(mi, Math.floor((journey.cheap + journey.peak) * cfg.eff + 1e-6)); // no phantom shortfall from rounding
+  journey.miles = Math.max(1, Math.min(500, mi));
+  journey.stops.length = 0;
+  renderJourney();
+  fitSoon();
+  const b = $("copyPlan");
+  b.textContent = "Copied ✓";
+  setTimeout(() => (b.textContent = "Copy from planner"), 1400);
+}
+$("copyPlan").onclick = () => {
+  if (lastPlan.peak > 0.05) {
+    const mi = Math.max(1, Math.round((lastPlan.peak / cfg.battery) * fullMiles()));
+    $("peakAskText").textContent = "The planner also has " + mi + " mi (" + lastPlan.peak.toFixed(1) + " kWh) at peak rate. Add it as Home peak charge?";
+    $("peakAsk").showModal();
+  } else doCopy(false);
+};
+$("peakYes").onclick = () => {
+  $("peakAsk").close();
+  doCopy(true);
+};
+$("peakNo").onclick = () => {
+  $("peakAsk").close();
+  doCopy(false);
 };
 function addPublic() {
   journey.stops.push({ kwh: 0, rate: 82, provider: "" });
