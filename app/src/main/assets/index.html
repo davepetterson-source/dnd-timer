@@ -1720,6 +1720,7 @@ body:has(#logPage:not([hidden])),html:has(#logPage:not([hidden])){min-height:0;o
 .vendor-menu{max-height:min(230px,34dvh)}
 .entry .row span:first-child .vendor-logo{width:20px;height:20px;vertical-align:middle;margin-right:4px}
 </style>
+<style id="time-weight">#chargePage .time-pill{font-weight:700;}</style>
 </head>
 <body>
 <main class="app">
@@ -2907,7 +2908,7 @@ $("stopProvider").oninput = () => {
   }
 };
 $("addStop").onclick = () => {
-  journey.stops.push({ kwh: 0, rate: 30, provider: "" });
+  journey.stops.push({ kwh: 0, rate: 82, provider: "" });
   openStop(journey.stops.length - 1);
 };
 $("stopRemove").onclick = () => {
