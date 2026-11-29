@@ -1568,6 +1568,22 @@ html:has(#journeyPage:not([hidden])) {
 #chargePage .time-pill.cheap-time{text-shadow:0 0 6px #1df0b955;}
 #chargePage .time-pill.peak-time{text-shadow:0 0 6px #ff5c7b55;}
 </style>
+<style id="plan-labels">
+/* plan labels: same upright bold style as CHEAP HOURS, with room so they never touch the times */
+#chargePage .plan-option { grid-template-rows: auto 1fr; gap: 3px; align-content: center; }
+#chargePage .plan-name {
+  font-style: normal;
+  font-size: clamp(10px, 2.9vw, 12px);
+  font-weight: 750;
+  letter-spacing: 0.04em;
+  line-height: 1.1;
+  color: #b9ddd3;
+}
+#chargePage .plan-name i { font-size: 8px; line-height: 1; }
+#chargePage .time-pill { height: 22px; line-height: 1; }
+#chargePage .charge-plan-card { height: 172px; }
+#chargePage .charge-plan-card .charge-options { grid-template-rows: 43px 43px 19px; }
+</style>
 </head>
 <body>
 <main class="app">
