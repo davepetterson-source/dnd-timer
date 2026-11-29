@@ -1561,6 +1561,15 @@ html:has(#journeyPage:not([hidden])) {
 #chargePage .battery-title { justify-content: center; }
 #chargePage .battery-title strong { display: none; }
 </style>
+<style id="v49-stop">
+#stopDialog .jcontrol label{white-space:nowrap;gap:8px;align-items:baseline}
+#stopDialog .jcontrol output{margin-left:auto;white-space:nowrap}
+#stopNeed{height:58px;box-sizing:border-box;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;line-height:1.25;overflow:hidden;font-size:14px;padding:4px 8px}
+#stopNeed span{display:block;white-space:nowrap}
+#stopNeed.fill{cursor:pointer;-webkit-tap-highlight-color:transparent}
+#stopNeed .addgap{font-weight:800;color:#ffd08a;text-decoration:underline;text-underline-offset:3px}
+@media (max-height:700px){#stopNeed{height:50px;font-size:13px}}
+</style>
 <style id="no-oval-preview">
 #chargePage .time-pill,#chargePage .time-pill.cheap-time,#chargePage .time-pill.peak-time{background:none;border:0;box-shadow:none;border-radius:0;}
 #chargePage .time-pill{font-size:clamp(16px,5vw,22px);}
@@ -1757,6 +1766,12 @@ body:has(#logPage:not([hidden])),html:has(#logPage:not([hidden])){min-height:0;o
 .prov-custom .textfield{flex:1;min-width:0;margin:0}
 .prov-custom .done{flex:none}
 </style>
+<style id="v47-status">
+.jstatus{margin:8px 0 0;padding:0 8px;height:44px;display:flex;align-items:center;justify-content:center;white-space:nowrap;overflow:hidden;box-sizing:border-box;border:1px solid #6b5a3a;border-radius:14px;background:#2a2314;font-weight:800;line-height:1}
+.journey-page .jstatus{font-size:18px;padding:0 8px}
+.jstatus.short{color:#ff5a64;border-color:#a8444d;background:#2b1216;box-shadow:0 0 12px #ff5a6430}
+.jstatus.covered{color:#54edac;border-color:#2b7a60;background:#0b2a22}
+</style>
 </head>
 <body>
 <main class="app">
@@ -1855,8 +1870,8 @@ body:has(#logPage:not([hidden])),html:has(#logPage:not([hidden])){min-height:0;o
         <div style="color: #ff646b"><b id="jPeakMiles">0 mi</b>Home peak · <span id="jPeakRate">7p</span></div>
         <div style="color: #52bdff"><b id="jPublicMiles">0 mi</b>Public · <span id="jPublicRate">15p</span></div>
       </div>
-      <div class="jstatus" id="jStatus"></div>
     </div>
+    <div class="jstatus" id="jStatus"></div>
     <div class="journey-scroll"><div class="journey-inner" id="journeyInner">
       <div id="journeyControls"></div>
       <div class="jpublic"><button id="copyPlan">Copy from planner</button><button id="addStop">+ Add charger</button></div>
@@ -2602,6 +2617,27 @@ function journeyCalc() {
     cost = ((cheap * cfg.cheapRate + peak * cfg.peakRate) / 100) * wallFactor() + publicCost;
   return { cheap, peak, pub, remaining, income, cost, profit: income - cost };
 }
+// Status card: one fixed font size, as big as the widest message ("888 miles still to account for · 88.8 kWh") allows, so it never jumps or breaks out
+function fitStatus() {
+  const el = $("jStatus");
+  if (!el.clientWidth) return;
+  const probe = document.createElement("span");
+  probe.textContent = "188.8 kWh still to account for"; // widest message
+  probe.style.cssText = "position:absolute;visibility:hidden;white-space:nowrap;font-weight:800;left:0;top:0";
+  el.appendChild(probe);
+  const room = el.clientWidth - 24;
+  let lo = 11,
+    hi = 21;
+  while (hi - lo > 0.25) {
+    const mid = (lo + hi) / 2;
+    probe.style.fontSize = mid + "px";
+    if (probe.getBoundingClientRect().width <= room) lo = mid;
+    else hi = mid;
+  }
+  probe.remove();
+  el.style.fontSize = lo + "px";
+}
+window.addEventListener("resize", () => fitStatus());
 function renderJourney() {
   let r = journeyCalc(),
     m = journey.miles;
@@ -2620,11 +2656,13 @@ function renderJourney() {
     missing > 0.01 ? "Partial journey profit / loss" : "Estimated journey profit / loss";
   $("jStatus").textContent =
     missing > 0.01
-      ? Math.ceil(missing) + " miles still to account for · " + r.remaining.toFixed(1) + " kWh"
+      ? r.remaining.toFixed(1) + " kWh still to account for"
       : m
         ? "Journey fully covered"
         : "Set journey distance";
   $("jStatus").classList.toggle("covered", missing <= 0.01);
+  $("jStatus").classList.toggle("short", missing > 0.01);
+  fitStatus();
   $("jTrack").replaceChildren();
   for (const [k, color] of [
     [r.cheap, "#18df96"],
@@ -2851,15 +2889,40 @@ function renderStops() {
     st.kwh = keep;
     const after = journeyCalc().remaining,
       el = $("stopNeed");
-    el.classList.toggle("covered", after * cfg.eff <= 0.01 && before > 0);
-    el.textContent =
+    const covered = after * cfg.eff <= 0.01,
+      miles = Math.ceil(before * cfg.eff);
+    el.classList.toggle("covered", covered && before > 0);
+    el.classList.toggle("fill", !covered);
+    el.dataset.add = covered ? "" : String(Math.ceil((keep + after) * 10) / 10);
+    el.innerHTML =
       before * cfg.eff <= 0.01
-        ? "Journey already covered without this charger"
-        : after * cfg.eff <= 0.01
-          ? "Needed " + before.toFixed(1) + " kWh (" + Math.ceil(before * cfg.eff) + " mi) · journey fully covered"
-          : "Still to cover " + before.toFixed(1) + " kWh (" + Math.ceil(before * cfg.eff) + " mi) · " + after.toFixed(1) + " kWh short after this charge";
+        ? "<span>Journey already covered</span><span>without this charger</span>"
+        : covered
+          ? "<span>Needed " + before.toFixed(1) + " kWh (" + miles + " mi)</span><span>Journey fully covered</span>"
+          : "<span>Still to cover " + before.toFixed(1) + " kWh (" + miles + " mi)</span><span class=\"addgap\">+ Add " + after.toFixed(1) + " kWh to cover it</span>";
+    fitStopLab();
   }
 }
+function fitStopLab() {
+  document.querySelectorAll("#stopDialog .jcontrol label").forEach((l) => {
+    const o = l.querySelector("output");
+    if (!o) return;
+    o.style.fontSize = "";
+    let f = 17;
+    while (l.scrollWidth > l.clientWidth + 1 && f > 11) o.style.fontSize = --f + "px";
+  });
+}
+$("stopNeed").onclick = () => {
+  const el = $("stopNeed"), v = parseFloat(el.dataset.add);
+  if (!el.classList.contains("fill") || !(v > 0)) return;
+  const inp = $("j-publicKwh");
+  if (!inp) return;
+  const st = journey.stops[stopIdx];
+  st.kwh = Math.min(+inp.max, v);
+  inp.value = st.kwh;
+  $("jv-publicKwh").textContent = fmtEnergy(st.kwh);
+  renderJourney();
+};
 const PROVIDERS = [["Rapid & public networks", "", ["Tesla Supercharger", "Ionity", "InstaVolt", "Osprey Charging", "GeniePoint", "Gridserve", "Fastned", "MFG EV Power", "Pod Point", "Char.gy", "Believ", "Applegreen Fast Charge"]], ["More charging networks", "", ["Allego", "Arnold Clark Charge", "Be.EV", "Blink", "Charge My Street", "ChargePoint", "Clenergy EV", "Connected Kerb", "Connekt", "EG On The Move", "Evolt", "Evyve", "EZ-Charge", "FOR EV", "Forward EV", "Fuuse", "Mer", "Monta", "ParkRecharge", "PoGo Charge", "Qwello", "RAW Charging", "Roam", "ScottishPower Recharge", "Smart Charge", "Source EV", "Weev", "Wenea", "Zest"]], ["Fuel stations", "", ["BP Pulse", "BP", "Shell Recharge", "Shell Recharge On-street", "Shell", "Esso", "TotalEnergies", "Applegreen"]], ["Supermarkets & shops", "", ["Tesco", "Morrisons", "Sainsbury's", "Asda", "Lidl", "Co-op", "IKEA"]], ["Food & services", "", ["McDonald's", "Welcome Break"]]];
 const provIcon = (n) => '<img class="vendor-logo' + (DARK_LOGOS.has((n || "").trim()) ? " tile" : "") + '" style="--ar:' + (LOGO_AR[(n || "").trim()] || 1) + '" alt="" src="' + getVendorLogoUrl(n) + '">';
 
