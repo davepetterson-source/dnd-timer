@@ -1555,6 +1555,11 @@ html:has(#journeyPage:not([hidden])) {
 #chargePage .plan-option.unavailable .option-note{white-space:normal;text-align:right;font-size:11px;}
 #chargePage .premium-confirm{justify-content:center;grid-template-columns:auto auto;gap:10px;background:radial-gradient(ellipse at 50% 50%,#1dd79424,transparent 70%),linear-gradient(160deg,#1a3934,#081c1d);border:1px solid #62988a66;box-shadow:inset 0 1px 2px #d0fff030;}
 @media(max-width:360px){#chargePage .plan-row{grid-template-columns:51px minmax(0,1fr) 51px;gap:3px}#chargePage .tariff-head .head-group{gap:3px}#chargePage .charge-plan-card{padding-inline:5px}#chargePage .tariff-head strong{font-size:14px}#chargePage .tariff-head span{font-size:9px}}
+
+/* no red pulse on the arc; no mileage labels above the batteries; centred titles */
+#dialPulse { display: none !important; }
+#chargePage .battery-title { justify-content: center; }
+#chargePage .battery-title strong { display: none; }
 </style>
 </head>
 <body>
