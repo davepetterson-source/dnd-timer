@@ -1841,6 +1841,16 @@ body:has(#logPage:not([hidden])),html:has(#logPage:not([hidden])){min-height:0;o
 .jdc-sl{padding-top:0}
 .jdc-track{height:30px}
 #journeyPage #journeyControls .jcontrol label{font-size:16px}
+
+/* v64 +/- either side of the Charge-screen batteries */
+.battery-wrap.has-pm{display:flex;align-items:center;gap:8px;margin:0 6px 0 2px}
+.battery-wrap.has-pm>.battery{flex:1;min-width:0}
+.battery-wrap.has-pm>.pm{position:relative;flex:none;width:42px;height:42px;padding:0;border-radius:12px;border:1px solid #2c6b57;background:#0f2e25;color:#d6fff0;font-size:0;line-height:0;cursor:pointer;touch-action:manipulation}
+.battery-wrap.has-pm>.pm:active{transform:scale(.93)}
+.battery-wrap.has-pm>.pm::before,.battery-wrap.has-pm>.pm::after{content:"";position:absolute;left:50%;top:50%;background:currentColor;border-radius:2px;transform:translate(-50%,-50%)}
+.battery-wrap.has-pm>.pm::before{width:16px;height:3px}
+.battery-wrap.has-pm>.pm::after{width:3px;height:16px;display:none}
+.battery-wrap.has-pm>.pm.plus::after{display:block}
 </style>
 </head>
 <body>
@@ -2421,6 +2431,38 @@ for (const id of ["current", "target"]) {
             : v + (["ArrowLeft", "ArrowDown"].includes(e.key) ? -1 : 1),
       );
     }
+  });
+}
+// +/- buttons either side of each battery: tap for 1%, hold to repeat
+for (const id of ["current", "target"]) {
+  const wrap = $(id).parentElement;
+  wrap.classList.add("has-pm");
+  [["minus", -1, "Decrease"], ["plus", 1, "Increase"]].forEach(([cls, d, word]) => {
+    const b = document.createElement("button");
+    b.type = "button";
+    b.className = "pm " + cls;
+    b.setAttribute("aria-label", word + " " + id + " charge");
+    const step = () => {
+      if (id === "current") return set(id, q + d); // current charge: 1% (what the car shows)
+      // target: 1 mile per tap
+      const full = fullMiles();
+      const m = Math.round((full * p) / 100) + d;
+      autoTarget = false;
+      p = Math.max(q, Math.min(100, (m / full) * 100));
+      render();
+    };
+    let t, iv;
+    const stop = () => {
+      clearTimeout(t);
+      clearInterval(iv);
+    };
+    b.addEventListener("pointerdown", (e) => {
+      e.preventDefault();
+      step();
+      t = setTimeout(() => (iv = setInterval(step, 90)), 400);
+    });
+    ["pointerup", "pointerleave", "pointercancel"].forEach((ev) => b.addEventListener(ev, stop));
+    cls === "minus" ? wrap.prepend(b) : wrap.append(b);
   });
 }
 new ResizeObserver(() => {
