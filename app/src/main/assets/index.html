@@ -1826,8 +1826,21 @@ body:has(#logPage:not([hidden])),html:has(#logPage:not([hidden])){min-height:0;o
 .jdc .jdc-btn::before,.jcontrol .adjust>button::before{width:16px;height:3px}
 .jdc .jdc-btn::after,.jcontrol .adjust>button::after{width:3px;height:16px;display:none}
 .jdc .jdc-btn[aria-label^="Increase"]::after,.jcontrol .adjust>button[aria-label^="Increase"]::after{display:block}
-#journeyControls .jcontrol label output{font-size:20px;font-weight:700}
-.pubrow .pubhead .mt{font-size:18px!important;font-weight:700}
+#journeyControls .jcontrol label output{font-weight:700}
+.pubrow .pubhead .mt{font-weight:700}
+
+/* v63 distance card redesign: no car illustration, no tick scale, slim square buttons like the battery rows, % of battery shown */
+.jdc-route,.jdc-ticks{display:none!important}
+.jdc{padding:10px 12px 12px;border-radius:16px}
+.jdc-head{margin-bottom:8px;align-items:flex-end}
+.jdc-lab{gap:2px}
+.jdc-pct{color:var(--mb);font-size:20px;font-weight:800;line-height:1.1;text-shadow:0 0 12px #4ef2b259}
+.jdc-num{font-size:42px}
+.jdc-row{gap:10px}
+.jdc .jdc-btn{width:42px!important;height:42px!important;border-radius:12px!important;border:1px solid #2c6b57!important;background:#0f2e25!important;box-shadow:none!important}
+.jdc-sl{padding-top:0}
+.jdc-track{height:30px}
+#journeyPage #journeyControls .jcontrol label{font-size:16px}
 </style>
 </head>
 <body>
@@ -2689,13 +2702,22 @@ function fitStatus() {
 }
 window.addEventListener("resize", () => fitStatus());
 function fitJLabels() {
-  document.querySelectorAll("#journeyControls .jcontrol:not(#milesControl) label").forEach((l) => {
-    const o = l.querySelector("output");
-    if (!o) return;
-    o.style.fontSize = "";
-    let f = parseFloat(getComputedStyle(o).fontSize) || 17;
-    while (l.scrollWidth > l.clientWidth + 1 && f > 11) o.style.fontSize = --f + "px";
-  });
+  // one common size for the detail text on all bar rows: the biggest that fits every row without clipping
+  const outs = [...document.querySelectorAll("#journeyControls .jcontrol:not(#milesControl) label")]
+    .filter((l) => l.offsetParent !== null)
+    .map((l) => [l, l.querySelector("output")])
+    .filter((p) => p[1]);
+  const pubs = [...document.querySelectorAll("#stopList .pubhead")].map((h) => [h, h.querySelector(".nm"), h.querySelector(".mt")]);
+  const set = (f) => {
+    outs.forEach((p) => (p[1].style.fontSize = f + "px"));
+    pubs.forEach((p) => p[2] && (p[2].style.fontSize = f + "px"));
+  };
+  const ok = () =>
+    outs.every((p) => p[0].scrollWidth <= p[0].clientWidth + 1) &&
+    pubs.every((p) => p[1] && [...p[1].querySelectorAll("span")].every((x) => x.scrollWidth <= x.clientWidth + 1) && p[0].scrollWidth <= p[0].clientWidth + 1);
+  let f = 22;
+  set(f);
+  while (!ok() && f > 11) set(--f);
 }
 window.addEventListener("resize", () => fitJLabels());
 function renderJourney() {
@@ -2872,7 +2894,7 @@ for (const [key, label, max, step, fmt] of [
   const card = document.createElement("div");
   card.className = "jdc";
   card.innerHTML =
-    '<div class="jdc-head"><div class="jdc-lab"><span class="jdc-title">Journey distance</span>' +
+    '<div class="jdc-head"><div class="jdc-lab"><span class="jdc-title">Journey distance</span><span class="jdc-pct" id="jdcPct"></span>' +
     '<svg class="jdc-route" viewBox="0 0 130 28" fill="none" xmlns="http://www.w3.org/2000/svg"><circle cx="6" cy="18" r="3.5" stroke="#4ef2b2" stroke-width="1.5" fill="#0d2b22"/><line x1="10" y1="18" x2="42" y2="18" stroke="#4ef2b2" stroke-width="1.5" stroke-linecap="round"/><g transform="translate(45, 6)"><path d="M4 11L7 4.5C7.6 3.3 8.8 2.5 10.2 2.5H20.8C22.2 2.5 23.4 3.3 24 4.5L27 11H29.5C30.9 11 32 12.1 32 13.5V16.5C32 17.3 31.3 18 30.5 18H28.5" stroke="#4ef2b2" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/><path d="M10.5 18H20.5" stroke="#4ef2b2" stroke-width="1.6" stroke-linecap="round"/><path d="M3.5 18H1.5C0.7 18 0 17.3 0 16.5V13.5C0 12.1 1.1 11 2.5 11H27" stroke="#4ef2b2" stroke-width="1.6" stroke-linecap="round"/><path d="M16.5 6L13.5 10.5H16.5L15 14.5L18.5 10H15.5L16.5 6Z" fill="#4ef2b2"/><circle cx="7" cy="18" r="3" fill="#081c16" stroke="#4ef2b2" stroke-width="1.6"/><circle cx="24.5" cy="18" r="3" fill="#081c16" stroke="#4ef2b2" stroke-width="1.6"/></g><path d="M84 22H96C100 22 102 19 102 16C102 13 100 11 96 11H91C87 11 85 8.5 85 5.5C85 2.5 87 1 91 1H104" stroke="#2f755e" stroke-width="1.6" stroke-linecap="round"/></svg></div>' +
     '<div class="jdc-read"><span class="jdc-num" id="jdcNum" title="Tap to type distance">0</span><span class="jdc-unit">mi</span></div></div>' +
     '<div class="jdc-row"><button type="button" class="jdc-btn" id="jdcMinus" aria-label="Decrease distance">−</button>' +
@@ -2881,6 +2903,7 @@ for (const [key, label, max, step, fmt] of [
   old.before(card);
   const r = $("jdcRange"),
     num = $("jdcNum"),
+    pctEl = $("jdcPct"),
     MAX = 350;
   const labels = [0, 100, 200, 300];
   for (let i = 0; i <= 28; i++) {
@@ -2902,6 +2925,7 @@ for (const [key, label, max, step, fmt] of [
     r.value = v;
     num.textContent = v;
     r.style.setProperty("--fill", (v / MAX) * 100 + "%");
+    pctEl.textContent = Math.round((v / cfg.eff / cfg.battery) * 100) + "% of battery";
   }
   function push(v) {
     v = Math.max(0, Math.min(MAX, Math.round(Number(v) || 0)));
@@ -2954,7 +2978,7 @@ for (const [key, label, max, step, fmt] of [
   });
   window.syncDist = () => {
     const v = Math.min(MAX, Math.round(journey.miles));
-    if (!num.querySelector("input") && +r.value !== v) show(v);
+    if (!num.querySelector("input")) show(v);
   };
   show(Math.min(MAX, Math.round(journey.miles)));
 })();
