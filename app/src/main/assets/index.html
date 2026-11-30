@@ -1738,11 +1738,9 @@ body:has(#logPage:not([hidden])),html:has(#logPage:not([hidden])){min-height:0;o
 .jcontrol[hidden],.jlegend>div[hidden]{display:none!important}
 .journey-summary .jline b{font-size:clamp(24px,6.8vw,29px);line-height:1.05}
 .journey-summary .jline span{font-size:clamp(14px,4vw,18px)}
-#addChoice .jsave,#peakAsk .jsave{margin-bottom:12px}
-#peakAsk .late-cancel{width:100%;min-height:44px}
 .ask-text{margin:4px 2px 14px;font-size:16px;line-height:1.35}
-#addChoice .jsave.pub{background:linear-gradient(#1b6fa8,#0b3453);box-shadow:inset 0 1px 1px #6cc4ff,0 0 8px #28aaff40}
-#addChoice .late-cancel{width:100%;min-height:44px}
+.jcontrol .jrm{display:none!important}
+.jpublic #addStop{flex:1}
 .jcontrol label{flex-wrap:nowrap;align-items:center}
 .jcontrol .jrm{width:auto!important;height:auto!important;min-height:0!important;min-width:0!important;flex:none!important;margin:0 auto 0 8px;font:700 12px system-ui!important;line-height:18px;color:#ff8d95;background:none;border:1px solid #7a3b44;border-radius:8px;padding:2px 8px;min-height:0;min-width:0}
 #dayBody .addday{margin-top:12px}
@@ -1874,7 +1872,7 @@ body:has(#logPage:not([hidden])),html:has(#logPage:not([hidden])){min-height:0;o
     <div class="jstatus" id="jStatus"></div>
     <div class="journey-scroll"><div class="journey-inner" id="journeyInner">
       <div id="journeyControls"></div>
-      <div class="jpublic"><button id="copyPlan">Copy from planner</button><button id="addStop">+ Add charger</button></div>
+      <div class="jpublic"><button id="addStop">+ Add charger</button></div>
       <div id="stopList"></div>
       <button type="button" class="jsave" id="saveLogBtn">Save to log</button>
       <div class="jnote" id="jNote">
@@ -1964,18 +1962,6 @@ body:has(#logPage:not([hidden])),html:has(#logPage:not([hidden])){min-height:0;o
     <button type="button" class="done" id="provUse">Use name</button>
   </div>
   <div class="vendor-menu" id="stopProviderMenu" role="listbox"></div>
-</dialog>
-<dialog id="peakAsk" aria-labelledby="peakAskTitle">
-  <div class="settings-head"><h2 id="peakAskTitle">Peak charge</h2></div>
-  <p id="peakAskText" class="ask-text"></p>
-  <button type="button" class="jsave" id="peakYes">Yes, add it</button>
-  <button type="button" class="late-cancel" id="peakNo">No, leave it</button>
-</dialog>
-<dialog id="addChoice" aria-labelledby="addChoiceTitle">
-  <div class="settings-head"><h2 id="addChoiceTitle">Add a charger</h2></div>
-  <button type="button" class="jsave" id="addPeakBtn">Home peak rate</button>
-  <button type="button" class="jsave pub" id="addPublicBtn">Public charger</button>
-  <button type="button" class="late-cancel" id="addChoiceCancel">Cancel</button>
 </dialog>
 <dialog id="saveDialog" aria-labelledby="saveTitle">
   <div class="settings-head"><h2 id="saveTitle">Save to log</h2></div>
@@ -2596,6 +2582,14 @@ let stopIndex = 0;
 const cash = (v) => (v < 0 ? "−" : "") + "£" + Math.abs(v).toFixed(2);
 const fmtEnergy = (v) => v.toFixed(1) + " kWh · " + Math.round(v * cfg.eff) + " mi";
 const fmtHome = (v) => Math.round(v * cfg.eff) + " mi · " + v.toFixed(1) + " kWh";
+const needKwh = () => journey.miles / cfg.eff;
+const pubTotal = () => journey.stops.reduce((a, st) => a + st.kwh, 0);
+// Waterfall: moving the distance restarts it as all cheap rate (capped at the battery size); then slide cheap down to push the rest to peak, and peak down to leave a gap for public chargers.
+function rebalanceDistance() {
+  journey.cheap = Math.max(0, Math.min(needKwh(), cfg.battery));
+  journey.peak = 0;
+  journey.stops.length = 0;
+}
 function journeyCalc() {
   let remaining = journey.miles / cfg.eff;
   const take = (v) => {
@@ -2794,15 +2788,19 @@ for (const [key, label, max, step, fmt] of [
     step,
     () => journey[key],
     (v) => {
-      journey[key] = v;
-      if (key === "cheap") journey.peak = Math.min(journey.peak, cfg.battery - v);
-      if (key === "peak") journey.cheap = Math.min(journey.cheap, cfg.battery - v);
+      if (key === "miles") {
+        journey.miles = v;
+        rebalanceDistance();
+      } else if (key === "cheap") {
+        journey.cheap = Math.max(0, Math.min(v, cfg.battery, needKwh()));
+        journey.peak = Math.max(0, Math.min(needKwh() - journey.cheap - pubTotal(), cfg.battery - journey.cheap));
+      } else journey.peak = Math.max(0, Math.min(v, cfg.battery - journey.cheap, needKwh() - journey.cheap));
     },
     fmt,
   );
 let stopIdx = 0;
 var lastPlan = { wake: 0, peak: 0, miles: 0 };
-const peakShown = () => !!journey.peakOn || journey.peak > 0;
+const peakShown = () => journey.peak > 0.05 || journey.cheap < Math.min(needKwh(), cfg.battery) - 0.05;
 (function () {
   const el = $("j-peak").closest(".jcontrol");
   el.id = "peakControl";
@@ -3097,56 +3095,12 @@ $("stopProvider").oninput = () => {
     renderJourney();
   }
 };
-function doCopy(addPeak) {
-  // journey distance = range when you woke up; home cheap = the charge you woke up with, less the peak part.
-  const peakPart = Math.max(0, Math.min(cfg.battery, lastPlan.peak));
-  journey.cheap = Math.max(0, Math.min(cfg.battery, lastPlan.wake - peakPart));
-  journey.peak = addPeak ? peakPart : 0;
-  journey.peakOn = addPeak && peakPart > 0.05;
-  let mi = Math.floor(lastPlan.miles);
-  if (addPeak || peakPart <= 0.05) mi = Math.min(mi, Math.floor((journey.cheap + journey.peak) * cfg.eff + 1e-6)); // no phantom shortfall from rounding
-  journey.miles = Math.max(1, Math.min(500, mi));
-  journey.stops.length = 0;
-  renderJourney();
-  fitSoon();
-  const b = $("copyPlan");
-  b.textContent = "Copied ✓";
-  setTimeout(() => (b.textContent = "Copy from planner"), 1400);
-}
-$("copyPlan").onclick = () => {
-  if (lastPlan.peak > 0.05) {
-    const mi = Math.max(1, Math.round((lastPlan.peak / cfg.battery) * fullMiles()));
-    $("peakAskText").textContent = "The planner also has " + mi + " mi (" + lastPlan.peak.toFixed(1) + " kWh) at peak rate. Add it as Home peak charge?";
-    $("peakAsk").showModal();
-  } else doCopy(false);
-};
-$("peakYes").onclick = () => {
-  $("peakAsk").close();
-  doCopy(true);
-};
-$("peakNo").onclick = () => {
-  $("peakAsk").close();
-  doCopy(false);
-};
 function addPublic() {
-  journey.stops.push({ kwh: 0, rate: 82, provider: "" });
+  const rem = journeyCalc().remaining; // pre-fill with whatever is still to account for
+  journey.stops.push({ kwh: rem > 0.05 ? Math.min(150, Math.ceil(rem * 10) / 10) : 0, rate: 82, provider: "" });
   openStop(journey.stops.length - 1);
 }
-$("addStop").onclick = () => {
-  if (peakShown()) return addPublic();
-  $("addChoice").showModal();
-};
-$("addPublicBtn").onclick = () => {
-  $("addChoice").close();
-  addPublic();
-};
-$("addPeakBtn").onclick = () => {
-  journey.peakOn = true;
-  $("addChoice").close();
-  renderJourney();
-  fitSoon();
-};
-$("addChoiceCancel").onclick = () => $("addChoice").close();
+$("addStop").onclick = () => addPublic();
 $("stopRemove").onclick = () => {
   journey.stops.splice(stopIdx, 1);
   $("stopDialog").close();
@@ -3482,6 +3436,7 @@ $("settingsDialog").addEventListener("close", () => {
   journey.peak = Math.min(journey.peak, cfg.battery - journey.cheap);
   renderJourney();
 });
+if (!journey.stops.length && journey.cheap + journey.peak < 0.01 && journey.miles > 0) rebalanceDistance();
 renderStops();
 renderJourney();
 </script>
