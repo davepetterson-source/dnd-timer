@@ -1811,6 +1811,24 @@ body:has(#logPage:not([hidden])),html:has(#logPage:not([hidden])){min-height:0;o
 .jdc-tl.minor{height:4px;background:#214d3f}
 .jdc-tx{font-size:10px;font-weight:500;color:var(--tm);font-variant-numeric:tabular-nums}
 </style>
+<style id="v59-lab">
+#journeyControls,#journeyControls>*,#journeyPage .journey-scroll,#journeyInner{min-width:0!important;max-width:100%}
+#journeyControls .jcontrol label{min-width:0;white-space:nowrap!important;flex-wrap:nowrap!important}
+#journeyControls .jcontrol label output{white-space:nowrap!important;margin-left:auto}
+</style>
+<style id="v60-fix">
+/* fixed label height so shrinking the number can never move the bar row */
+#journeyControls .jcontrol label{height:28px;line-height:28px!important;align-items:center!important;overflow:visible}
+#journeyControls .jcontrol label output{line-height:28px!important}
+/* +/- drawn with CSS so they are exactly centred */
+.jdc .jdc-btn,.jcontrol .adjust>button{position:relative;font-size:0!important;line-height:0!important}
+.jdc .jdc-btn::before,.jdc .jdc-btn::after,.jcontrol .adjust>button::before,.jcontrol .adjust>button::after{content:"";position:absolute;left:50%;top:50%;background:currentColor;border-radius:2px;transform:translate(-50%,-50%)}
+.jdc .jdc-btn::before,.jcontrol .adjust>button::before{width:16px;height:3px}
+.jdc .jdc-btn::after,.jcontrol .adjust>button::after{width:3px;height:16px;display:none}
+.jdc .jdc-btn[aria-label^="Increase"]::after,.jcontrol .adjust>button[aria-label^="Increase"]::after{display:block}
+#journeyControls .jcontrol label output{font-size:20px;font-weight:700}
+.pubrow .pubhead .mt{font-size:18px!important;font-weight:700}
+</style>
 </head>
 <body>
 <main class="app">
@@ -2670,6 +2688,16 @@ function fitStatus() {
   el.style.fontSize = lo + "px";
 }
 window.addEventListener("resize", () => fitStatus());
+function fitJLabels() {
+  document.querySelectorAll("#journeyControls .jcontrol:not(#milesControl) label").forEach((l) => {
+    const o = l.querySelector("output");
+    if (!o) return;
+    o.style.fontSize = "";
+    let f = parseFloat(getComputedStyle(o).fontSize) || 17;
+    while (l.scrollWidth > l.clientWidth + 1 && f > 11) o.style.fontSize = --f + "px";
+  });
+}
+window.addEventListener("resize", () => fitJLabels());
 function renderJourney() {
   if (window.syncDist) window.syncDist();
   let r = journeyCalc(),
@@ -2733,6 +2761,7 @@ function renderJourney() {
     `Costs are allocated to energy used on this journey, not unused charge. Home miles earn ${home}; public miles earn ${pub}. ` +
     `Home costs include ${100 - cfg.chargeEff}% charging losses.`;
   saveJourney();
+  fitJLabels();
   fitSoon();
 }
 function paintJourneyBattery(key, v) {
@@ -3052,7 +3081,7 @@ function paintPubRow(el, st, i) {
   nm.append(makeVendorImg(st.provider), lab);
   const mt = document.createElement("span");
   mt.className = "mt";
-  mt.textContent = st.kwh.toFixed(1) + " kWh · " + st.rate.toFixed(0) + "p · " + cash((st.kwh * st.rate) / 100);
+  mt.textContent = fmtHome(st.kwh) + " · " + cash((st.kwh * st.rate) / 100);
   head.replaceChildren(nm, mt);
   const pct = Math.max(0, Math.min(100, (st.kwh / cfg.battery) * 100));
   el.querySelector(".battery-percent").textContent = Math.round(pct) + "%";
