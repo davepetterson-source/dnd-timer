@@ -1875,12 +1875,18 @@ body:has(#logPage:not([hidden])),html:has(#logPage:not([hidden])){min-height:0;o
 #journeyControls .jcontrol label{display:flex;align-items:center}
 
 .fk-sub{display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:16px;margin:-3px 0 5px;font-size:12px;line-height:16px;font-weight:600}
-.fk-sub.g{color:#4ade80cc}.fk-sub.p{color:#c084fc;align-items:flex-start;margin-bottom:11px}.fk-sub.r{color:#ff8d95}
+.fk-sub.g{color:#4ade80cc}.fk-sub.p{color:#c084fc}.fk-sub.r{color:#ff8d95}
 .fk-sub[hidden]{display:none}
 .fk-sub>span{min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.fk-skipbtn{flex:none;width:auto!important;height:auto!important;min-height:0!important;min-width:0!important;padding:5px 13px!important;margin:3px 0 -10px!important;align-self:flex-start;border-radius:11px!important;border:1px solid #a46cffaa!important;background:#a46cff40!important;color:#f0e6ff!important;font:800 14px/17px system-ui!important;cursor:pointer;box-shadow:none!important}
+.fk-skipbtn{flex:none;width:auto!important;height:auto!important;min-height:0!important;min-width:0!important;padding:5px 15px!important;margin:0 0 0 auto!important;align-self:center;border-radius:11px!important;border:1px solid #a46cffaa!important;background:#a46cff40!important;color:#f0e6ff!important;font:800 15px/18px system-ui!important;cursor:pointer;box-shadow:none!important}
 .fk-skipbtn:active{transform:scale(.95)}
 #stopList .pubrow .fk-sub{margin:-2px 0 5px}
+
+/* split bar: percentages inside the segments so it reads as a bar, not a divider */
+.journey-summary .jtrack{height:22px!important}
+.journey-summary .jtrack i{display:flex;align-items:center;justify-content:center;font:800 13px/1 system-ui;color:#04170f;white-space:nowrap;overflow:hidden}
+.journey-summary .jtrack i:nth-child(2){color:#1a0b33}
+.journey-summary .jtrack i:nth-child(3){color:#2b0509}
 </style>
 </head>
 <body>
@@ -2722,7 +2728,7 @@ const saveJourney = () => {
 let stopIndex = 0;
 const cash = (v) => (v < 0 ? "−" : "") + "£" + Math.abs(v).toFixed(2);
 const fmtEnergy = (v) => v.toFixed(1) + " kWh · " + Math.round(v * cfg.eff) + " mi";
-const fmtHome = (v) => Math.round((v / cfg.battery) * 100) + "% · " + v.toFixed(1) + " kWh";
+const fmtHome = () => "";
 const fmtMiKwh = (v) => Math.round(v * cfg.eff) + " mi · " + v.toFixed(1) + " kWh";
 const needKwh = () => journey.miles / cfg.eff;
 const pubTotal = () => journey.stops.reduce((a, st) => a + st.kwh, 0);
@@ -2827,7 +2833,9 @@ function renderJourney() {
     [r.remaining, "#33474e"],
   ]) {
     let i = document.createElement("i");
-    i.style.width = (m ? ((k * cfg.eff) / m) * 100 : 0) + "%";
+    const share = m ? ((k * cfg.eff) / m) * 100 : 0;
+    i.style.width = share + "%";
+    i.textContent = share >= 14 && color !== "#33474e" ? Math.round(share) + "%" : "";
     i.style.background = color;
     $("jTrack").append(i);
   }
@@ -2864,7 +2872,7 @@ function paintJourneyBattery(key, v) {
   const el = $("jb-" + key);
   if (!el) return;
   const pct = Math.max(0, Math.min(100, (v / cfg.battery) * 100));
-  $("jbp-" + key).textContent = Math.round(v * cfg.eff) + " mi";
+  $("jbp-" + key).textContent = Math.round(v * cfg.eff) + " mi · " + v.toFixed(1) + " kWh";
   el.setAttribute("aria-valuenow", Math.round(pct));
   el.setAttribute("aria-valuetext", Math.round(pct) + " percent of battery capacity");
   paintCells("jbc-" + key, key === "cheap" ? [0, pct, pct, 100] : [0, 0, pct, 100]);
@@ -3121,7 +3129,7 @@ window.FORK = false;
     renderJourney();
     if (!journey.stops.length && journeyCalc().remaining > 0.05) addPublic();
   };
-  sub2.append(skip);
+  peakEl.querySelector("label").append(skip);
   window.fkRefresh = () => {
     const c = journeyCalc();
     sub1.hidden = !(journey.miles > 0);
@@ -3245,10 +3253,10 @@ function paintPubRow(el, st, i) {
   nm.append(bdg, makeVendorImg(st.provider), lab);
   const mt = document.createElement("span");
   mt.className = "mt";
-  mt.textContent = fmtMiKwh(st.kwh) + " · " + cash((st.kwh * st.rate) / 100);
+  mt.textContent = cash((st.kwh * st.rate) / 100);
   head.replaceChildren(nm, mt);
   const pct = Math.max(0, Math.min(100, (st.kwh / cfg.battery) * 100));
-  el.querySelector(".battery-percent").textContent = Math.round(st.kwh * cfg.eff) + " mi · " + cash((st.kwh * st.rate) / 100);
+  el.querySelector(".battery-percent").textContent = Math.round(st.kwh * cfg.eff) + " mi · " + st.kwh.toFixed(1) + " kWh";
   el.querySelector(".jbattery").setAttribute("aria-valuenow", Math.round(pct));
   paintCells("pbc-" + i, [0, 0, pct, 100], ["#ffb3b8", "#ff5364", "#a1202e"]);
 }
@@ -3509,9 +3517,16 @@ $("stopDialog").addEventListener("close", () => {
 });
 
 // ---------- Fit the Journey tab to the screen ----------
+// while a finger is down on the Journey page the layout must not re-zoom (that is what made bars skip under the finger when the peak card appeared): refit on release
+let jFingerDown = false;
+document.addEventListener("pointerdown", (e) => { if (e.target.closest && e.target.closest("#journeyPage")) jFingerDown = true; }, true);
+["pointerup", "pointercancel"].forEach((ev) =>
+  document.addEventListener(ev, () => { if (jFingerDown) { jFingerDown = false; fitSoon(); } }, true),
+);
 function fitJourney() {
   const page = $("journeyPage");
   if (page.hidden) return;
+  if (jFingerDown) return;
   if (window.FORK) {
     page.querySelector(".journey-summary").style.zoom = 1;
     $("journeyInner").style.zoom = 1;
