@@ -1890,6 +1890,16 @@ body:has(#logPage:not([hidden])),html:has(#logPage:not([hidden])){min-height:0;o
 
 /* split bar removed: the batteries already show it */
 #jTrack{display:none!important}
+
+/* v78: no battery % on the distance card; tighter vertical spacing on the Journey tab only */
+#jdcPct{display:none!important}
+.jdc{padding:8px 12px 9px!important}
+.jdc-head{margin-bottom:4px!important;align-items:center!important}
+#journeyPage .jcontrol{padding:7px 10px!important}
+#journeyPage #journeyControls,#journeyPage #stopList{gap:5px!important}
+#journeyPage .journey-scroll{gap:5px!important}
+#journeyPage .jstatus{min-height:2.2em!important}
+.fk-sub{margin:-4px 0 4px!important}
 </style>
 </head>
 <body>
@@ -2741,6 +2751,31 @@ function rebalanceDistance() {
   journey.peak = 0;
   journey.stops.length = 0;
 }
+// one set of whole-mile figures (largest-remainder rounding) shared by the summary, the status and every bar, so they always add up to the journey distance
+let jSplit = null;
+function mileSplit() {
+  let rem = journey.miles / cfg.eff;
+  const take = (v) => {
+    const k = Math.min(rem, Math.max(0, v));
+    rem -= k;
+    return k;
+  };
+  const raw = [take(journey.cheap), take(journey.peak), ...journey.stops.map((st) => take(st.kwh))].map((k) => k * cfg.eff);
+  const target = Math.round(raw.reduce((a, b) => a + b, 0));
+  const out = raw.map((x) => Math.floor(x + 1e-9));
+  let left = target - out.reduce((a, b) => a + b, 0);
+  raw
+    .map((x, i) => [x - Math.floor(x + 1e-9), i])
+    .sort((a, b) => b[0] - a[0])
+    .forEach(([, i]) => {
+      if (left > 0) {
+        out[i]++;
+        left--;
+      }
+    });
+  const stops = out.slice(2);
+  return { cheap: out[0], peak: out[1], stops, pub: stops.reduce((a, b) => a + b, 0), total: target };
+}
 function journeyCalc() {
   let remaining = journey.miles / cfg.eff;
   const take = (v) => {
@@ -2767,7 +2802,7 @@ function fitStatus() {
   const el = $("jStatus");
   if (!el.clientWidth) return;
   const probe = document.createElement("span");
-  probe.textContent = "188.8 kWh still to account for"; // widest message
+  probe.textContent = "888 mi · 188.8 kWh still to account for"; // widest message
   probe.style.cssText = "position:absolute;visibility:hidden;white-space:nowrap;font-weight:800;left:0;top:0";
   el.appendChild(probe);
   const room = el.clientWidth - 24;
@@ -2810,9 +2845,9 @@ function renderJourney() {
     ["jIncome", cash(r.income)],
     ["jCost", cash(r.cost)],
     ["jProfit", cash(r.profit)],
-    ["jCheapMiles", Math.round(r.cheap * cfg.eff) + " mi"],
-    ["jPeakMiles", Math.round(r.peak * cfg.eff) + " mi"],
-    ["jPublicMiles", Math.round(r.pub * cfg.eff) + " mi"],
+    ["jCheapMiles", (jSplit = mileSplit()).cheap + " mi"],
+    ["jPeakMiles", jSplit.peak + " mi"],
+    ["jPublicMiles", jSplit.pub + " mi"],
   ])
     $(id).textContent = v;
   $("jProfit").classList.toggle("loss", r.profit < 0);
@@ -2821,7 +2856,7 @@ function renderJourney() {
     missing > 0.01 ? "Partial journey profit / loss" : "Estimated journey profit / loss";
   $("jStatus").textContent =
     missing > 0.01
-      ? r.remaining.toFixed(1) + " kWh still to account for"
+      ? Math.round(missing) + " mi · " + r.remaining.toFixed(1) + " kWh still to account for"
       : m
         ? "Journey fully covered"
         : "Set journey distance";
@@ -2875,7 +2910,7 @@ function paintJourneyBattery(key, v) {
   const el = $("jb-" + key);
   if (!el) return;
   const pct = Math.max(0, Math.min(100, (v / cfg.battery) * 100));
-  $("jbp-" + key).textContent = Math.round(v * cfg.eff) + " mi · " + v.toFixed(1) + " kWh";
+  $("jbp-" + key).textContent = (jSplit ? jSplit[key] : Math.round(v * cfg.eff)) + " mi · " + v.toFixed(1) + " kWh";
   el.setAttribute("aria-valuenow", Math.round(pct));
   el.setAttribute("aria-valuetext", Math.round(pct) + " percent of battery capacity");
   paintCells("jbc-" + key, key === "cheap" ? [0, pct, pct, 100] : [0, 0, pct, 100]);
@@ -2908,13 +2943,7 @@ function installJourneyBattery(el, input, key, get, change) {
     let pct = Math.round(Math.max(0, Math.min(1, (e.clientX - r.left) / r.width)) * 100);
     change((pct * cfg.battery) / 100);
   };
-  bar.onpointerdown = (e) => {
-    bar.setPointerCapture(e.pointerId);
-    drag(e);
-  };
-  bar.onpointermove = (e) => {
-    if (bar.hasPointerCapture(e.pointerId)) drag(e);
-  };
+  deliberateDrag(bar, drag);
   bar.onkeydown = (e) => {
     if (!["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown", "Home", "End"].includes(e.key)) return;
     e.preventDefault();
@@ -2927,6 +2956,39 @@ function installJourneyBattery(el, input, key, get, change) {
     );
   };
   paintJourneyBattery(key, get());
+}
+// A touch only changes a Journey bar when it is a deliberate sideways drag or a clean tap. A touch that starts a vertical scroll (or a swipe that is cancelled) never nudges the value.
+function deliberateDrag(bar, apply) {
+  let sx = 0,
+    sy = 0,
+    down = false,
+    engaged = false;
+  bar.style.touchAction = "pan-y";
+  bar.onpointerdown = (e) => {
+    bar.setPointerCapture(e.pointerId);
+    sx = e.clientX;
+    sy = e.clientY;
+    down = true;
+    engaged = e.pointerType === "mouse";
+    if (engaged) apply(e);
+  };
+  bar.onpointermove = (e) => {
+    if (!down) return;
+    if (!engaged) {
+      const dx = e.clientX - sx,
+        dy = e.clientY - sy;
+      if (Math.abs(dx) > 8 && Math.abs(dx) > Math.abs(dy)) engaged = true;
+      else return;
+    }
+    apply(e);
+  };
+  bar.onpointerup = (e) => {
+    if (down && !engaged && Math.abs(e.clientX - sx) < 8 && Math.abs(e.clientY - sy) < 8) apply(e);
+    down = engaged = false;
+  };
+  bar.onpointercancel = () => {
+    down = engaged = false;
+  };
 }
 function jSlider(parent, key, label, min, max, step, get, set, fmt) {
   let el = document.createElement("div");
@@ -3230,13 +3292,7 @@ function makePubRow(i) {
     const r = bar.querySelector(".cells").getBoundingClientRect();
     setK((Math.round(Math.max(0, Math.min(1, (e.clientX - r.left) / r.width)) * 100) * cfg.battery) / 100);
   };
-  bar.onpointerdown = (e) => {
-    bar.setPointerCapture(e.pointerId);
-    drag(e);
-  };
-  bar.onpointermove = (e) => {
-    if (bar.hasPointerCapture(e.pointerId)) drag(e);
-  };
+  deliberateDrag(bar, drag);
   bar.onkeydown = (e) => {
     if (!["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown"].includes(e.key)) return;
     e.preventDefault();
@@ -3259,7 +3315,7 @@ function paintPubRow(el, st, i) {
   mt.textContent = cash((st.kwh * st.rate) / 100);
   head.replaceChildren(nm, mt);
   const pct = Math.max(0, Math.min(100, (st.kwh / cfg.battery) * 100));
-  el.querySelector(".battery-percent").textContent = Math.round(st.kwh * cfg.eff) + " mi · " + st.kwh.toFixed(1) + " kWh";
+  el.querySelector(".battery-percent").textContent = (jSplit && jSplit.stops[i] !== undefined ? jSplit.stops[i] : Math.round(st.kwh * cfg.eff)) + " mi · " + st.kwh.toFixed(1) + " kWh";
   el.querySelector(".jbattery").setAttribute("aria-valuenow", Math.round(pct));
   paintCells("pbc-" + i, [0, 0, pct, 100], ["#ffb3b8", "#ff5364", "#a1202e"]);
 }
