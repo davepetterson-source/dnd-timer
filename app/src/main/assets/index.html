@@ -1561,6 +1561,11 @@ html:has(#journeyPage:not([hidden])) {
 #chargePage .battery-title { justify-content: center; }
 #chargePage .battery-title strong { display: none; }
 </style>
+<style id="v50-profit">
+#chargePage .stats{grid-template-columns:1fr 1.25fr 1fr 1fr}
+#chargePage .stat b{font-size:clamp(15px,4.6vw,21px);white-space:nowrap}
+#chargePage .stat span{white-space:nowrap}
+</style>
 <style id="v49-stop">
 #stopDialog .jcontrol label{white-space:nowrap;gap:8px;align-items:baseline}
 #stopDialog .jcontrol output{margin-left:auto;white-space:nowrap}
@@ -1803,6 +1808,7 @@ body:has(#logPage:not([hidden])),html:has(#logPage:not([hidden])){min-height:0;o
       <div class="stat"><span>Add</span><b id="added">133 mi</b></div>
       <div class="stat"><span>Charge time</span><b id="duration">4h 10m</b></div>
       <div class="stat"><span>Est. cost</span><b id="cost">£3.24</b></div>
+      <div class="stat"><span>Profit</span><b id="profit">£0.00</b></div>
     </div>
     <section class="charge-plan-card">
       <div class="tariff-head" id="scheduleWindowRow">
@@ -2279,6 +2285,11 @@ function render() {
   $("added").textContent = Math.round(energy * eff) + " mi";
   $("duration").textContent = dur(total);
   $("cost").textContent = "£" + cost.toFixed(2);
+  {
+    const pr = (energy * eff * cfg.homeMileRate) / 100 - cost;
+    $("profit").textContent = (pr < 0 ? "-£" : "£") + Math.abs(pr).toFixed(2);
+    $("profit").style.color = pr < 0 ? "#ff5a64" : "";
+  }
   paintCells("currentCells", [q, q, q, 100]);
   paintCells("cells", [q, limit, p, 100]);
   $("nowMiles").textContent = start;
