@@ -1853,7 +1853,7 @@ body:has(#logPage:not([hidden])),html:has(#logPage:not([hidden])){min-height:0;o
 .battery-wrap.has-pm>.pm.plus::after{display:block}
 
 /* ===== v69 "waterfall" fork: numbered steps, captions, tinted cards, fine-tune sliders, Skip -> Public ===== */
-.fk-cap{display:flex;align-items:center;justify-content:center;gap:6px;padding:2px 0;font-size:11px;font-weight:800;letter-spacing:.6px;text-transform:uppercase;color:#4ade80}
+.fk-cap{display:none!important;align-items:center;justify-content:center;gap:6px;padding:2px 0;font-size:11px;font-weight:800;letter-spacing:.6px;text-transform:uppercase;color:#4ade80}
 .fk-cap svg{width:13px;height:13px}
 .fk-cap.purple{color:#c084fc}.fk-cap.coral{color:#f87171}
 .fk-badge{width:18px;height:18px;border-radius:50%;flex:none;display:inline-flex!important;align-items:center;justify-content:center;font-size:11px;font-weight:800;overflow:visible!important;text-overflow:clip!important;border:1px solid #3ee0a0;background:#18df9633;color:#8cffd0;margin-right:7px}
@@ -1873,6 +1873,14 @@ body:has(#logPage:not([hidden])),html:has(#logPage:not([hidden])){min-height:0;o
 .fk-skip button:active{transform:scale(.95)}
 #journeyPage .jbattery .battery-percent,.pubrow .battery-percent{font-size:19px}
 #journeyControls .jcontrol label{display:flex;align-items:center}
+
+.fk-sub{display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:16px;margin:-3px 0 5px;font-size:12px;line-height:16px;font-weight:600}
+.fk-sub.g{color:#4ade80cc}.fk-sub.p{color:#c084fc;align-items:flex-start;margin-bottom:11px}.fk-sub.r{color:#ff8d95}
+.fk-sub[hidden]{display:none}
+.fk-sub>span{min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.fk-skipbtn{flex:none;width:auto!important;height:auto!important;min-height:0!important;min-width:0!important;padding:5px 13px!important;margin:3px 0 -10px!important;align-self:flex-start;border-radius:11px!important;border:1px solid #a46cffaa!important;background:#a46cff40!important;color:#f0e6ff!important;font:800 14px/17px system-ui!important;cursor:pointer;box-shadow:none!important}
+.fk-skipbtn:active{transform:scale(.95)}
+#stopList .pubrow .fk-sub{margin:-2px 0 5px}
 </style>
 </head>
 <body>
@@ -3070,7 +3078,7 @@ const peakShown = () => journey.peak > 0.05 || journey.cheap < Math.min(needKwh(
 })();
 
 
-window.FORK = true;
+window.FORK = false;
 (function () {
   const ARROW = '<svg fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19 14l-7 7m0 0l-7-7m7 7V3"/></svg>';
   const cheapEl = $("j-cheap").closest(".jcontrol"),
@@ -3093,45 +3101,42 @@ window.FORK = true;
     b.textContent = n;
     el.querySelector("label").prepend(b);
   });
-  // fine-tune sliders under the home bars (the original range inputs, un-hidden)
-  [[cheapEl, "j-cheap", "Drag down if part of the trip wasn't on cheap rate"], [peakEl, "j-peak", ""]].forEach(([el, id, hint]) => {
-    const inp = $(id);
-    inp.hidden = false;
-    inp.style.display = "";
-    inp.classList.add("fk-slider");
-    el.append(inp);
-    if (hint) {
-      const h = document.createElement("div");
-      h.className = "fk-hint";
-      h.textContent = hint;
-      el.append(h);
-    }
-  });
-  // Skip -> Public on the peak card
-  const skip = document.createElement("div");
-  skip.className = "fk-skip";
-  skip.innerHTML = "<span>Didn't charge at peak?</span>";
-  const sb = document.createElement("button");
-  sb.type = "button";
-  sb.textContent = "Skip → Public";
-  sb.onclick = () => {
+  // explanation lines live INSIDE each card (under the title) so they cost very little height
+  const sub = (cls) => {
+    const d = document.createElement("div");
+    d.className = "fk-sub " + cls;
+    d.innerHTML = "<span></span>";
+    return d;
+  };
+  const sub1 = sub("g"),
+    sub2 = sub("p");
+  cheapEl.querySelector("label").after(sub1);
+  peakEl.querySelector("label").after(sub2);
+  const skip = document.createElement("button");
+  skip.type = "button";
+  skip.className = "fk-skipbtn";
+  skip.textContent = "Skip → Public";
+  skip.onclick = () => {
     journey.peak = 0;
     renderJourney();
     if (!journey.stops.length && journeyCalc().remaining > 0.05) addPublic();
   };
-  skip.append(sb);
-  peakEl.append(skip);
+  sub2.append(skip);
   window.fkRefresh = () => {
-    const c = journeyCalc(),
-      miles = journey.miles;
-    cap1.hidden = !(miles > 0);
-    cap1.innerHTML = ARROW + "<span>Assumes 100% cheap rate first</span>";
-    const afterCheap = Math.max(0, Math.round((needKwh() - c.cheap) * cfg.eff));
-    cap2.hidden = peakEl.hidden;
-    cap2.innerHTML = ARROW + "<span>" + afterCheap + " mi remainder spills to peak</span>";
+    const c = journeyCalc();
+    sub1.hidden = !(journey.miles > 0);
+    sub1.firstChild.textContent = "Assumes 100% cheap rate first";
+    sub2.firstChild.textContent = Math.max(0, Math.round((needKwh() - c.cheap) * cfg.eff)) + " mi remainder spills to peak";
     const toPublic = Math.max(0, Math.round((needKwh() - c.cheap - c.peak) * cfg.eff));
-    cap3.hidden = !(journey.stops.length && toPublic > 0);
-    cap3.innerHTML = ARROW + "<span>" + toPublic + " mi remainder needs public charge</span>";
+    document.querySelectorAll("#stopList .pubrow").forEach((row, i) => {
+      let d = row.querySelector(".fk-sub");
+      if (!d) {
+        d = sub("r");
+        row.querySelector(".pubhead").after(d);
+      }
+      d.hidden = i > 0 || toPublic <= 0;
+      d.firstChild.textContent = toPublic + " mi remainder needs public charge";
+    });
   };
   window.fkRefresh();
 })();
