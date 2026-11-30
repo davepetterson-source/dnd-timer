@@ -1770,6 +1770,21 @@ body:has(#logPage:not([hidden])),html:has(#logPage:not([hidden])){min-height:0;o
 .jstatus.short{color:#ff5a64;border-color:#a8444d;background:#2b1216;box-shadow:0 0 12px #ff5a6430}
 .jstatus.covered{color:#54edac;border-color:#2b7a60;background:#0b2a22}
 </style>
+<style id="v55-save">
+.journey-hero{position:relative}
+.jsave.jsave-ico{position:absolute;top:6px;right:6px;width:auto;min-width:38px;min-height:0;height:auto;padding:6px 7px;display:flex;flex-direction:column;align-items:center;gap:1px;border-radius:11px;font:700 10px/1.1 system-ui;z-index:2}
+.jsave-ico #saveTag:empty{display:none}
+.journey-hero small{display:block;padding:0 50px}
+#jNote{display:none}
+</style>
+<style id="v56-pub">
+#stopList .pubrow button.pubhead{display:flex!important;align-items:center;gap:8px;width:100%!important;min-height:0!important;height:auto!important;background:none!important;border:0!important;box-shadow:none!important;padding:0!important;margin:0 0 4px!important;color:#fff;font:800 16px/1.1 system-ui!important;text-align:left;cursor:pointer;border-radius:0!important}
+.pubrow .pubhead .nm{display:flex;align-items:center;gap:7px;min-width:0;overflow:hidden;white-space:nowrap}
+.pubrow .pubhead .nm span{overflow:hidden;text-overflow:ellipsis}
+.pubrow .pubhead .mt{margin-left:auto;color:#ff646b;white-space:nowrap;font-size:14px}
+.pubrow .battery-percent{font-size:24px}
+#stopList{display:flex;flex-direction:column;gap:9px}
+</style>
 </head>
 <body>
 <main class="app">
@@ -1851,6 +1866,7 @@ body:has(#logPage:not([hidden])),html:has(#logPage:not([hidden])){min-height:0;o
   <section id="journeyPage" class="journey-page" hidden>
     <div class="journey-summary">
       <div class="journey-hero">
+        <button type="button" class="jsave jsave-ico" id="saveLogBtn" aria-label="Save to log" title="Save to log"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="M5 3h11l4 4v13a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1z"/><path d="M8 3v5h7V3"/><rect x="7" y="13" width="10" height="8"/></svg><span id="saveTag"></span></button>
         <small id="jProfitLabel">Estimated journey profit / loss</small>
         <div class="profit" id="jProfit">£0.00</div>
         <div class="jline">
@@ -1868,9 +1884,8 @@ body:has(#logPage:not([hidden])),html:has(#logPage:not([hidden])){min-height:0;o
     <div class="jstatus" id="jStatus"></div>
     <div class="journey-scroll"><div class="journey-inner" id="journeyInner">
       <div id="journeyControls"></div>
-      <div class="jpublic"><button id="addStop">+ Add charger</button></div>
       <div id="stopList"></div>
-      <button type="button" class="jsave" id="saveLogBtn">Save to log</button>
+      <div class="jpublic"><button id="addStop">+ Add charger</button></div>
       <div class="jnote" id="jNote">
         Costs are allocated to energy used on this journey, not unused charge. Home miles earn 7p; public
         miles earn 15p.
@@ -2163,13 +2178,14 @@ function dial(miles) {
   }
   c.setAttribute("aria-label", "Estimated range after charging " + miles + " miles");
 }
-function paintCells(id, bounds) {
+function paintCells(id, bounds, pal) {
   const colors = [
     ["#70dcff", "#079cf5", "#0752ad"],
     ["#80ffd0", "#04db88", "#007143"],
     ["#d9bfff", "#a066f5", "#4f22a3"],
     ["#435d67", "#203840", "#0b1b22"],
   ];
+  if (pal) colors[2] = pal;
   document.querySelectorAll("#" + id + " .cell").forEach((el, i) => {
     const start = i * 5,
       end = start + 5;
@@ -2857,23 +2873,80 @@ function makeVendorImg(name) {
   return img;
 }
 
+function makePubRow(i) {
+  const el = document.createElement("div");
+  el.className = "jcontrol pubrow";
+  const head = document.createElement("button");
+  head.type = "button";
+  head.className = "pubhead";
+  head.onclick = () => openStop(i);
+  const adj = document.createElement("div");
+  adj.className = "adjust";
+  const minus = document.createElement("button");
+  minus.type = "button";
+  minus.textContent = "−";
+  minus.setAttribute("aria-label", "Decrease public charge");
+  const plus = document.createElement("button");
+  plus.type = "button";
+  plus.textContent = "+";
+  plus.setAttribute("aria-label", "Increase public charge");
+  const bar = document.createElement("div");
+  bar.className = "battery jbattery";
+  bar.tabIndex = 0;
+  bar.setAttribute("role", "slider");
+  bar.setAttribute("aria-label", "Public charge battery percentage");
+  bar.innerHTML = '<div class="cells" id="pbc-' + i + '">' + '<div class="cell"></div>'.repeat(20) + '</div><span class="battery-percent" aria-hidden="true"></span>';
+  adj.append(minus, bar, plus);
+  el.append(head, adj);
+  const st = () => journey.stops[i];
+  const setK = (k) => {
+    if (!st()) return;
+    st().kwh = Math.max(0, Math.min(cfg.battery, Math.round(k * 100) / 100));
+    renderJourney();
+  };
+  minus.onclick = () => setK(st().kwh - cfg.battery / 100);
+  plus.onclick = () => setK(st().kwh + cfg.battery / 100);
+  const drag = (e) => {
+    const r = bar.querySelector(".cells").getBoundingClientRect();
+    setK((Math.round(Math.max(0, Math.min(1, (e.clientX - r.left) / r.width)) * 100) * cfg.battery) / 100);
+  };
+  bar.onpointerdown = (e) => {
+    bar.setPointerCapture(e.pointerId);
+    drag(e);
+  };
+  bar.onpointermove = (e) => {
+    if (bar.hasPointerCapture(e.pointerId)) drag(e);
+  };
+  bar.onkeydown = (e) => {
+    if (!["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown"].includes(e.key)) return;
+    e.preventDefault();
+    setK(st().kwh + ((["ArrowLeft", "ArrowDown"].includes(e.key) ? -1 : 1) * cfg.battery) / 100);
+  };
+  return el;
+}
+function paintPubRow(el, st, i) {
+  const head = el.querySelector(".pubhead");
+  const nm = document.createElement("span");
+  nm.className = "nm";
+  const lab = document.createElement("span");
+  lab.textContent = st.provider || "Charger " + (i + 1);
+  nm.append(makeVendorImg(st.provider), lab);
+  const mt = document.createElement("span");
+  mt.className = "mt";
+  mt.textContent = st.kwh.toFixed(1) + " kWh · " + st.rate.toFixed(0) + "p · " + cash((st.kwh * st.rate) / 100);
+  head.replaceChildren(nm, mt);
+  const pct = Math.max(0, Math.min(100, (st.kwh / cfg.battery) * 100));
+  el.querySelector(".battery-percent").textContent = Math.round(pct) + "%";
+  el.querySelector(".jbattery").setAttribute("aria-valuenow", Math.round(pct));
+  paintCells("pbc-" + i, [0, 0, pct, 100], ["#ffb3b8", "#ff5364", "#a1202e"]);
+}
 function renderStops() {
   const box = $("stopList");
-  box.replaceChildren();
-  journey.stops.forEach((st, i) => {
-    const b = document.createElement("button");
-    b.type = "button";
-    b.className = "stoprow";
-    const titleWrap = document.createElement("b");
-    const labelSpan = document.createElement("span");
-    labelSpan.textContent = st.provider || "Charger " + (i + 1);
-    titleWrap.append(makeVendorImg(st.provider), labelSpan);
-    const metaSpan = document.createElement("span");
-    metaSpan.textContent = st.kwh.toFixed(1) + " kWh · " + st.rate.toFixed(1) + "p · " + cash((st.kwh * st.rate) / 100);
-    b.append(titleWrap, metaSpan);
-    b.onclick = () => openStop(i);
-    box.append(b);
-  });
+  if (box.children.length !== journey.stops.length) {
+    box.replaceChildren();
+    journey.stops.forEach((st, i) => box.append(makePubRow(i)));
+  }
+  journey.stops.forEach((st, i) => paintPubRow(box.children[i], st, i));
   const st = journey.stops[stopIdx];
   if ($("stopDialog").open && st) {
     $("stopCost").textContent = cash((st.kwh * st.rate) / 100);
@@ -3385,7 +3458,8 @@ const shortDate = (ds) => {
   return new Date(y, m - 1, d).toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short" });
 };
 function setSaveLabel() {
-  $("saveLogBtn").textContent = logForDate ? "Save to log · " + shortDate(logForDate) : "Save to log";
+  $("saveTag").textContent = logForDate ? shortDate(logForDate).replace(/^\w+ /, "") : "";
+  $("saveLogBtn").setAttribute("aria-label", logForDate ? "Save to log · " + shortDate(logForDate) : "Save to log");
 }
 $("saveLogBtn").onclick = () => {
   $("saveDate").value = logForDate || dstr(new Date());
@@ -3403,7 +3477,7 @@ $("saveOk").onclick = () => {
   logY = y;
   logM = m - 1;
   const b = $("saveLogBtn");
-  b.textContent = "Saved ✓";
+  $("saveTag").textContent = "Saved ✓";
   b.classList.add("done-flash");
   logForDate = null;
   setTimeout(() => {
