@@ -92,7 +92,7 @@ header {
   color: #53f9b5;
 }
 .peak {
-  color: #ff646b;
+  color: #b98bff;
 }
 .stats {
   display: grid;
@@ -164,7 +164,7 @@ header {
   background: linear-gradient(#55f9b5, #00945d);
 }
 .redbar {
-  background: linear-gradient(#ff7279, #b71d32);
+  background: linear-gradient(#c9a2ff, #6a35c4);
 }
 .app {
   min-height: 100dvh;
@@ -407,7 +407,7 @@ dialog::backdrop {
   --c: #3ebcff;
 }
 .range-tile:last-child {
-  --c: #ff586b;
+  --c: #a46cff;
 }
 .range-breakdown.nopeak {
   grid-template-columns: 1fr 1fr;
@@ -1121,8 +1121,8 @@ html:has(#journeyPage:not([hidden])) {
   text-shadow: 0 0 8px #20dc9740;
 }
 .charge-options .peak-time {
-  color: #ff7885;
-  text-shadow: 0 0 8px #ff405044;
+  color: #c9a2ff;
+  text-shadow: 0 0 8px #9b5cff44;
 }
 .duration-line {
   display: flex;
@@ -1543,13 +1543,13 @@ html:has(#journeyPage:not([hidden])) {
 #chargePage .plan-row{display:grid;grid-template-columns:60px minmax(0,1fr) 60px;gap:4px;align-items:center;min-width:0;}
 #chargePage .time-pill{display:flex;align-items:center;justify-content:center;text-align:center;line-height:1;height:21px;padding:0 2px 1px;font-size:clamp(14px,4.2vw,19px);font-weight:800;border:1px solid;border-radius:999px;white-space:nowrap;font-variant-numeric:tabular-nums;}
 #chargePage .time-pill.cheap-time{background:linear-gradient(#235b49,#09221d 55%,#174536);border-color:#70dcb6;color:#85ffd0;box-shadow:inset 0 1px 1px #fff5,0 0 5px #1df0b933;}
-#chargePage .time-pill.peak-time{background:linear-gradient(#633741,#260f18 55%,#4a2430);border-color:#ed8798;color:#ff8b9e;box-shadow:inset 0 1px 1px #fff5,0 0 5px #ff5c7b33;}
+#chargePage .time-pill.peak-time{background:linear-gradient(#41305f,#170f26 55%,#34244a);border-color:#b690f0;color:#c9a2ff;box-shadow:inset 0 1px 1px #fff5,0 0 5px #9b5cff33;}
 #chargePage .option-bar{height:15px;gap:1px;padding:1px 2px;border-radius:5px;border:1px solid #77978f;background:#020d10;box-shadow:inset 0 1px 3px #000;}
 #chargePage .option-bar i{border-radius:2px;box-shadow:inset 0 1px 1px #ffffffaa,inset 0 -1px 2px #0008;}
 #chargePage .duration-line{display:flex;justify-content:space-evenly;align-items:center;gap:4px;padding:0 3px;line-height:17px;font-size:clamp(10px,3.2vw,13px);border:1px solid #397b69;border-radius:7px;background:linear-gradient(#1c4037,#071918);white-space:nowrap;}
 #chargePage .duration-line .sq{display:inline-block;width:9px;height:9px;margin-right:4px;border-radius:2px;box-shadow:inset 0 1px 1px #ffffff90;}
 #chargePage .duration-line .sq.g{background:linear-gradient(#70ffd0,#009f66);}
-#chargePage .duration-line .sq.r{background:linear-gradient(#ff9ca4,#c92640);}
+#chargePage .duration-line .sq.r{background:linear-gradient(#d9bfff,#6a35c4);}
 #chargePage .duration-line .bar{width:1px;height:12px;background:#ffffff33;}
 #chargePage .plan-option.unavailable{grid-template-rows:1fr;align-items:center;}
 #chargePage .plan-option.unavailable .option-note{white-space:normal;text-align:right;font-size:11px;}
@@ -1657,7 +1657,7 @@ html:has(#journeyPage:not([hidden])) {
 .stoprow{display:flex;align-items:center;gap:8px;width:100%;text-align:left;border:1px solid #3b7366;background:#0e2e29;color:#fff;border-radius:10px;padding:7px 10px;font:600 15px system-ui;min-width:0}
 .stoprow b{display:flex;align-items:center;gap:8px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0;flex:0 1 auto}
 .stoprow b span{overflow:hidden;text-overflow:ellipsis;margin-left:0;color:#fff;font-size:inherit}
-.stoprow>span{margin-left:auto;color:#52bdff;white-space:nowrap;font-size:14px}
+.stoprow>span{margin-left:auto;color:#ff646b;white-space:nowrap;font-size:14px}
 .vendor-logo{width:24px;height:24px;min-width:24px;min-height:24px;object-fit:contain;background:transparent;display:inline-block;vertical-align:middle;flex-shrink:0}
 .vendor-picker{margin:4px 0 10px}
 .vendor-trigger{display:flex;align-items:center;gap:9px;width:100%;text-align:left;font:inherit;font-size:16px;color:#fff;background:#071c1c;border:1px solid #3b6f62;border-radius:10px;padding:8px 10px;min-height:42px}
@@ -1697,7 +1697,7 @@ body:has(#logPage:not([hidden])),html:has(#logPage:not([hidden])){min-height:0;o
 .log-tile{border:1px solid #315f55;border-radius:12px;background:linear-gradient(#12372de8,#051c1be8);text-align:center;padding:6px 2px;min-width:0}
 .log-tile span{display:block;font-size:12px;color:#c7ded8}
 .log-tile b{display:block;font-size:clamp(16px,4.8vw,21px);margin-top:2px;white-space:nowrap}
-.log-tile.cheap b{color:#53f9b5}.log-tile.peak b{color:#ff646b}.log-tile.pub b{color:#52bdff}
+.log-tile.cheap b{color:#53f9b5}.log-tile.peak b{color:#b98bff}.log-tile.pub b{color:#ff646b}
 .log-sub{text-align:center;font-size:13px;color:#b5d0c7;margin-top:-4px}
 .entry{border:1px solid #28554a;border-radius:12px;padding:9px 10px;margin:8px 0;background:#0b2925;font-size:14px;line-height:1.45}
 .entry h3{margin:0 0 4px;font-size:16px}
@@ -1773,15 +1773,11 @@ body:has(#logPage:not([hidden])),html:has(#logPage:not([hidden])){min-height:0;o
 </head>
 <body>
 <main class="app">
-  <header>
-    <h1>Tonight’s Charge</h1>
-    <button class="settings-open" id="openSettings">Settings</button>
-    <div class="flare"></div>
-  </header>
   <nav class="app-tabs" aria-label="Main screens">
     <button id="chargeTab" aria-selected="true">Charge</button
     ><button id="journeyTab" aria-selected="false">Journey</button
-    ><button id="logTab" aria-selected="false">Log</button>
+    ><button id="logTab" aria-selected="false">Log</button
+    ><button id="openSettings">Settings</button>
   </nav>
   <div id="chargePage" class="charge-page">
     <div class="gauge">
@@ -1865,8 +1861,8 @@ body:has(#logPage:not([hidden])),html:has(#logPage:not([hidden])){min-height:0;o
       <div class="jtrack" id="jTrack"></div>
       <div class="jlegend">
         <div style="color: #55f9b5"><b id="jCheapMiles">0 mi</b>Home cheap · <span id="jCheapRate">7p</span></div>
-        <div style="color: #ff646b"><b id="jPeakMiles">0 mi</b>Home peak · <span id="jPeakRate">7p</span></div>
-        <div style="color: #52bdff"><b id="jPublicMiles">0 mi</b>Public · <span id="jPublicRate">15p</span></div>
+        <div style="color: #b98bff"><b id="jPeakMiles">0 mi</b>Home peak · <span id="jPeakRate">7p</span></div>
+        <div style="color: #ff646b"><b id="jPublicMiles">0 mi</b>Public · <span id="jPublicRate">15p</span></div>
       </div>
     </div>
     <div class="jstatus" id="jStatus"></div>
@@ -2063,7 +2059,7 @@ function dial(miles) {
   const bands = [
     [0, current, "#087bd9", "#59e6ff"],
     [current, cheapEnd, "#00a65b", "#65ffbf"],
-    [cheapEnd, target, "#bf1e36", "#ff9296"],
+    [cheapEnd, target, "#6a35c4", "#c9a2ff"],
     [target, scaleMax, "#21363e", "#53717a"],
   ];
   for (const [a, b, lo, hi] of bands) {
@@ -2159,8 +2155,8 @@ function dial(miles) {
     px.beginPath();
     px.arc(cx, cy, r, ang(cheapEnd), ang(target));
     px.lineWidth = width;
-    px.strokeStyle = "#ff8a92";
-    px.shadowColor = "#ff5566";
+    px.strokeStyle = "#c9a2ff";
+    px.shadowColor = "#9b5cff";
     px.shadowBlur = 16;
     px.globalAlpha = 0.75;
     px.stroke();
@@ -2171,7 +2167,7 @@ function paintCells(id, bounds) {
   const colors = [
     ["#70dcff", "#079cf5", "#0752ad"],
     ["#80ffd0", "#04db88", "#007143"],
-    ["#ffadb0", "#f84457", "#a20c24"],
+    ["#d9bfff", "#a066f5", "#4f22a3"],
     ["#435d67", "#203840", "#0b1b22"],
   ];
   document.querySelectorAll("#" + id + " .cell").forEach((el, i) => {
@@ -2222,8 +2218,8 @@ function plan(title, start, end, parts) {
   const red = parts.find((p) => p[0] === "red")?.[2] || 0;
   const total = green + red;
   const boundary = total ? (parts[0][2] / total) * 100 : 0;
-  const first = early ? "#ef344d" : "#0bc88b",
-    second = early ? "#0bc88b" : "#ef344d";
+  const first = early ? "#9b5ce6" : "#0bc88b",
+    second = early ? "#0bc88b" : "#9b5ce6";
   const cells = Array.from({ length: 20 }, (_, i) => {
     const f = Math.max(0, Math.min(100, (boundary - i * 5) * 20));
     return `<i style="background:linear-gradient(180deg,#ffffff65,transparent 50%,#00000045),linear-gradient(90deg,${first} ${f}%,${second} ${f}%)"></i>`;
@@ -2660,8 +2656,8 @@ function renderJourney() {
   $("jTrack").replaceChildren();
   for (const [k, color] of [
     [r.cheap, "#18df96"],
-    [r.peak, "#ff5364"],
-    [r.pub, "#28aaff"],
+    [r.peak, "#a46cff"],
+    [r.pub, "#ff5364"],
     [r.remaining, "#33474e"],
   ]) {
     let i = document.createElement("i");
