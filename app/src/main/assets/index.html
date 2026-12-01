@@ -1937,7 +1937,7 @@ body:has(#logPage:not([hidden])),html:has(#logPage:not([hidden])){min-height:0;o
 .wf-small{display:flex;justify-content:flex-start;margin-top:0;font-size:14px;font-weight:700;color:#9fb7ae}
 .wf-link{display:flex;justify-content:flex-end;margin-top:3px;font-size:13px;font-weight:700;color:#ffd0d4;cursor:pointer;background:none;border:0;padding:0;width:100%;text-align:right}
 /* v86 journey bar: battery look (no tip, not adjustable); segments show how far each source takes the journey */
-.jbarwrap{position:relative;margin:8px 0 0}
+.jbarwrap{position:relative;margin:12px 0 16px}
 .jbar{padding:4px;border-width:2px;border-radius:12px;margin:0!important}
 .jbar:after{display:none!important}
 .jbar .cells{height:30px}
@@ -3123,6 +3123,7 @@ for (const [key, label, max, step, fmt] of [
     '<div class="jdc-sl"><div class="jdc-track"><input type="range" id="jdcRange" min="0" max="600" step="1" value="0" aria-label="Journey distance in miles"></div><div class="jdc-ticks" id="jdcTicks"></div></div>' +
     '<button type="button" class="jdc-btn" id="jdcPlus" aria-label="Increase distance">+</button></div>';
   old.before(card);
+  card.querySelector(".jdc-row").before(document.querySelector(".jbarwrap")); // journey bar sits inside the distance card, above the slider so a finger on the slider never hides it
   const r = $("jdcRange"),
     num = $("jdcNum"),
     pctEl = $("jdcPct"),
