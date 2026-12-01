@@ -1935,7 +1935,7 @@ body:has(#logPage:not([hidden])),html:has(#logPage:not([hidden])){min-height:0;o
 .wf-mid b{font-size:17px;font-weight:700;color:#fff}
 .wf-mid i{font-style:normal;font-size:13px;font-weight:600;color:#9fb7ae}
 .wf-small{display:flex;justify-content:flex-start;margin-top:0;font-size:14px;font-weight:700;color:#9fb7ae}
-.wf-link{display:flex;justify-content:flex-end;margin-top:3px;font-size:13px;font-weight:700;color:#ffd0d4;cursor:pointer;background:none;border:0;padding:0;width:100%;text-align:right}
+.wf-link{display:block;margin:8px auto 2px;font-size:16px;font-weight:800;color:#fff;cursor:pointer;background:#4d1f29;border:1.5px solid #ff6b78;border-radius:999px;padding:9px 24px;width:auto;text-align:center;box-shadow:0 0 10px #ff6b7840}
 /* v86 journey bar: battery look (no tip, not adjustable); segments show how far each source takes the journey */
 .jbarwrap{position:relative;margin:12px 0 16px}
 .jbar{padding:4px;border-width:2px;border-radius:12px;margin:0!important}
@@ -1944,7 +1944,7 @@ body:has(#logPage:not([hidden])),html:has(#logPage:not([hidden])){min-height:0;o
 .jbar{position:relative}
 .jbl{position:absolute;left:4px;right:4px;top:4px;height:30px;display:flex;z-index:2;pointer-events:none}
 .jbl span{display:flex;align-items:center;justify-content:center;overflow:hidden;white-space:nowrap;font:800 15px/1 system-ui;color:#fff;text-shadow:0 2px 4px #000,0 0 6px #000}
-.jbl span.left{color:#ff8f98}
+.jbl span.left{color:#fff;overflow:visible;justify-content:center}
 .jbarwrap .jstatus,.jbarwrap .jstatus.covered,.jbarwrap .jstatus.short{position:absolute;inset:0;margin:0!important;height:auto!important;min-height:0!important;background:none!important;border:0!important;box-shadow:none!important;color:#fff!important;text-shadow:0 2px 4px #000,0 0 7px #000,0 0 3px #000;pointer-events:none;padding:0 14px}
 </style>
 </head>
@@ -3083,6 +3083,34 @@ function jSlider(parent, key, label, min, max, step, get, set, fmt) {
   const home = key === "cheap" || key === "peak";
   bs[0].onclick = () => change(get() - (home ? cfg.battery / 100 : step));
   bs[1].onclick = () => change(get() + (home ? cfg.battery / 100 : step));
+  if (!home)
+    // hold + / - to keep going: single step on tap, then repeats and speeds up the longer it is held
+    [bs[0], bs[1]].forEach((btn, k) => {
+      const dir = k ? 1 : -1;
+      let wait = 0,
+        iv = 0,
+        n = 0;
+      const tick = () => {
+        change(get() + dir * step * (n < 6 ? 1 : n < 14 ? 5 : 20));
+        n++;
+      };
+      const stop = () => {
+        clearTimeout(wait);
+        clearInterval(iv);
+      };
+      btn.onclick = (e) => {
+        if (e.detail === 0) change(get() + dir * step); // keyboard
+      };
+      btn.addEventListener("pointerdown", () => {
+        stop();
+        n = 0;
+        tick();
+        wait = setTimeout(() => (iv = setInterval(tick, 90)), 380);
+      });
+      ["pointerup", "pointercancel", "pointerleave"].forEach((ev) => btn.addEventListener(ev, stop));
+      btn.addEventListener("contextmenu", (e) => e.preventDefault());
+      btn.style.touchAction = "manipulation";
+    });
   $("jv-" + key).textContent = fmt(get());
   if (home) installJourneyBattery(el, input, key, get, change);
 }
@@ -3457,12 +3485,32 @@ window.FORK = false;
     }
     document.getElementById("jStatus").style.visibility = m ? "hidden" : "";
   };
+  window.wfFit = () => {
+    document.querySelectorAll("#wf .wf").forEach((c) => {
+      const head = c.querySelector(".wf-head"),
+        ico = head.querySelector(".wf-ico"),
+        title = c.querySelector(".wf-title"),
+        big = c.querySelector(".wf-big"),
+        b = c.querySelector(".wf-mid b");
+      if (!head.offsetWidth) return;
+      const natural = title.scrollWidth,
+        keep = c.classList.contains("r") ? Math.min(natural, 72) : natural;
+      const avail = head.offsetWidth - 22 - keep - big.offsetWidth - 32;
+      let f = 17;
+      b.style.fontSize = f + "px";
+      while (f > 11.5 && b.offsetWidth > avail) {
+        f -= 0.5;
+        b.style.fontSize = f + "px";
+      }
+    });
+  };
   window.wfRefresh = () => {
     if (stopCards.length !== nCards()) rebuildStops();
     const sp = jSplit || mileSplit(),
       c = journeyCalc(),
       wall = wallFactor();
     paintLbl(sp);
+    setTimeout(() => window.wfFit && window.wfFit(), 0);
     cheapCard.querySelector(".wf-big").innerHTML = sp.cheap + "<small>mi</small>";
     small(cheapCard, pctBatt(c.cheap) + "%", c.cheap.toFixed(1) + " kWh", cash(((c.cheap * cfg.cheapRate) / 100) * wall) + " cost");
     cheapCard._paint();
@@ -3883,6 +3931,11 @@ function fitJourney() {
   set(lo);
   lock();
 }
+const _fitJourneyBase = fitJourney;
+fitJourney = function () {
+  _fitJourneyBase();
+  if (window.wfFit) window.wfFit();
+};
 let fitTimer = 0;
 function fitSoon() {
   clearTimeout(fitTimer);
