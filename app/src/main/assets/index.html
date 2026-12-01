@@ -2777,9 +2777,12 @@ const needKwh = () => journey.miles / cfg.eff;
 const pubTotal = () => journey.stops.reduce((a, st) => a + st.kwh, 0);
 // Waterfall: moving the distance restarts it as all cheap rate (capped at the battery size); then slide cheap down to push the rest to peak, and peak down to leave a gap for public chargers.
 function rebalanceDistance() {
-  journey.cheap = Math.max(0, needKwh());
+  // home cheap fills first but can never exceed what the battery holds; the rest of the day's miles go to public charging
+  journey.cheap = Math.max(0, Math.min(needKwh(), cfg.battery));
   journey.peak = 0;
   journey.stops.length = 0;
+  const rest = needKwh() - journey.cheap;
+  if (rest > 0.05) journey.stops.push({ kwh: rest, rate: 82, provider: "" });
 }
 // one set of whole-mile figures (largest-remainder rounding) shared by the summary, the status and every bar, so they always add up to the journey distance
 let jSplit = null;
@@ -2914,7 +2917,7 @@ function renderJourney() {
   ]) {
     let e = $("j-" + key);
     if (e) {
-      e.max = key === "miles" ? 500 : cfg.battery;
+      e.max = key === "miles" ? 600 : cfg.battery;
       journey[key] = Math.min(+e.max, journey[key]);
       e.value = journey[key];
       $("jv-" + key).textContent = fmt(journey[key]);
@@ -3043,7 +3046,7 @@ function jSlider(parent, key, label, min, max, step, get, set, fmt) {
   if (home) installJourneyBattery(el, input, key, get, change);
 }
 for (const [key, label, max, step, fmt] of [
-  ["miles", "Journey distance", 500, 1, (v) => v + " mi"],
+  ["miles", "Journey distance", 600, 1, (v) => v + " mi"],
   ["cheap", "Home off-peak charge", cfg.battery, 0.1, fmtHome],
   ["peak", "Home peak charge", cfg.battery, 0.1, fmtHome],
 ])
@@ -3076,15 +3079,15 @@ for (const [key, label, max, step, fmt] of [
     '<svg class="jdc-route" viewBox="0 0 130 28" fill="none" xmlns="http://www.w3.org/2000/svg"><circle cx="6" cy="18" r="3.5" stroke="#4ef2b2" stroke-width="1.5" fill="#0d2b22"/><line x1="10" y1="18" x2="42" y2="18" stroke="#4ef2b2" stroke-width="1.5" stroke-linecap="round"/><g transform="translate(45, 6)"><path d="M4 11L7 4.5C7.6 3.3 8.8 2.5 10.2 2.5H20.8C22.2 2.5 23.4 3.3 24 4.5L27 11H29.5C30.9 11 32 12.1 32 13.5V16.5C32 17.3 31.3 18 30.5 18H28.5" stroke="#4ef2b2" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/><path d="M10.5 18H20.5" stroke="#4ef2b2" stroke-width="1.6" stroke-linecap="round"/><path d="M3.5 18H1.5C0.7 18 0 17.3 0 16.5V13.5C0 12.1 1.1 11 2.5 11H27" stroke="#4ef2b2" stroke-width="1.6" stroke-linecap="round"/><path d="M16.5 6L13.5 10.5H16.5L15 14.5L18.5 10H15.5L16.5 6Z" fill="#4ef2b2"/><circle cx="7" cy="18" r="3" fill="#081c16" stroke="#4ef2b2" stroke-width="1.6"/><circle cx="24.5" cy="18" r="3" fill="#081c16" stroke="#4ef2b2" stroke-width="1.6"/></g><path d="M84 22H96C100 22 102 19 102 16C102 13 100 11 96 11H91C87 11 85 8.5 85 5.5C85 2.5 87 1 91 1H104" stroke="#2f755e" stroke-width="1.6" stroke-linecap="round"/></svg></div>' +
     '<div class="jdc-read"><span class="jdc-num" id="jdcNum" title="Tap to type distance">0</span><span class="jdc-unit">mi</span></div></div>' +
     '<div class="jdc-row"><button type="button" class="jdc-btn" id="jdcMinus" aria-label="Decrease distance">−</button>' +
-    '<div class="jdc-sl"><div class="jdc-track"><input type="range" id="jdcRange" min="0" max="350" step="1" value="0" aria-label="Journey distance in miles"></div><div class="jdc-ticks" id="jdcTicks"></div></div>' +
+    '<div class="jdc-sl"><div class="jdc-track"><input type="range" id="jdcRange" min="0" max="600" step="1" value="0" aria-label="Journey distance in miles"></div><div class="jdc-ticks" id="jdcTicks"></div></div>' +
     '<button type="button" class="jdc-btn" id="jdcPlus" aria-label="Increase distance">+</button></div>';
   old.before(card);
   const r = $("jdcRange"),
     num = $("jdcNum"),
     pctEl = $("jdcPct"),
-    MAX = 350;
-  const labels = [0, 100, 200, 300];
-  for (let i = 0; i <= 28; i++) {
+    MAX = 600;
+  const labels = [0, 100, 200, 300, 400, 500, 600];
+  for (let i = 0; i <= 48; i++) {
     const grp = document.createElement("div");
     grp.className = "jdc-tg";
     const ln = document.createElement("div");
@@ -3334,11 +3337,11 @@ window.FORK = false;
   wire(cheapCard, {
     min: 0,
     step: 1,
-    max: () => journey.miles,
+    max: () => Math.min(journey.miles, cfg.battery * cfg.eff),
     get: () => journey.cheap * cfg.eff,
     set: (mi) => {
-      journey.cheap = Math.max(0, Math.min(mi / cfg.eff, need()));
-      journey.peak = Math.max(0, need() - journey.cheap - pubTotal());
+      journey.cheap = Math.max(0, Math.min(mi / cfg.eff, need(), cfg.battery));
+      journey.peak = Math.max(0, Math.min(need() - journey.cheap - pubTotal(), cfg.battery - journey.cheap));
     },
   });
   // ---- 2. home peak: hours left on ----
@@ -3346,10 +3349,10 @@ window.FORK = false;
   wire(peakCard, {
     min: 0,
     step: 0.1,
-    max: () => Math.max(0, (need() - journey.cheap) / kw()),
+    max: () => Math.max(0, Math.min(need() - journey.cheap, cfg.battery - journey.cheap) / kw()),
     get: () => journey.peak / kw(),
     set: (h) => {
-      journey.peak = Math.max(0, Math.min(h * kw(), need() - journey.cheap));
+      journey.peak = Math.max(0, Math.min(h * kw(), need() - journey.cheap, cfg.battery - journey.cheap));
     },
   });
   wf.append(cheapCard, peakCard);
