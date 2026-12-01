@@ -3372,6 +3372,15 @@ window.FORK = false;
   };
   const pctBatt = (k) => Math.round((k / cfg.battery) * 100);
   // ---- 1. home cheap: miles ----
+  // home charge already put in the car is never taken back by the public slider; public is whatever is left, so home charging squeezes it instead
+  const trimStops = () => {
+    let excess = pubTotal() - Math.max(0, need() - journey.cheap - journey.peak);
+    for (let i = journey.stops.length - 1; i >= 0 && excess > 1e-9; i--) {
+      const cut = Math.min(journey.stops[i].kwh, excess);
+      journey.stops[i].kwh -= cut;
+      excess -= cut;
+    }
+  };
   const cheapCard = makeCard("", HOUSE, "Home cheap");
   wire(cheapCard, {
     min: 0,
@@ -3381,6 +3390,7 @@ window.FORK = false;
     set: (mi) => {
       journey.cheap = Math.max(0, Math.min(mi / cfg.eff, need(), cfg.battery));
       journey.peak = Math.max(0, Math.min(need() - journey.cheap - pubTotal(), cfg.battery - journey.cheap));
+      trimStops();
     },
   });
   // ---- 2. home peak: hours left on ----
@@ -3392,6 +3402,7 @@ window.FORK = false;
     get: () => journey.peak * cfg.eff,
     set: (mi) => {
       journey.peak = Math.max(0, Math.min(mi / cfg.eff, need() - journey.cheap, cfg.battery - journey.cheap));
+      trimStops();
     },
   });
   wf.append(cheapCard, peakCard);
@@ -3408,12 +3419,9 @@ window.FORK = false;
         get: () => (journey.stops[i] ? journey.stops[i].kwh * cfg.eff : 0),
         set: (mi) => {
           while (journey.stops.length <= i) journey.stops.push({ kwh: 0, rate: 82, provider: "" });
-          journey.stops[i].kwh = Math.round((mi / cfg.eff) * 10) / 10;
-          const avail = Math.max(0, need() - pubTotal());
-          if (journey.cheap + journey.peak > avail) {
-            journey.peak = Math.max(0, avail - journey.cheap);
-            if (journey.cheap > avail) journey.cheap = avail;
-          }
+          const others = journey.stops.reduce((t, x, k) => (k === i ? t : t + x.kwh), 0);
+          const room = Math.max(0, need() - journey.cheap - journey.peak - others);
+          journey.stops[i].kwh = Math.min(room, Math.round((mi / cfg.eff) * 10) / 10);
         },
       });
       const link = document.createElement("button");
