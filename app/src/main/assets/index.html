@@ -1908,10 +1908,12 @@ body:has(#logPage:not([hidden])),html:has(#logPage:not([hidden])){min-height:0;o
 .wf.p{border-color:#a46cff66;background:linear-gradient(180deg,#2a1b40 0%,#161a2a 100%)}
 .wf.r{border-color:#ff536466;background:linear-gradient(180deg,#3a1a20 0%,#1c1519 100%)}
 .wf[hidden]{display:none}
+.wf-pct{font-size:30px;line-height:1;font-weight:800;letter-spacing:-.5px;color:#4ade80;margin-right:14px;white-space:nowrap;flex:0 0 auto}
+.wf-pct:empty{display:none}
 .wf-head{display:flex;align-items:center;gap:8px;min-height:30px}
 .wf-ico{width:22px;height:22px;flex:none;color:#4ade80}.wf.p .wf-ico{color:#b98bff}.wf.r .wf-ico{color:#ff6b78}
-.wf-title{flex:1;min-width:0;font-size:16px;font-weight:800;color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.wf-big{font-size:30px;line-height:1;font-weight:800;letter-spacing:-.5px;color:#4ade80;white-space:nowrap}
+.wf-title{flex:0 1 auto;min-width:0;font-size:16px;font-weight:800;color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.wf-big{min-width:78px;text-align:right;font-size:30px;line-height:1;font-weight:800;letter-spacing:-.5px;color:#4ade80;white-space:nowrap}
 .wf.p .wf-big{color:#b98bff}.wf.r .wf-big{color:#ff6b78}
 .wf-big small{font-size:15px;font-weight:700;margin-left:4px;opacity:.85}
 .wf-row{display:flex;align-items:center;gap:8px;margin-top:2px}
@@ -1926,10 +1928,24 @@ body:has(#logPage:not([hidden])),html:has(#logPage:not([hidden])){min-height:0;o
 .wf.p .wf-fill{background:linear-gradient(90deg,#7e3ad8,#b98bff)}.wf.r .wf-fill{background:linear-gradient(90deg,#dc3b4a,#ff7d88)}
 .wf-dot{position:absolute;top:50%;width:22px;height:22px;margin:-11px 0 0 -11px;border-radius:50%;background:#22c55e;border:2.5px solid #fff;box-shadow:0 0 12px #22c55ed9}
 .wf.p .wf-dot{background:#a855f7;box-shadow:0 0 12px #a855f7d9}.wf.r .wf-dot{background:#f87171;box-shadow:0 0 12px #f87171d9}
-.wf-small{display:flex;justify-content:space-between;gap:6px;margin-top:1px;font-size:12.5px;font-weight:600;color:#9fb7ae;white-space:nowrap}
+.wf-small{display:flex;justify-content:space-between;gap:6px;margin-top:2px;font-size:14.5px;font-weight:600;color:#9fb7ae;white-space:nowrap}
 .wf-small span:first-child{color:#4ade80}.wf.p .wf-small span:first-child{color:#b98bff}.wf.r .wf-small span:first-child{color:#ff6b78}
 .wf-small span:nth-child(2){color:#fff;font-weight:700}
+.wf-mid{flex:1 0 auto;min-width:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;text-align:center;white-space:nowrap;line-height:1}
+.wf-mid b{font-size:14px;font-weight:700;color:#fff}
+.wf-mid i{font-style:normal;font-size:13px;font-weight:600;color:#9fb7ae}
+.wf-small{display:flex;justify-content:flex-start;margin-top:0;font-size:14px;font-weight:700;color:#9fb7ae}
 .wf-link{display:flex;justify-content:flex-end;margin-top:3px;font-size:13px;font-weight:700;color:#ffd0d4;cursor:pointer;background:none;border:0;padding:0;width:100%;text-align:right}
+/* v86 journey bar: battery look (no tip, not adjustable); segments show how far each source takes the journey */
+.jbarwrap{position:relative;margin:8px 0 0}
+.jbar{padding:4px;border-width:2px;border-radius:12px;margin:0!important}
+.jbar:after{display:none!important}
+.jbar .cells{height:30px}
+.jbar{position:relative}
+.jbl{position:absolute;left:4px;right:4px;top:4px;height:30px;display:flex;z-index:2;pointer-events:none}
+.jbl span{display:flex;align-items:center;justify-content:center;overflow:hidden;white-space:nowrap;font:800 15px/1 system-ui;color:#fff;text-shadow:0 2px 4px #000,0 0 6px #000}
+.jbl span.left{color:#ff8f98}
+.jbarwrap .jstatus,.jbarwrap .jstatus.covered,.jbarwrap .jstatus.short{position:absolute;inset:0;margin:0!important;height:auto!important;min-height:0!important;background:none!important;border:0!important;box-shadow:none!important;color:#fff!important;text-shadow:0 2px 4px #000,0 0 7px #000,0 0 3px #000;pointer-events:none;padding:0 14px}
 </style>
 </head>
 <body>
@@ -2027,7 +2043,7 @@ body:has(#logPage:not([hidden])),html:has(#logPage:not([hidden])){min-height:0;o
         <div style="color: #ff646b"><b id="jPublicMiles">0 mi</b>Public · <span id="jPublicRate">15p</span></div>
       </div>
     </div>
-    <div class="jstatus" id="jStatus"></div>
+    <div class="jbarwrap"><div class="battery jbar" id="jBar" aria-hidden="true"><div class="jbl" id="jBarLbl"></div><div class="cells" id="jBarCells"><div class="cell"></div><div class="cell"></div><div class="cell"></div><div class="cell"></div><div class="cell"></div><div class="cell"></div><div class="cell"></div><div class="cell"></div><div class="cell"></div><div class="cell"></div><div class="cell"></div><div class="cell"></div><div class="cell"></div><div class="cell"></div><div class="cell"></div><div class="cell"></div><div class="cell"></div><div class="cell"></div><div class="cell"></div><div class="cell"></div></div></div><div class="jstatus" id="jStatus"></div></div>
     <div class="journey-scroll"><div class="journey-inner" id="journeyInner">
       <div id="journeyControls"></div>
       <div id="stopList"></div>
@@ -2364,6 +2380,30 @@ function paintCells(id, bounds, pal) {
           : start < bounds[2]
             ? "#ff435544"
             : "transparent");
+  });
+}
+function paintJBar(shares) {
+  // shares: fraction of the journey for cheap, peak, public (rest stays dark)
+  const cols = [["#04db88", "#1cf5a444"], ["#a066f5", "#b98bff44"], ["#ff4355", "#ff435544"], ["#203840", "transparent"]];
+  const bounds = [];
+  let acc = 0;
+  for (const f of shares) bounds.push((acc += Math.max(0, f) * 100));
+  document.querySelectorAll("#jBarCells .cell").forEach((el, i) => {
+    const start = i * 5;
+    let stops = [],
+      prev = 0;
+    for (let j = 0; j < bounds.length; j++) {
+      const next = Math.max(0, Math.min(100, (bounds[j] - start) * 20));
+      if (next > prev) {
+        stops.push(cols[j][0] + " " + prev + "%", cols[j][0] + " " + next + "%");
+        prev = next;
+      }
+    }
+    if (prev < 99.9) stops.push(cols[3][0] + " " + prev + "%", cols[3][0] + " 100%");
+    el.style.background =
+      "linear-gradient(180deg,#ffffff65 0%,#ffffff10 23%,#00000000 45%,#00000065 100%),linear-gradient(90deg," + stops.join(",") + ")";
+    const j = bounds.findIndex((b) => start < b - 0.01);
+    el.style.boxShadow = "inset 0 1px 2px #ffffff70,inset 0 -2px 4px #0008,0 0 5px " + (j >= 0 ? cols[j][1] : "transparent");
   });
 }
 function time(m) {
@@ -2840,7 +2880,7 @@ function fitStatus() {
   el.appendChild(probe);
   const room = el.clientWidth - 24;
   let lo = 11,
-    hi = 21;
+    hi = 16;
   while (hi - lo > 0.25) {
     const mid = (lo + hi) / 2;
     probe.style.fontSize = mid + "px";
@@ -2896,6 +2936,7 @@ function renderJourney() {
   $("jStatus").classList.toggle("covered", missing <= 0.01);
   $("jStatus").classList.toggle("short", missing > 0.01);
   fitStatus();
+  paintJBar([r.cheap, r.peak, r.pub].map((k) => (m ? (k * cfg.eff) / m : 0)));
   $("jTrack").replaceChildren();
   for (const [k, color] of [
     [r.cheap, "#18df96"],
@@ -3261,11 +3302,11 @@ window.FORK = false;
     const el = document.createElement("section");
     el.className = "wf " + cls;
     el.innerHTML =
-      '<div class="wf-head">' + icon + '<span class="wf-title"></span><span class="wf-big"></span></div>' +
+      '<div class="wf-head">' + icon + '<span class="wf-title"></span><span class="wf-mid"><b></b></span><span class="wf-big"></span></div>' +
+      '<div class="wf-small"><span></span></div>' +
       '<div class="wf-row"><button type="button" class="wf-btn minus" aria-label="Decrease"></button>' +
       '<div class="wf-track" role="slider" tabindex="0"><div class="wf-rail"><div class="wf-fill"></div><div class="wf-dot"></div></div></div>' +
-      '<button type="button" class="wf-btn plus" aria-label="Increase"></button></div>' +
-      '<div class="wf-small"><span></span><span></span><span></span></div>';
+      '<button type="button" class="wf-btn plus" aria-label="Increase"></button></div>';
     el.querySelector(".wf-title").textContent = title;
     return el;
   }
@@ -3326,10 +3367,8 @@ window.FORK = false;
     };
   }
   const small = (el, a, b, c2) => {
-    const sp = el.querySelectorAll(".wf-small span");
-    sp[0].textContent = a;
-    sp[1].textContent = b;
-    sp[2].textContent = c2;
+    el.querySelector(".wf-mid b").textContent = b;
+    el.querySelector(".wf-small span").textContent = c2;
   };
   const pctBatt = (k) => Math.round((k / cfg.battery) * 100);
   // ---- 1. home cheap: miles ----
@@ -3348,11 +3387,11 @@ window.FORK = false;
   const peakCard = makeCard("p", HOUSE, "Home peak");
   wire(peakCard, {
     min: 0,
-    step: 0.1,
-    max: () => Math.max(0, Math.min(need() - journey.cheap, cfg.battery - journey.cheap) / kw()),
-    get: () => journey.peak / kw(),
-    set: (h) => {
-      journey.peak = Math.max(0, Math.min(h * kw(), need() - journey.cheap, cfg.battery - journey.cheap));
+    step: 1,
+    max: () => Math.max(0, Math.min(need() - journey.cheap, cfg.battery - journey.cheap) * cfg.eff),
+    get: () => journey.peak * cfg.eff,
+    set: (mi) => {
+      journey.peak = Math.max(0, Math.min(mi / cfg.eff, need() - journey.cheap, cfg.battery - journey.cheap));
     },
   });
   wf.append(cheapCard, peakCard);
@@ -3389,24 +3428,45 @@ window.FORK = false;
       wf.append(card);
     }
   };
+  const hm = (h) => {
+    const t = Math.round(h * 60);
+    return t >= 60 ? Math.floor(t / 60) + "h " + (t % 60) + "min" : t + "min";
+  };
+  const paintLbl = (sp) => {
+    const m = journey.miles,
+      box = document.getElementById("jBarLbl");
+    if (!box) return;
+    const left = Math.max(0, m - sp.total);
+    const parts = [[sp.cheap, ""], [sp.peak, ""], [sp.pub, ""], [left, " left"]];
+    box.replaceChildren();
+    for (const [v, suf] of parts) {
+      const el = document.createElement("span");
+      el.style.width = (m ? (v / m) * 100 : 0) + "%";
+      if (suf) el.className = "left";
+      el.textContent = m && (v / m) * 100 >= 9 ? v + suf : "";
+      box.append(el);
+    }
+    document.getElementById("jStatus").style.visibility = m ? "hidden" : "";
+  };
   window.wfRefresh = () => {
     if (stopCards.length !== nCards()) rebuildStops();
     const sp = jSplit || mileSplit(),
       c = journeyCalc(),
       wall = wallFactor();
+    paintLbl(sp);
     cheapCard.querySelector(".wf-big").innerHTML = sp.cheap + "<small>mi</small>";
-    small(cheapCard, pctBatt(c.cheap) + "% battery", c.cheap.toFixed(1) + " kWh", cash(((c.cheap * cfg.cheapRate) / 100) * wall) + " cost");
+    small(cheapCard, pctBatt(c.cheap) + "%", c.cheap.toFixed(1) + " kWh", cash(((c.cheap * cfg.cheapRate) / 100) * wall) + " cost");
     cheapCard._paint();
     const hrs = journey.peak / kw();
-    peakCard.querySelector(".wf-big").innerHTML = hrs.toFixed(1) + "<small>hrs</small>";
-    small(peakCard, sp.peak + " mi", c.peak.toFixed(1) + " kWh", cash(((c.peak * cfg.peakRate) / 100) * wall) + " cost");
+    peakCard.querySelector(".wf-big").innerHTML = sp.peak + "<small>mi</small>";
+    small(peakCard, pctBatt(c.peak) + "%", hm(hrs) + " · " + c.peak.toFixed(1) + " kWh", cash(((c.peak * cfg.peakRate) / 100) * wall) + " cost");
     peakCard._paint();
     stopCards.forEach((card, i) => {
       const st = journey.stops[i] || { kwh: 0, rate: 82, provider: "" };
       const mi = sp.stops && sp.stops[i] !== undefined ? sp.stops[i] : Math.round(st.kwh * cfg.eff);
       card.querySelector(".wf-title").textContent = st.provider || "Public";
       card.querySelector(".wf-big").innerHTML = mi + "<small>mi</small>";
-      small(card, st.kwh.toFixed(1) + " kWh", st.rate.toFixed(0) + "p/kWh", cash((st.kwh * st.rate) / 100) + " cost");
+      small(card, pctBatt(st.kwh) + "%", st.kwh.toFixed(1) + " kWh · " + st.rate.toFixed(0) + "p/kWh", cash((st.kwh * st.rate) / 100) + " cost");
       card.querySelector(".wf-link").textContent = (st.provider ? "Change provider & rate" : "Select provider & rate") + "  ›";
       card._paint();
     });
