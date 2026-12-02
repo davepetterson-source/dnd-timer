@@ -638,12 +638,7 @@ final class Dnd {
         if (what == null || what.isEmpty()) {
             what = "Timer";
         }
-        String endText = end == 0 ? "until you end it" : "Ends " + f.format(new Date(end));
         String title = scheduled ? "KipQuiet Scheduled" : "KipQuiet Active";
-        String body = scheduled
-                ? what + "\nStarts " + f.format(new Date(start)) + " · " + endText
-                : what + "\n" + f.format(new Date(start)) + (end == 0 ? " · until you end it" : " to " + f.format(new Date(end)));
-
         int shownCalls = p.getInt(scheduled ? KEY_SCHED_CALLS : KEY_RUN_CALLS, -1);
         int shownAlarms = p.getInt(scheduled ? KEY_SCHED_ALARMS : KEY_RUN_ALARMS, -1);
         StringBuilder allowed = new StringBuilder();
@@ -653,12 +648,17 @@ final class Dnd {
             allowed.append("\uD83D\uDCDE\u2B50");
         }
         if (shownAlarms >= 1) {
-            allowed.append(allowed.length() > 0 ? "  " : "").append("\u23F0");
+            allowed.append(allowed.length() > 0 ? " " : "").append("\u23F0");
         }
         if (music) {
-            allowed.append(allowed.length() > 0 ? "  " : "").append("\uD83C\uDFB5");
+            allowed.append(allowed.length() > 0 ? " " : "").append("\uD83C\uDFB5");
         }
-        body = body + "\n" + (allowed.length() > 0 ? allowed.toString() : "\uD83D\uDD07 Fully muted");
+        String icons = allowed.length() > 0 ? allowed.toString() : "\uD83D\uDD07 Muted";
+        // Name on the first line; times and the allowed-through icons share the second, so both show without expanding.
+        String times = end == 0
+                ? "From " + f.format(new Date(start))
+                : f.format(new Date(start)) + "\u2013" + f.format(new Date(end));
+        String body = what + "\n" + times + "  " + icons;
 
         PendingIntent open = PendingIntent.getActivity(c, 2, new Intent(c, MainActivity.class)
                 .setFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_SINGLE_TOP),
