@@ -644,6 +644,22 @@ final class Dnd {
                 ? what + "\nStarts " + f.format(new Date(start)) + " · " + endText
                 : what + "\n" + f.format(new Date(start)) + (end == 0 ? " · until you end it" : " to " + f.format(new Date(end)));
 
+        int shownCalls = p.getInt(scheduled ? KEY_SCHED_CALLS : KEY_RUN_CALLS, -1);
+        int shownAlarms = p.getInt(scheduled ? KEY_SCHED_ALARMS : KEY_RUN_ALARMS, -1);
+        StringBuilder allowed = new StringBuilder();
+        if (shownCalls == 2) {
+            allowed.append("\uD83D\uDCDE");
+        } else if (shownCalls == 1) {
+            allowed.append("\uD83D\uDCDE\u2B50");
+        }
+        if (shownAlarms >= 1) {
+            allowed.append(allowed.length() > 0 ? "  " : "").append("\u23F0");
+        }
+        if (music) {
+            allowed.append(allowed.length() > 0 ? "  " : "").append("\uD83C\uDFB5");
+        }
+        body = body + "\n" + (allowed.length() > 0 ? allowed.toString() : "\uD83D\uDD07 Fully muted");
+
         PendingIntent open = PendingIntent.getActivity(c, 2, new Intent(c, MainActivity.class)
                 .setFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_SINGLE_TOP),
                 PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
