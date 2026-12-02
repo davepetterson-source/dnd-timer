@@ -1718,6 +1718,7 @@ body:has(#logPage:not([hidden])),html:has(#logPage:not([hidden])){min-height:0;o
 .stop-need.covered{border-color:#2f7a60;background:#0b2d24;color:#54edac}
 #stopProvider{margin-top:0}
 #stopDialog .textfield{margin-bottom:10px}
+#stopDialog .settings-head{margin-bottom:12px}
 @media (max-height:700px){#stopDialog{padding:12px}#stopDialog .jcontrol{padding:5px 8px;margin-bottom:6px}#stopDialog .adjust{margin-top:2px}#stopDialog .setting-summary{padding:6px}#stopDialog .setting-summary strong{font-size:19px}.late-cancel.wide{margin-top:6px;min-height:38px}.stop-need{margin-bottom:6px;padding:5px 8px;font-size:13px}.fieldlab{font-size:13px}.textfield{padding:7px 10px;margin-bottom:6px}#stopDialog .settings-head h2{font-size:20px}}
 </style>
 <style id="vendor-logos">
@@ -3552,7 +3553,7 @@ function getVendorLogoUrl(name) {
   return vendorLogoCache[key];
 }
 const DARK_LOGOS = new Set(["Applegreen", "Applegreen Fast Charge", "Arnold Clark Charge", "BP Pulse", "Believ", "Blink", "Char.gy", "Charge My Street", "ChargePoint", "Clenergy EV", "Connected Kerb", "Connekt", "EZ-Charge", "Evolt", "Evyve", "FOR EV", "Fastned", "Forward EV", "Fuuse", "GeniePoint", "Gridserve", "InstaVolt", "MFG EV Power", "Monta", "Morrisons", "Osprey Charging", "ParkRecharge", "PoGo Charge", "Pod", "Pod Point", "Qwello", "RAW Charging", "Roam", "ScottishPower Recharge", "Shell Recharge", "Shell Recharge On-street", "Smart Charge", "Source EV", "Tesla Supercharger", "TotalEnergies", "Weev", "Welcome Break", "Wenea", "Zest"]);
-const LOGO_NO_NAME = new Set(["Arnold Clark Charge","EG On The Move","Gridserve","InstaVolt","Ionity","McDonald's","Tesla Supercharger"]);
+const LOGO_NO_NAME = new Set(["Arnold Clark Charge","EG On The Move","Gridserve","InstaVolt","Ionity","McDonald's","Tesla Supercharger","Applegreen Fast Charge","Pod","Shell Recharge On-street"]);
 const LOGO_AR = {"Allego":3.47,"Applegreen":3.85,"Applegreen Fast Charge":3.85,"Arnold Clark Charge":5.47,"Asda":2.31,"Be.EV":0.94,"Believ":3.06,"Blink":2.45,"BP":1.86,"BP Pulse":3.59,"Char.gy":2.36,"Charge My Street":2.89,"ChargePoint":5.2,"Clenergy EV":1.69,"Co-op":0.94,"Connected Kerb":13.0,"Connekt":4.52,"EG On The Move":2.04,"Esso":1.42,"Evolt":2.49,"Evyve":2.67,"EZ-Charge":5.42,"Fastned":1.65,"FOR EV":2.12,"Forward EV":6.12,"Fuuse":3.47,"GeniePoint":5.47,"Gridserve":1.01,"IKEA":2.48,"InstaVolt":0.88,"Ionity":2.81,"Lidl":1.06,"McDonald's":1.14,"Mer":1.0,"MFG EV Power":5.47,"Monta":5.2,"Morrisons":1.96,"Osprey Charging":3.06,"ParkRecharge":4.0,"Pod":4.9,"Pod Point":4.9,"PoGo Charge":2.54,"Qwello":3.35,"RAW Charging":6.5,"Roam":3.47,"Sainsbury's":3.35,"ScottishPower Recharge":5.78,"Shell":3.85,"Shell Recharge":4.0,"Shell Recharge On-street":4.52,"Smart Charge":2.6,"Source EV":4.16,"Tesco":3.59,"Tesla Supercharger":1.0,"TotalEnergies":1.37,"Weev":3.71,"Welcome Break":4.16,"Wenea":0.91,"Zest":2.36};
 function makeVendorImg(name) {
   const img = document.createElement("img");
@@ -3681,6 +3682,7 @@ $("stopNeed").onclick = () => {
   renderJourney();
 };
 const PROVIDERS = [["Rapid & public networks", "", ["Tesla Supercharger", "Ionity", "InstaVolt", "Osprey Charging", "GeniePoint", "Gridserve", "Fastned", "MFG EV Power", "Pod Point", "Char.gy", "Believ", "Applegreen Fast Charge"]], ["More charging networks", "", ["Allego", "Arnold Clark Charge", "Be.EV", "Blink", "Charge My Street", "ChargePoint", "Clenergy EV", "Connected Kerb", "Connekt", "EG On The Move", "Evolt", "Evyve", "EZ-Charge", "FOR EV", "Forward EV", "Fuuse", "Mer", "Monta", "ParkRecharge", "PoGo Charge", "Qwello", "RAW Charging", "Roam", "ScottishPower Recharge", "Smart Charge", "Source EV", "Weev", "Wenea", "Zest"]], ["Fuel stations", "", ["BP Pulse", "BP", "Shell Recharge", "Shell Recharge On-street", "Shell", "Esso", "TotalEnergies", "Applegreen"]], ["Supermarkets & shops", "", ["Tesco", "Morrisons", "Sainsbury's", "Asda", "Lidl", "Co-op", "IKEA"]], ["Food & services", "", ["McDonald's", "Welcome Break"]]];
+const nameShown = (n) => { n = (n || "").trim(); return !LOGOS[n] || LOGO_NO_NAME.has(n); };
 const provIcon = (n) => '<img class="vendor-logo' + (DARK_LOGOS.has((n || "").trim()) ? " tile" : "") + '" style="--ar:' + (LOGO_AR[(n || "").trim()] || 1) + '" alt="" src="' + getVendorLogoUrl(n) + '">';
 
 function syncVendorTrigger(cur, isOther) {
@@ -3689,7 +3691,8 @@ function syncVendorTrigger(cur, isOther) {
   const logoName = isOther ? (cur || "Custom") : cur;
   const img = makeVendorImg(logoName);
   const txtSpan = document.createElement("span");
-  txtSpan.textContent = isOther ? (cur ? cur + " (Custom)" : "Other (type a name)…") : (cur || "Choose a provider…");
+  txtSpan.textContent = isOther ? (cur ? cur + " (Custom)" : "Other (type a name)…") : (cur && !nameShown(cur) ? "" : (cur || "Choose a provider…"));
+  if (cur && !isOther) btn.setAttribute("aria-label", cur);
   const chev = document.createElement("i");
   chev.className = "chev";
   chev.textContent = "▼";
@@ -3756,7 +3759,8 @@ function buildProviderSelect(cur) {
     b.dataset.val = value;
     b.setAttribute("aria-selected", value === selectedVal ? "true" : "false");
     const sp = document.createElement("span");
-    sp.textContent = label;
+    sp.textContent = logoKey && value && !nameShown(logoKey) ? "" : label;
+    b.setAttribute("aria-label", label);
     b.append(makeVendorImg(logoKey), sp);
     b.onclick = () => selectVendorValue(value);
     menu.append(b);
@@ -4056,7 +4060,7 @@ function entryHtml(e) {
     '<div class="row"><span>Home cheap</span><span>' + num(e.cheapKwh).toFixed(1) + " kWh · " + cash(num(e.cheapCost)) + "</span></div>" +
     '<div class="row"><span>Home peak</span><span>' + num(e.peakKwh).toFixed(1) + " kWh · " + cash(num(e.peakCost)) + "</span></div>";
   for (const x of e.stops || [])
-    h += '<div class="row"><span>' + provIcon(x.provider) + " " + esc(x.provider || "Public charger") + "</span><span>" + num(x.kwh).toFixed(1) + " kWh @ " + num(x.rate).toFixed(1) + "p = " + cash(num(x.cost)) + "</span></div>";
+    h += '<div class="row"><span>' + provIcon(x.provider) + " " + (nameShown(x.provider) ? esc(x.provider || "Public charger") : "") + "</span><span>" + num(x.kwh).toFixed(1) + " kWh @ " + num(x.rate).toFixed(1) + "p = " + cash(num(x.cost)) + "</span></div>";
   return h + '<button type="button" data-del="' + e.id + '">Delete entry</button></div>';
 }
 function openDay(ds) {
@@ -4122,13 +4126,13 @@ $("logReport").onclick = () => {
     h += '<div class="rep-sec">Public charging by provider</div><div class="entry">';
     for (const k of names) {
       const o = prov[k];
-      h += row(provIcon(k) + " " + esc(k) + " ×" + o.n, o.kwh.toFixed(1) + " kWh · " + cash(o.cost) + " · " + (o.kwh ? ((o.cost / o.kwh) * 100).toFixed(1) : "0.0") + "p");
+      h += row(provIcon(k) + " " + (nameShown(k) ? esc(k) : "") + " ×" + o.n, o.kwh.toFixed(1) + " kWh · " + cash(o.cost) + " · " + (o.kwh ? ((o.cost / o.kwh) * 100).toFixed(1) : "0.0") + "p");
     }
     h += "</div>";
     h += '<div class="rep-sec">Public charging sessions</div><div class="entry">';
     for (const e of list)
       for (const x of e.stops || [])
-        h += row(e.date.slice(8) + "/" + e.date.slice(5, 7) + " " + provIcon(x.provider) + " " + esc(x.provider || "Unknown"), num(x.kwh).toFixed(1) + " kWh @ " + num(x.rate).toFixed(1) + "p = " + cash(num(x.cost)));
+        h += row(e.date.slice(8) + "/" + e.date.slice(5, 7) + " " + provIcon(x.provider) + " " + (nameShown(x.provider) ? esc(x.provider || "Unknown") : ""), num(x.kwh).toFixed(1) + " kWh @ " + num(x.rate).toFixed(1) + "p = " + cash(num(x.cost)));
     h += "</div>";
   }
   $("reportBody").innerHTML = h;
