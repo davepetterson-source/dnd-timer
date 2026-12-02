@@ -1946,6 +1946,11 @@ body:has(#logPage:not([hidden])),html:has(#logPage:not([hidden])){min-height:0;o
 .jbl span{display:flex;align-items:center;justify-content:center;overflow:hidden;white-space:nowrap;font:800 15px/1 system-ui;color:#fff;text-shadow:0 2px 4px #000,0 0 6px #000}
 .jbl span.left{color:#fff;overflow:visible;justify-content:center}
 .jbarwrap .jstatus,.jbarwrap .jstatus.covered,.jbarwrap .jstatus.short{position:absolute;inset:0;margin:0!important;height:auto!important;min-height:0!important;background:none!important;border:0!important;box-shadow:none!important;color:#fff!important;text-shadow:0 2px 4px #000,0 0 7px #000,0 0 3px #000;pointer-events:none;padding:0 14px}
+.app:has(#settingsPage:not([hidden])){height:100dvh;min-height:0;max-height:100dvh;overflow:hidden;justify-content:flex-start;gap:8px;background-position:center clamp(20px,4dvh,40px)}
+body:has(#settingsPage:not([hidden])),html:has(#settingsPage:not([hidden])){min-height:0;overflow:hidden;overscroll-behavior:none}
+.app:has(#settingsPage:not([hidden]))>.app-tabs,.app:has(#settingsPage:not([hidden]))>header{flex:0 0 auto}
+#settingsPage{flex:1 1 0;min-height:0;min-width:0;overflow-y:auto;overflow-x:hidden;padding:2px 2px 14px;-webkit-overflow-scrolling:touch}
+#settingsPage .settings-tabs{margin:8px 0 14px;grid-template-columns:repeat(4,1fr)}
 </style>
 </head>
 <body>
@@ -1954,7 +1959,7 @@ body:has(#logPage:not([hidden])),html:has(#logPage:not([hidden])){min-height:0;o
     <button id="chargeTab" aria-selected="true">Charge</button
     ><button id="journeyTab" aria-selected="false">Journey</button
     ><button id="logTab" aria-selected="false">Log</button
-    ><button id="openSettings">Settings</button>
+    ><button id="settingsTab" aria-selected="false">Settings</button>
   </nav>
   <div id="chargePage" class="charge-page">
     <div class="gauge">
@@ -2065,12 +2070,7 @@ body:has(#logPage:not([hidden])),html:has(#logPage:not([hidden])){min-height:0;o
     <div class="log-totals" id="logTotals"></div>
     <button type="button" class="jsave" id="logReport">Month report</button>
   </section>
-</main>
-<dialog id="settingsDialog" aria-labelledby="settingsTitle">
-  <div class="settings-head">
-    <h2 id="settingsTitle">Settings</h2>
-    <button class="done" id="doneSettings">Done</button>
-  </div>
+<section id="settingsPage" hidden>
   <div class="settings-tabs" role="tablist">
     <button role="tab" data-page="vehicle" aria-selected="true">Vehicle</button
     ><button role="tab" data-page="tariff" aria-selected="false">Tariff</button
@@ -2099,7 +2099,8 @@ body:has(#logPage:not([hidden])),html:has(#logPage:not([hidden])){min-height:0;o
     <div class="setting-summary">What work pays per mile, by where the car was charged</div>
   </section>
   <p class="settings-footer" id="saveStatus">Settings saved on this device</p>
-</dialog>
+</section>
+</main>
 <dialog id="lateDialog" aria-labelledby="lateTitle">
   <div class="settings-head"><h2 id="lateTitle">Arriving late?</h2></div>
   <p class="late-help">Plugging in after cheap hours started? Roll the wheels to your plug-in time. Cheap hours are used first, then peak rate.</p>
@@ -2781,14 +2782,6 @@ for (const b of document.querySelectorAll(".settings-tabs button"))
       $(x.dataset.page + "Panel").hidden = !on;
     }
   };
-$("openSettings").onclick = () => {
-  syncSettings();
-  $("settingsDialog").showModal();
-};
-$("doneSettings").onclick = () => {
-  $("settingsDialog").close();
-  render();
-};
 syncSettings();
 render();
 
@@ -4200,7 +4193,26 @@ $("saveOk").onclick = () => {
     b.classList.remove("done-flash");
   }, 1800);
 };
+let curTab = 0;
 function tab(n) {
+  const leaving = curTab === 3 && n !== 3;
+  curTab = n;
+  $("settingsPage").hidden = n !== 3;
+  $("settingsTab").setAttribute("aria-selected", n === 3);
+  if (leaving) {
+    journey.cheap = Math.min(journey.cheap, cfg.battery);
+    journey.peak = Math.min(journey.peak, cfg.battery - journey.cheap);
+  }
+  if (n === 3) {
+    syncSettings();
+    $("chargePage").hidden = true;
+    $("journeyPage").hidden = true;
+    $("logPage").hidden = true;
+    $("chargeTab").setAttribute("aria-selected", false);
+    $("journeyTab").setAttribute("aria-selected", false);
+    $("logTab").setAttribute("aria-selected", false);
+    return;
+  }
   $("chargePage").hidden = n !== 0;
   $("journeyPage").hidden = n !== 1;
   $("logPage").hidden = n !== 2;
@@ -4216,11 +4228,7 @@ function tab(n) {
 $("chargeTab").onclick = () => tab(0);
 $("journeyTab").onclick = () => tab(1);
 $("logTab").onclick = () => tab(2);
-$("settingsDialog").addEventListener("close", () => {
-  journey.cheap = Math.min(journey.cheap, cfg.battery);
-  journey.peak = Math.min(journey.peak, cfg.battery - journey.cheap);
-  renderJourney();
-});
+$("settingsTab").onclick = () => tab(3);
 if (!journey.stops.length && journey.cheap + journey.peak < 0.01 && journey.miles > 0) rebalanceDistance();
 renderStops();
 renderJourney();
