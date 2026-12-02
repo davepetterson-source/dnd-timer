@@ -1935,7 +1935,7 @@ body:has(#logPage:not([hidden])),html:has(#logPage:not([hidden])){min-height:0;o
 .wf-mid b{font-size:17px;font-weight:700;color:#fff}
 .wf-mid i{font-style:normal;font-size:13px;font-weight:600;color:#9fb7ae}
 .wf-small{display:flex;justify-content:flex-start;margin-top:0;font-size:14px;font-weight:700;color:#9fb7ae}
-.wf-link{display:block;margin:8px auto 2px;font-size:16px;font-weight:800;color:#fff;cursor:pointer;background:#4d1f29;border:1.5px solid #ff6b78;border-radius:999px;padding:9px 24px;width:auto;text-align:center;box-shadow:0 0 10px #ff6b7840}
+.wf-link .vendor-logo{--h:22px;margin-right:4px;vertical-align:middle}.wf-link{display:block;max-width:100%;box-sizing:border-box;margin:8px auto 2px;font-size:16px;font-weight:800;color:#fff;cursor:pointer;background:#4d1f29;border:1.5px solid #ff6b78;border-radius:999px;padding:9px 24px;width:auto;text-align:center;box-shadow:0 0 10px #ff6b7840}
 /* v86 journey bar: battery look (no tip, not adjustable); segments show how far each source takes the journey */
 .jbarwrap{position:relative;margin:12px 0 16px}
 .jbar{padding:4px;border-width:2px;border-radius:12px;margin:0!important}
@@ -3521,10 +3521,10 @@ window.FORK = false;
     stopCards.forEach((card, i) => {
       const st = journey.stops[i] || { kwh: 0, rate: 82, provider: "" };
       const mi = sp.stops && sp.stops[i] !== undefined ? sp.stops[i] : Math.round(st.kwh * cfg.eff);
-      card.querySelector(".wf-title").textContent = st.provider || "Public";
+      card.querySelector(".wf-title").textContent = "Public";
       card.querySelector(".wf-big").innerHTML = mi + "<small>mi</small>";
-      small(card, pctBatt(st.kwh) + "%", st.kwh.toFixed(1) + " kWh · " + st.rate.toFixed(0) + "p/kWh", cash((st.kwh * st.rate) / 100) + " cost");
-      card.querySelector(".wf-link").textContent = (st.provider ? "Change provider & rate" : "Select provider & rate") + "  ›";
+      small(card, pctBatt(st.kwh) + "%", st.kwh.toFixed(1) + " kWh", cash((st.kwh * st.rate) / 100) + " cost");
+      { const lk = card.querySelector(".wf-link"); lk.textContent = ""; const pn = (st.provider || "").trim(); const rate = st.rate.toFixed(0) + "p/kWh"; if (pn) { lk.insertAdjacentHTML("beforeend", provIcon(pn)); } const showName = pn && (!LOGOS[pn] || LOGO_NO_NAME.has(pn)); lk.append((pn ? (showName ? " " + pn + " · " : " ") : "Select provider · ") + rate + "  ›"); }
       card._paint();
     });
   };
@@ -3559,6 +3559,7 @@ function getVendorLogoUrl(name) {
   return vendorLogoCache[key];
 }
 const DARK_LOGOS = new Set(["Applegreen", "Applegreen Fast Charge", "Arnold Clark Charge", "BP Pulse", "Believ", "Blink", "Char.gy", "Charge My Street", "ChargePoint", "Clenergy EV", "Connected Kerb", "Connekt", "EZ-Charge", "Evolt", "Evyve", "FOR EV", "Fastned", "Forward EV", "Fuuse", "GeniePoint", "Gridserve", "InstaVolt", "MFG EV Power", "Monta", "Morrisons", "Osprey Charging", "ParkRecharge", "PoGo Charge", "Pod", "Pod Point", "Qwello", "RAW Charging", "Roam", "ScottishPower Recharge", "Shell Recharge", "Shell Recharge On-street", "Smart Charge", "Source EV", "Tesla Supercharger", "TotalEnergies", "Weev", "Welcome Break", "Wenea", "Zest"]);
+const LOGO_NO_NAME = new Set(["Arnold Clark Charge","EG On The Move","Gridserve","InstaVolt","Ionity","McDonald's","Tesla Supercharger"]);
 const LOGO_AR = {"Allego":3.47,"Applegreen":3.85,"Applegreen Fast Charge":3.85,"Arnold Clark Charge":5.47,"Asda":2.31,"Be.EV":0.94,"Believ":3.06,"Blink":2.45,"BP":1.86,"BP Pulse":3.59,"Char.gy":2.36,"Charge My Street":2.89,"ChargePoint":5.2,"Clenergy EV":1.69,"Co-op":0.94,"Connected Kerb":13.0,"Connekt":4.52,"EG On The Move":2.04,"Esso":1.42,"Evolt":2.49,"Evyve":2.67,"EZ-Charge":5.42,"Fastned":1.65,"FOR EV":2.12,"Forward EV":6.12,"Fuuse":3.47,"GeniePoint":5.47,"Gridserve":1.01,"IKEA":2.48,"InstaVolt":0.88,"Ionity":2.81,"Lidl":1.06,"McDonald's":1.14,"Mer":1.0,"MFG EV Power":5.47,"Monta":5.2,"Morrisons":1.96,"Osprey Charging":3.06,"ParkRecharge":4.0,"Pod":4.9,"Pod Point":4.9,"PoGo Charge":2.54,"Qwello":3.35,"RAW Charging":6.5,"Roam":3.47,"Sainsbury's":3.35,"ScottishPower Recharge":5.78,"Shell":3.85,"Shell Recharge":4.0,"Shell Recharge On-street":4.52,"Smart Charge":2.6,"Source EV":4.16,"Tesco":3.59,"Tesla Supercharger":1.0,"TotalEnergies":1.37,"Weev":3.71,"Welcome Break":4.16,"Wenea":0.91,"Zest":2.36};
 function makeVendorImg(name) {
   const img = document.createElement("img");
