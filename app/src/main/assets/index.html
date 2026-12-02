@@ -3517,7 +3517,7 @@ window.FORK = false;
       card.querySelector(".wf-title").textContent = "Public";
       card.querySelector(".wf-big").innerHTML = mi + "<small>mi</small>";
       small(card, pctBatt(st.kwh) + "%", st.kwh.toFixed(1) + " kWh", cash((st.kwh * st.rate) / 100) + " cost");
-      { const lk = card.querySelector(".wf-link"); lk.textContent = ""; const pn = (st.provider || "").trim(); const rate = st.rate.toFixed(0) + "p/kWh"; if (pn) { lk.insertAdjacentHTML("beforeend", provIcon(pn)); } const showName = pn && (!LOGOS[pn] || LOGO_NO_NAME.has(pn)); lk.append((pn ? (showName ? " " + pn + " · " : " ") : "Select provider · ") + rate + "  ›"); }
+      try { const lk = card.querySelector(".wf-link"); lk.textContent = ""; const pn = (st.provider || "").trim(); const rate = st.rate.toFixed(0) + "p/kWh"; if (pn) { lk.insertAdjacentHTML("beforeend", provIcon(pn)); } const showName = pn && (!LOGOS[pn] || LOGO_NO_NAME.has(pn)); lk.append((pn ? (showName ? " " + pn + " · " : " ") : "Select provider · ") + rate + "  ›"); } catch (err) { /* logos not loaded yet during start-up; repainted by the final render */ }
       card._paint();
     });
   };
