@@ -631,4 +631,11 @@ caps[0].classList.add('c1');bars[0].classList.add('c1');caps[1].classList.add('c
 window.kqCalls=function(v){const im=b0.querySelector('img');if(im&&!b0.dataset.star)b0.dataset.star=im.src;b0.dataset.any=v===2?'1':'';if(im)im.src=v===2?window.kqPhoneSrc:b0.dataset.star;const l=b0.querySelector('.togglelabel');if(l)l.textContent=v===2?'Anyone':'⭐ Contacts'};
 window.kqAny=function(){return b0.dataset.any==='1'&&b0.getAttribute('aria-pressed')==='true'};
 b0.onclick=function(){const on=b0.getAttribute('aria-pressed')==='true',any=b0.dataset.any==='1';if(!on){b0.setAttribute('aria-pressed','true');kqCalls(1)}else if(!any){kqCalls(2)}else{b0.setAttribute('aria-pressed','false');kqCalls(0)}};})();</script>
+<style>.app.active .hero .clock .activeIcons span{padding:14px 9px!important;margin:-14px -9px!important;cursor:pointer;-webkit-tap-highlight-color:transparent;transition:transform .12s}.app.active .hero .clock .activeIcons span:active{transform:scale(.82)}.app.active .hero .clock .activeIcons{pointer-events:auto!important}</style>
+<script>(function(){document.addEventListener('click',function(e){const x=e.target.closest&&e.target.closest('.activeIcons>span');if(!x)return;const ic=x.parentElement,i=[...ic.children].indexOf(x),tg=[...document.querySelectorAll('.timerpanel .toggle')];if(tg.length<3||i<0||i>2)return;const pr=j=>tg[j].getAttribute('aria-pressed')==='true';
+if(i===0){const any=tg[0].dataset.any==='1';if(!pr(0)){tg[0].setAttribute('aria-pressed','true');window.kqCalls&&kqCalls(1)}else if(!any){window.kqCalls&&kqCalls(2)}else{tg[0].setAttribute('aria-pressed','false');window.kqCalls&&kqCalls(0)}}else{tg[i].setAttribute('aria-pressed',String(!pr(i)))}
+const any2=!!(window.kqAny&&kqAny());const calls=any2?2:(pr(0)?1:0),alarms=pr(1)?1:0,music=pr(2);
+try{window.KipNative&&window.KipNative.updateRun&&window.KipNative.updateRun(calls,alarms,music)}catch(err){}
+[...ic.children].forEach((sp,j)=>{sp.classList.toggle('blocked',!pr(j));if(j===0){sp.querySelector('img').src=window.kqSrc(0,any2?2:1);sp.lastChild.textContent=any2?'Anyone':'⭐ Contacts'}});
+e.stopPropagation()},true)})();</script>
 </html>

@@ -179,6 +179,11 @@ public class MainActivity extends Activity {
         }
 
         @JavascriptInterface
+        public boolean updateRun(int calls, int alarms, boolean music) {
+            return Dnd.updateRun(MainActivity.this, calls, alarms, music);
+        }
+
+        @JavascriptInterface
         public void disarm() {
             Dnd.stop(MainActivity.this);
         }

@@ -229,6 +229,48 @@ final class Dnd {
         return true;
     }
 
+    /** Change what is allowed through while a run is active (tap on the running screen). calls 0/1/2, alarms 0/1. */
+    static boolean updateRun(Context c, int calls, int alarms, boolean music) {
+        SharedPreferences p = prefs(c);
+        if (!p.getBoolean(KEY_ACTIVE, false)) {
+            return false;
+        }
+        NotificationManager nm = c.getSystemService(NotificationManager.class);
+        if (!nm.isNotificationPolicyAccessGranted()) {
+            return false;
+        }
+        NotificationManager.Policy pol = nm.getNotificationPolicy();
+        int mode = p.getInt(KEY_MODE, DND);
+        int cats;
+        int callS = NotificationManager.Policy.PRIORITY_SENDERS_ANY;
+        int msgs = pol.priorityMessageSenders;
+        int conv = 2; /* CONVERSATION_SENDERS_NONE */
+        if (mode == SILENT) {
+            cats = (music ? NotificationManager.Policy.PRIORITY_CATEGORY_MEDIA : 0)
+                    | (alarms == 1 ? NotificationManager.Policy.PRIORITY_CATEGORY_ALARMS : 0);
+            msgs = NotificationManager.Policy.PRIORITY_SENDERS_ANY;
+        } else {
+            cats = alarms == 0 ? 0 : NotificationManager.Policy.PRIORITY_CATEGORY_ALARMS;
+            if (music) {
+                cats |= NotificationManager.Policy.PRIORITY_CATEGORY_MEDIA;
+            }
+            if (calls >= 1) {
+                cats |= NotificationManager.Policy.PRIORITY_CATEGORY_CALLS;
+            }
+            callS = calls == 2 ? NotificationManager.Policy.PRIORITY_SENDERS_ANY : NotificationManager.Policy.PRIORITY_SENDERS_STARRED;
+        }
+        if (mode == SILENT && cats == 0) {
+            nm.setInterruptionFilter(NotificationManager.INTERRUPTION_FILTER_NONE);
+        } else {
+            nm.setNotificationPolicy(policy(cats, callS, msgs, pol.suppressedVisualEffects, conv));
+            nm.setInterruptionFilter(NotificationManager.INTERRUPTION_FILTER_PRIORITY);
+        }
+        p.edit().putBoolean(KEY_POLICY_CHANGED, true).putBoolean(KEY_MUSIC, music)
+                .putInt(KEY_RUN_CALLS, calls).putInt(KEY_RUN_ALARMS, alarms).apply();
+        showNotification(c);
+        return true;
+    }
+
     /** Contacts flag of a schedule: false = none, true = starred, 2 = anyone. */
     static int callsOf(org.json.JSONArray fl) {
         if (fl == null) {
