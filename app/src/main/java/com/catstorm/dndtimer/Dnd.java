@@ -10,6 +10,8 @@ import android.content.Intent;
 import android.content.SharedPreferences;
 import android.media.AudioManager;
 import android.os.Build;
+import android.os.Handler;
+import android.os.Looper;
 
 import java.text.SimpleDateFormat;
 import java.util.Date;
@@ -74,6 +76,8 @@ final class Dnd {
     private static final int NOTE_ID = 1;
 
     private static final String KEY_PREV_RINGER = "prg";
+    private static final String KEY_RINGER_MUTED = "rgm";   // this app put the ringer on silent and has not yet put it back
+    private static final String KEY_RINGER_FIX = "rgf";     // ringer mode to re-check after a run ends (-1 = nothing to do)
     private static final String KEY_PREV_FILTER = "pf";
     private static final String KEY_PREV_CATS = "pc";
     private static final String KEY_PREV_CALLS = "pcs";
@@ -277,16 +281,54 @@ final class Dnd {
                 if (!p.contains(KEY_PREV_RINGER)) {
                     p.edit().putInt(KEY_PREV_RINGER, AudioManager.RINGER_MODE_NORMAL).apply();
                 }
+                p.edit().putBoolean(KEY_RINGER_MUTED, true).apply();
                 am.setRingerMode(AudioManager.RINGER_MODE_SILENT);
-            } else if (p.contains(KEY_PREV_RINGER)) {
-                int prev = p.getInt(KEY_PREV_RINGER, AudioManager.RINGER_MODE_NORMAL);
-                p.edit().remove(KEY_PREV_RINGER).apply();
-                if (am.getRingerMode() == AudioManager.RINGER_MODE_SILENT) {
+            } else if (p.getBoolean(KEY_RINGER_MUTED, false) || p.contains(KEY_PREV_RINGER)) {
+                boolean muted = p.getBoolean(KEY_RINGER_MUTED, false);
+                int prev = ringerTarget(p);
+                p.edit().remove(KEY_PREV_RINGER).remove(KEY_RINGER_MUTED).apply();
+                // if we muted it, always put it back; otherwise only undo a silent ringer
+                if (muted || am.getRingerMode() == AudioManager.RINGER_MODE_SILENT) {
                     am.setRingerMode(prev);
                 }
             }
         } catch (Exception ignored) {
             // the icon is a nicety; never let it break a timer
+        }
+    }
+
+    /** What the ringer goes back to. A saved "silent" is treated as normal: it only gets saved when an
+     *  earlier run left the phone stuck on silent, and a timer must never hand that back as "before". */
+    private static int ringerTarget(SharedPreferences p) {
+        int prev = p.getInt(KEY_PREV_RINGER, AudioManager.RINGER_MODE_NORMAL);
+        return prev == AudioManager.RINGER_MODE_SILENT ? AudioManager.RINGER_MODE_NORMAL : prev;
+    }
+
+    /** Android can change the ringer again as Do Not Disturb switches off, so after a run that muted it the
+     *  ringer is checked again a moment later (and whenever the app next looks), until it really is back. */
+    private static void recheckRinger(final Context c, int target) {
+        prefs(c).edit().putInt(KEY_RINGER_FIX, target).apply();
+        Handler h = new Handler(Looper.getMainLooper());
+        h.postDelayed(new Runnable() { public void run() { applyRingerFix(c, false); } }, 1500);
+        h.postDelayed(new Runnable() { public void run() { applyRingerFix(c, true); } }, 5000);
+    }
+
+    private static void applyRingerFix(Context c, boolean last) {
+        try {
+            SharedPreferences p = prefs(c);
+            int target = p.getInt(KEY_RINGER_FIX, -1);
+            if (target < 0 || p.getBoolean(KEY_ACTIVE, false)) {
+                return;
+            }
+            AudioManager am = c.getSystemService(AudioManager.class);
+            if (am != null && am.getRingerMode() != target) {
+                am.setRingerMode(target);
+            }
+            if (last) {
+                p.edit().remove(KEY_RINGER_FIX).apply();
+            }
+        } catch (Exception ignored) {
+            // never let this break a timer
         }
     }
 
@@ -435,7 +477,12 @@ final class Dnd {
             nm.setInterruptionFilter(
                     p.getInt(KEY_PREV_FILTER, NotificationManager.INTERRUPTION_FILTER_ALL));
         }
+        boolean ringerWasMuted = p.getBoolean(KEY_RINGER_MUTED, false);
+        int ringerBack = ringerTarget(p);
         setRinger(c, false);
+        if (ringerWasMuted) {
+            recheckRinger(c, ringerBack);
+        }
         if (p.getBoolean(KEY_ACTIVE, false)) {
             recordRun(p);
         }
@@ -470,6 +517,7 @@ final class Dnd {
     /** If a timer ran out while nothing was listening, finish it now. */
     static void expireIfDue(Context c) {
         SharedPreferences p = prefs(c);
+        applyRingerFix(c, true);   // a ringer left on silent by a finished run is put right whenever the app next looks
         if (p.getBoolean(KEY_SCHED, false) && p.getLong(KEY_SCHED_START, 0) <= System.currentTimeMillis()) {
             beginScheduled(c);
         }
