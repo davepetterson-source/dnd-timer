@@ -1952,6 +1952,18 @@ body:has(#settingsPage:not([hidden])),html:has(#settingsPage:not([hidden])){min-
 .app:has(#settingsPage:not([hidden]))>.app-tabs,.app:has(#settingsPage:not([hidden]))>header{flex:0 0 auto}
 #settingsPage{flex:1 1 0;min-height:0;min-width:0;overflow-y:auto;overflow-x:hidden;padding:2px 2px 14px;-webkit-overflow-scrolling:touch}
 #settingsPage .settings-tabs{margin:8px 0 14px;grid-template-columns:repeat(4,1fr)}
+.jreset{position:absolute;top:6px;left:6px;z-index:2;width:36px;height:36px;padding:0;display:grid;place-items:center;border:1px solid #3b7366;border-radius:11px;color:#fff;background:linear-gradient(#146c50,#08392e);box-shadow:inset 0 1px 1px #63f5b5,0 0 8px #24e7a340}
+.jreset:active{filter:brightness(1.3)}
+.journey-page .journey-summary .jline{display:flex;align-items:center;justify-content:space-between;gap:4px;padding:0 4px;margin-top:26px}
+.journey-page .journey-summary .jline>div{flex:0 0 27%;min-width:0;text-align:center}
+.journey-page .journey-summary .jline>div.profit{flex:1 1 auto;margin:0;font-size:clamp(34px,10.5vw,50px);font-weight:800;letter-spacing:-0.05em;line-height:1;white-space:nowrap;color:#50f5ad}
+.journey-page .journey-summary .jline>div.profit.loss{color:#ff707b}
+.journey-summary .jline span{font-size:clamp(15px,4.2vw,18px);line-height:1.15;font-weight:600}
+.journey-summary .jline b{font-size:clamp(19px,5.4vw,24px);margin-top:0!important;line-height:1}
+.journey-summary .jline span{display:block;margin-bottom:-1px}
+.journey-page .journey-summary .jline>div:not(.profit){align-self:flex-end}
+.wf-small span:first-child{font-size:20px;font-weight:800}
+.wf-small{font-size:20px}
 </style>
 </head>
 <body>
@@ -2034,12 +2046,12 @@ body:has(#settingsPage:not([hidden])),html:has(#settingsPage:not([hidden])){min-
   <section id="journeyPage" class="journey-page" hidden>
     <div class="journey-summary">
       <div class="journey-hero">
-        <button type="button" class="jsave jsave-ico" id="saveLogBtn" aria-label="Save to log" title="Save to log"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="M5 3h11l4 4v13a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1z"/><path d="M8 3v5h7V3"/><rect x="7" y="13" width="10" height="8"/></svg><span id="saveTag"></span></button>
-        <small id="jProfitLabel">Estimated journey profit / loss</small>
-        <div class="profit" id="jProfit">£0.00</div>
+        <button type="button" class="jreset" id="resetBtn" aria-label="Reset all bars" title="Reset all bars"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7"/><path d="M3 4v5h5"/></svg></button><button type="button" class="jsave jsave-ico" id="saveLogBtn" aria-label="Save to log" title="Save to log"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="M5 3h11l4 4v13a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1z"/><path d="M8 3v5h7V3"/><rect x="7" y="13" width="10" height="8"/></svg><span id="saveTag"></span></button>
+        <small id="jProfitLabel">Estimated journey Profit / Loss</small>
         <div class="jline">
-          <div><span>Electricity used</span><b id="jCost">£0.00</b></div>
-          <div><span>Company pays</span><b id="jIncome">£0.00</b></div>
+          <div><span>Cost</span><b id="jCost">£0.00</b></div>
+          <div class="profit" id="jProfit">£0.00</div>
+          <div><span>Claim</span><b id="jIncome">£0.00</b></div>
         </div>
       </div>
       <div class="jtrack" id="jTrack"></div>
@@ -2920,7 +2932,7 @@ function renderJourney() {
   $("jProfit").classList.toggle("loss", r.profit < 0);
   let missing = r.remaining * cfg.eff;
   $("jProfitLabel").textContent =
-    missing > 0.01 ? "Partial journey profit / loss" : "Estimated journey profit / loss";
+    missing > 0.01 ? "Partial journey Profit / Loss" : "Estimated journey Profit / Loss";
   $("jStatus").textContent =
     missing > 0.01
       ? Math.round(missing) + " mi · " + r.remaining.toFixed(1) + " kWh still to account for"
@@ -4233,6 +4245,10 @@ $("chargeTab").onclick = () => tab(0);
 $("journeyTab").onclick = () => tab(1);
 $("logTab").onclick = () => tab(2);
 $("settingsTab").onclick = () => tab(3);
+$("resetBtn").onclick = () => {
+  rebalanceDistance();
+  renderJourney();
+};
 if (!journey.stops.length && journey.cheap + journey.peak < 0.01 && journey.miles > 0) rebalanceDistance();
 renderStops();
 renderJourney();
