@@ -4246,7 +4246,11 @@ $("journeyTab").onclick = () => tab(1);
 $("logTab").onclick = () => tab(2);
 $("settingsTab").onclick = () => tab(3);
 $("resetBtn").onclick = () => {
-  rebalanceDistance();
+  journey.miles = 0;
+  journey.cheap = 0;
+  journey.peak = 0;
+  journey.peakOn = false;
+  journey.stops.length = 0;
   renderJourney();
 };
 if (!journey.stops.length && journey.cheap + journey.peak < 0.01 && journey.miles > 0) rebalanceDistance();
