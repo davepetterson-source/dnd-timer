@@ -186,6 +186,15 @@ final class Dnd {
                 prev = NotificationManager.INTERRUPTION_FILTER_ALL;
             }
             e.putInt(KEY_PREV_FILTER, prev);
+            try {
+                // read the ringer BEFORE Do Not Disturb changes it, or Android reports "silent" and we'd restore silent
+                AudioManager am0 = c.getSystemService(AudioManager.class);
+                if (am0 != null) {
+                    p.edit().putInt(KEY_PREV_RINGER, am0.getRingerMode()).apply();
+                }
+            } catch (Exception ignored) {
+                // nicety only
+            }
             e.putInt(KEY_PREV_CATS, pol.priorityCategories);
             e.putInt(KEY_PREV_CALLS, pol.priorityCallSenders);
             e.putInt(KEY_PREV_MSGS, pol.priorityMessageSenders);
@@ -266,7 +275,7 @@ final class Dnd {
             }
             if (mute) {
                 if (!p.contains(KEY_PREV_RINGER)) {
-                    p.edit().putInt(KEY_PREV_RINGER, am.getRingerMode()).apply();
+                    p.edit().putInt(KEY_PREV_RINGER, AudioManager.RINGER_MODE_NORMAL).apply();
                 }
                 am.setRingerMode(AudioManager.RINGER_MODE_SILENT);
             } else if (p.contains(KEY_PREV_RINGER)) {
