@@ -8,6 +8,7 @@ import android.app.PendingIntent;
 import android.content.Context;
 import android.content.Intent;
 import android.content.SharedPreferences;
+import android.media.AudioManager;
 import android.os.Build;
 
 import java.text.SimpleDateFormat;
@@ -72,6 +73,7 @@ final class Dnd {
     private static final String CHANNEL = "kipquiet_running";
     private static final int NOTE_ID = 1;
 
+    private static final String KEY_PREV_RINGER = "prg";
     private static final String KEY_PREV_FILTER = "pf";
     private static final String KEY_PREV_CATS = "pc";
     private static final String KEY_PREV_CALLS = "pcs";
@@ -213,6 +215,7 @@ final class Dnd {
         } else {
             nm.setInterruptionFilter(NotificationManager.INTERRUPTION_FILTER_PRIORITY);
         }
+        setRinger(c, fullyMuted(mode, calls, alarms, music));
         if (!p.getBoolean(KEY_ACTIVE, false) || changePolicy) {
             e.putBoolean(KEY_POLICY_CHANGED, changePolicy || p.getBoolean(KEY_POLICY_CHANGED, false));
         }
@@ -227,6 +230,42 @@ final class Dnd {
         }
         showNotification(c);
         return true;
+    }
+
+    /** True when nothing at all is let through: no calls, alarms or music. */
+    private static boolean fullyMuted(int mode, int calls, int alarms, boolean music) {
+        if (music) {
+            return false;
+        }
+        if (mode == SILENT) {
+            return alarms != 1;
+        }
+        return mode == DND && calls == 0 && alarms == 0;
+    }
+
+    /** Fully muted: also put the phone's ringer on silent so the muted-speaker icon shows; put it back afterwards. */
+    private static void setRinger(Context c, boolean mute) {
+        try {
+            AudioManager am = c.getSystemService(AudioManager.class);
+            SharedPreferences p = prefs(c);
+            if (am == null) {
+                return;
+            }
+            if (mute) {
+                if (!p.contains(KEY_PREV_RINGER)) {
+                    p.edit().putInt(KEY_PREV_RINGER, am.getRingerMode()).apply();
+                }
+                am.setRingerMode(AudioManager.RINGER_MODE_SILENT);
+            } else if (p.contains(KEY_PREV_RINGER)) {
+                int prev = p.getInt(KEY_PREV_RINGER, AudioManager.RINGER_MODE_NORMAL);
+                p.edit().remove(KEY_PREV_RINGER).apply();
+                if (am.getRingerMode() == AudioManager.RINGER_MODE_SILENT) {
+                    am.setRingerMode(prev);
+                }
+            }
+        } catch (Exception ignored) {
+            // the icon is a nicety; never let it break a timer
+        }
     }
 
     /** Change what is allowed through while a run is active (tap on the running screen). calls 0/1/2, alarms 0/1. */
@@ -265,6 +304,7 @@ final class Dnd {
             nm.setNotificationPolicy(policy(cats, callS, msgs, pol.suppressedVisualEffects, conv));
             nm.setInterruptionFilter(NotificationManager.INTERRUPTION_FILTER_PRIORITY);
         }
+        setRinger(c, fullyMuted(mode, calls, alarms, music));
         p.edit().putBoolean(KEY_POLICY_CHANGED, true).putBoolean(KEY_MUSIC, music)
                 .putInt(KEY_RUN_CALLS, calls).putInt(KEY_RUN_ALARMS, alarms).apply();
         showNotification(c);
@@ -373,6 +413,7 @@ final class Dnd {
             nm.setInterruptionFilter(
                     p.getInt(KEY_PREV_FILTER, NotificationManager.INTERRUPTION_FILTER_ALL));
         }
+        setRinger(c, false);
         if (p.getBoolean(KEY_ACTIVE, false)) {
             recordRun(p);
         }
