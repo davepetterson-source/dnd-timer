@@ -142,11 +142,20 @@ final class Dnd {
         int calls = p.getInt(KEY_SCHED_CALLS, -1);
         int alarms = p.getInt(KEY_SCHED_ALARMS, -1);
         String label = p.getString(KEY_SCHED_LABEL, "Timer");
+        // finish on the scheduled clock time (start + length), not from whenever the start alarm actually fired
+        long due = p.getLong(KEY_SCHED_START, 0);
+        long endAt = 0;
+        if (due > 0 && minutes > 0) {
+            long e = (due - due % 60_000L) + minutes * 60_000L;
+            if (e > System.currentTimeMillis() + 1000) {
+                endAt = e;
+            }
+        }
         markOnceDone(c);
         clearScheduled(c);
         NotificationManager nm = c.getSystemService(NotificationManager.class);
         if (nm.isNotificationPolicyAccessGranted()) {
-            activate(c, mode, minutes, music, calls, alarms, label);
+            activate(c, mode, minutes, music, calls, alarms, label, endAt);
         } else {
             nm.cancel(NOTE_ID);
         }
@@ -161,6 +170,10 @@ final class Dnd {
     /** calls: -1 = use my own Android settings, 0 = block all calls, 1 = starred contacts only, 2 = anyone.
      *  alarms: 0 = alarms silenced too, 1 = alarms allowed, -1 = default (allowed in Do Not Disturb, silenced in Silent). */
     private static boolean activate(Context c, int mode, int minutes, boolean music, int calls, int alarms, String label) {
+        return activate(c, mode, minutes, music, calls, alarms, label, 0);
+    }
+
+    private static boolean activate(Context c, int mode, int minutes, boolean music, int calls, int alarms, String label, long endAt) {
         NotificationManager nm = c.getSystemService(NotificationManager.class);
 
         SharedPreferences p = prefs(c);
@@ -221,7 +234,7 @@ final class Dnd {
         }
 
         long now = System.currentTimeMillis();
-        long end = minutes < 0 ? 0 : now + minutes * 60_000L;
+        long end = minutes < 0 ? 0 : (endAt > 0 ? endAt : now + minutes * 60_000L);
         e.putBoolean(KEY_ACTIVE, true).putBoolean(KEY_MUSIC, music).putLong(KEY_START, now).putLong(KEY_END, end).putInt(KEY_MODE, mode).putString(KEY_LABEL, label).putInt(KEY_RUN_CALLS, calls).putInt(KEY_RUN_ALARMS, alarms);
         e.apply();
 
