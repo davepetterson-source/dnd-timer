@@ -247,7 +247,8 @@ final class Dnd {
         }
 
         long now = System.currentTimeMillis();
-        long end = minutes < 0 ? 0 : (endAt > 0 ? endAt : now + minutes * 60_000L);
+        // seconds are ignored: a run started at 23:36:xx for 4 minutes ends at exactly 23:40:00, as the screen says
+        long end = minutes < 0 ? 0 : (endAt > 0 ? endAt : (now - now % 60_000L) + minutes * 60_000L);
         e.putBoolean(KEY_ACTIVE, true).putBoolean(KEY_MUSIC, music).putLong(KEY_START, now).putLong(KEY_END, end).putInt(KEY_MODE, mode).putString(KEY_LABEL, label).putInt(KEY_RUN_CALLS, calls).putInt(KEY_RUN_ALARMS, alarms);
         e.apply();
 
