@@ -1964,6 +1964,7 @@ body:has(#settingsPage:not([hidden])),html:has(#settingsPage:not([hidden])){min-
 .journey-page .journey-summary .jline>div:not(.profit){align-self:flex-end}
 .wf-small span:first-child{font-size:20px;font-weight:800}
 .wf-small{font-size:20px}
+#vehiclePanel .setting-summary+.setting-summary{margin-top:10px}
 </style>
 </head>
 <body>
@@ -2088,11 +2089,12 @@ body:has(#settingsPage:not([hidden])),html:has(#settingsPage:not([hidden])){min-
     <button role="tab" data-page="vehicle" aria-selected="true">Vehicle</button
     ><button role="tab" data-page="tariff" aria-selected="false">Tariff</button
     ><button role="tab" data-page="hours" aria-selected="false">Hours</button
-    ><button role="tab" data-page="mileage" aria-selected="false">Mileage</button>
+    ><button role="tab" data-page="mileage" aria-selected="false">Claimable</button>
   </div>
   <section class="settings-panel" id="vehiclePanel">
     <div id="vehicleControls"></div>
     <div class="setting-summary">Estimated full battery range<strong id="fullRange"></strong></div>
+    <div class="setting-summary">Added per hour of home charging<strong id="perHour"></strong></div>
     <p class="settings-hint">Charging efficiency is the share of wall electricity that reaches the battery. Home 7 kW charging is typically 85–92%.</p>
   </section>
   <section class="settings-panel" id="tariffPanel" hidden>
@@ -2730,7 +2732,7 @@ const pence = (v) => +v.toFixed(1) + "p";
 const specs = [
   ["vehicle", "battery", "Usable battery capacity", 20, 150, 1, (v) => v.toFixed(0) + " kWh"],
   ["vehicle", "eff", "Driving efficiency", 1, 6, 0.1, (v) => v.toFixed(1) + " mi/kWh"],
-  ["vehicle", "kw", "Charger power", 1, 22, 0.1, (v) => v.toFixed(1) + " kW"],
+  ["vehicle", "kw", "Home charger power", 1, 22, 0.1, (v) => v.toFixed(1) + " kW"],
   ["vehicle", "chargeEff", "Charging efficiency", 70, 100, 1, (v) => v.toFixed(0) + "%"],
   ["tariff", "cheapRate", "Off-peak price", 0, 50, 0.01, (v) => v.toFixed(2) + "p/kWh"],
   ["tariff", "peakRate", "Peak price", 0, 100, 0.01, (v) => v.toFixed(2) + "p/kWh"],
@@ -2745,6 +2747,7 @@ function syncSettings() {
     $("value-" + key).textContent = fmt(cfg[key]);
   }
   $("fullRange").textContent = Math.round(fullMiles()) + " miles";
+  $("perHour").textContent = Math.round(batteryKw() * cfg.eff) + " miles · " + ((batteryKw() / cfg.battery) * 100).toFixed(1) + "% battery";
   $("hoursSummary").innerHTML =
     '<span class="cheap">Cheap ' +
     dur(cheapMinutes()) +
