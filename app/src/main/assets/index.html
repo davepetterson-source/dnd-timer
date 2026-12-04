@@ -1965,6 +1965,8 @@ body:has(#settingsPage:not([hidden])),html:has(#settingsPage:not([hidden])){min-
 .wf-small span:first-child{font-size:20px;font-weight:800}
 .wf-small{font-size:20px}
 #vehiclePanel .setting-summary+.setting-summary{margin-top:10px}
+#vehiclePanel .perhour{font-size:15px;font-weight:400;line-height:1.2}
+#vehiclePanel .perhour strong{font-size:23px}
 </style>
 </head>
 <body>
@@ -2094,7 +2096,7 @@ body:has(#settingsPage:not([hidden])),html:has(#settingsPage:not([hidden])){min-
   <section class="settings-panel" id="vehiclePanel">
     <div id="vehicleControls"></div>
     <div class="setting-summary">Estimated full battery range<strong id="fullRange"></strong></div>
-    <div class="setting-summary">Added per hour of home charging<strong id="perHour"></strong></div>
+    <div class="setting-summary perhour">Added per hour of home charging<strong id="perHour"></strong></div>
     <p class="settings-hint">Charging efficiency is the share of wall electricity that reaches the battery. Home 7 kW charging is typically 85–92%.</p>
   </section>
   <section class="settings-panel" id="tariffPanel" hidden>
