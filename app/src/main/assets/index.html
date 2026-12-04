@@ -3891,10 +3891,11 @@ function calcUpdate() {
 function buildCalc(i) {
   const others = journey.stops.reduce((a, st, k) => a + (k === i ? 0 : st.kwh), 0);
   const room = Math.max(0, needKwh() - journey.cheap - journey.peak - others) * cfg.eff;
-  calcMiles = Math.min(600, Math.round(room > 0 ? room : journey.stops[i].kwh * cfg.eff));
+  const maxMi = Math.round(cfg.battery * cfg.eff); // a full battery is the most one stop can add
+  calcMiles = Math.min(maxMi, Math.round(room > 0 ? room : journey.stops[i].kwh * cfg.eff));
   $("calcBody").replaceChildren();
   jSlider($("calcBody"), "calcKw", "Charger speed", 1, 350, 0.5, () => calcKw, (v) => { calcKw = v; calcUpdate(); }, (v) => v.toFixed(1) + " kW");
-  jSlider($("calcBody"), "calcMiles", "Miles needed", 0, 600, 1, () => calcMiles, (v) => { calcMiles = v; calcUpdate(); }, (v) => Math.round(v) + " mi");
+  jSlider($("calcBody"), "calcMiles", "Miles needed", 0, maxMi, 1, () => calcMiles, (v) => { calcMiles = v; calcUpdate(); }, (v) => Math.round(v) + " mi");
   calcUpdate();
 }
 $("stopProvider").oninput = () => {
