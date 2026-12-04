@@ -1967,13 +1967,18 @@ body:has(#settingsPage:not([hidden])),html:has(#settingsPage:not([hidden])){min-
 #vehiclePanel .setting-summary+.setting-summary{margin-top:10px}
 #vehiclePanel .perhour{font-size:15px;font-weight:400;line-height:1.2}
 #vehiclePanel .perhour strong{font-size:23px}
+#calcBox{margin:10px 0 0;border:1px solid #2f7a60;border-radius:14px;background:#0b2420;padding:0 10px 10px}
+#calcBox>summary{list-style:none;cursor:pointer;padding:12px 4px;font:700 16px system-ui;color:#54edac;text-align:center}
+#calcBox>summary::-webkit-details-marker{display:none}
+#calcBox[open]>summary{border-bottom:1px solid #2f7a6055;margin-bottom:8px}
+#calcBox .setting-summary span{display:block;font-size:14px;opacity:.85;margin-top:2px}
 </style>
 </head>
 <body>
 <main class="app">
   <nav class="app-tabs" aria-label="Main screens">
     <button id="chargeTab" aria-selected="true">Charge</button
-    ><button id="journeyTab" aria-selected="false">Journey</button
+    ><button id="journeyTab" aria-selected="false">Profit</button
     ><button id="logTab" aria-selected="false">Log</button
     ><button id="settingsTab" aria-selected="false">Settings</button>
   </nav>
@@ -2144,6 +2149,11 @@ body:has(#settingsPage:not([hidden])),html:has(#settingsPage:not([hidden])){min-
   <datalist id="providerList"></datalist>
   <div id="stopSliders"></div>
   <div class="setting-summary">Cost of this charge<strong id="stopCost">£0.00</strong></div>
+  <details class="calc" id="calcBox">
+    <summary>Charge time calculator</summary>
+    <div id="calcBody"></div>
+    <div class="setting-summary">Time needed<strong id="calcTime">–</strong><span id="calcSub"></span></div>
+  </details>
   <button type="button" class="late-cancel wide" id="stopRemove">Remove charger</button>
 </dialog>
 <dialog id="providerPage" aria-labelledby="provPageTitle">
@@ -3863,8 +3873,29 @@ function openStop(i) {
   $("stopSliders").replaceChildren();
   jSlider($("stopSliders"), "publicKwh", "Energy added", 0, 150, 0.1, () => st.kwh, (v) => (st.kwh = v), fmtEnergy);
   jSlider($("stopSliders"), "publicRate", "Price", 0, 150, 0.1, () => st.rate, (v) => (st.rate = v), (v) => v.toFixed(1) + "p/kWh");
+  buildCalc(i);
   $("stopDialog").showModal();
   renderJourney();
+}
+// ---- charge time calculator: charger speed + miles needed -> how long you will be sat there ----
+let calcKw = 22, calcMiles = 0;
+try { const c = JSON.parse(localStorage.getItem("tonights-charge-calc-v1") || "{}"); if (c.kw > 0) calcKw = c.kw; } catch (e) {}
+function calcUpdate() {
+  const intoBattery = calcMiles / cfg.eff; // kWh that must reach the battery
+  const rate = (calcKw * cfg.chargeEff) / 100; // kW actually reaching the battery
+  const mins = rate > 0 ? Math.round((intoBattery / rate) * 60) : 0;
+  $("calcTime").textContent = mins >= 60 ? Math.floor(mins / 60) + "h " + String(mins % 60).padStart(2, "0") + "min" : mins + "min";
+  $("calcSub").textContent = intoBattery.toFixed(1) + " kWh into the battery · +" + ((intoBattery / cfg.battery) * 100).toFixed(0) + "%";
+  try { localStorage.setItem("tonights-charge-calc-v1", JSON.stringify({ kw: calcKw })); } catch (e) {}
+}
+function buildCalc(i) {
+  const others = journey.stops.reduce((a, st, k) => a + (k === i ? 0 : st.kwh), 0);
+  const room = Math.max(0, needKwh() - journey.cheap - journey.peak - others) * cfg.eff;
+  calcMiles = Math.min(600, Math.round(room > 0 ? room : journey.stops[i].kwh * cfg.eff));
+  $("calcBody").replaceChildren();
+  jSlider($("calcBody"), "calcKw", "Charger speed", 1, 350, 0.5, () => calcKw, (v) => { calcKw = v; calcUpdate(); }, (v) => v.toFixed(1) + " kW");
+  jSlider($("calcBody"), "calcMiles", "Miles needed", 0, 600, 1, () => calcMiles, (v) => { calcMiles = v; calcUpdate(); }, (v) => Math.round(v) + " mi");
+  calcUpdate();
 }
 $("stopProvider").oninput = () => {
   const st = journey.stops[stopIdx];
