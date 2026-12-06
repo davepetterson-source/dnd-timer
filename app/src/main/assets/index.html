@@ -1972,6 +1972,13 @@ body:has(#settingsPage:not([hidden])),html:has(#settingsPage:not([hidden])){min-
 #calcBox>summary::-webkit-details-marker{display:none}
 #calcBox[open]>summary{border-bottom:1px solid #2f7a6055;margin-bottom:8px}
 #calcBox .setting-summary span{display:block;font-size:14px;opacity:.85;margin-top:2px}
+/* title + Done stay pinned at the top of every pop-up while its contents scroll */
+dialog .settings-head{position:sticky;top:-18px;z-index:6;margin:-18px -18px 10px;padding:18px 18px 8px;background:#0f2b28;align-items:center}
+@media (max-height:700px){dialog .settings-head{top:-12px;margin:-12px -12px 6px;padding:12px 12px 6px}}
+#stopDialog .stop-need{position:sticky;top:46px;z-index:5;box-shadow:0 6px 8px -2px #0b1f1d}
+@media (max-height:700px){#stopDialog .stop-need{top:44px}}
+#stopDialog .adjust{position:relative}
+.tgt{position:absolute;top:50%;width:3px;height:24px;margin-top:-12px;background:#fff;border-radius:2px;pointer-events:none;box-shadow:0 0 4px #000a;z-index:1}
 </style>
 </head>
 <body>
@@ -2149,7 +2156,7 @@ body:has(#settingsPage:not([hidden])),html:has(#settingsPage:not([hidden])){min-
   <datalist id="providerList"></datalist>
   <div id="stopSliders"></div>
   <div class="setting-summary">Cost of this charge<strong id="stopCost">£0.00</strong></div>
-  <details class="calc" id="calcBox">
+  <details class="calc" id="calcBox" ontoggle="paintTarget('calcTick');paintTarget('stopTick')">
     <summary>Charge time calculator</summary>
     <div id="calcBody"></div>
     <div class="setting-summary">Time needed<strong id="calcTime">–</strong><span id="calcSub"></span></div>
@@ -3684,6 +3691,7 @@ function renderStops() {
         : covered
           ? "<span>Needed " + before.toFixed(1) + " kWh (" + miles + " mi)</span><span>Journey fully covered</span>"
           : "<span>Still to cover " + before.toFixed(1) + " kWh (" + miles + " mi)</span><span class=\"addgap\">+ Add " + after.toFixed(1) + " kWh to cover it</span>";
+    paintStopBar();
     fitStopLab();
   }
 }
@@ -3858,6 +3866,48 @@ function providerNames() {
   for (const x of journey.stops) if (x.provider) set.add(x.provider);
   return [...set].sort();
 }
+function stopNeedKwh() {
+  const st = journey.stops[stopIdx];
+  if (!st) return 0;
+  const keep = st.kwh;
+  st.kwh = 0;
+  const b = journeyCalc().remaining;
+  st.kwh = keep;
+  return b;
+}
+// a mark on a slider where the journey need is, the bar orange until it is reached, and a thumb that holds there while you drag through
+const TARGETS = {};
+function attachTarget(inp, tickId, getT, round) {
+  const tk = document.createElement("div");
+  tk.className = "tgt";
+  tk.id = tickId;
+  inp.parentElement.append(tk);
+  TARGETS[tickId] = { inp, tk, getT, round };
+  const orig = inp.oninput;
+  inp.oninput = () => {
+    const t = getT(), max = +inp.max, w = inp.offsetWidth - 16;
+    if (t > 0.05 && t <= max && w > 0) {
+      const zone = (14 * max) / w; // about 14px of finger travel either side
+      if (Math.abs(+inp.value - t) <= zone) inp.value = Math.min(max, Math.ceil(t / round) * round);
+    }
+    orig();
+  };
+  paintTarget(tickId);
+}
+function paintTarget(tickId) {
+  const T = TARGETS[tickId];
+  if (!T || !T.inp.isConnected) return;
+  const { inp, tk, getT, round } = T, t = getT(), max = +inp.max, th = 16;
+  inp.style.accentColor = t <= 0.05 || +inp.value + 1e-9 >= Math.ceil(t / round) * round ? "#28dca0" : "#ffa24d";
+  if (t > 0.05 && t <= max && inp.offsetWidth > 0) {
+    tk.style.display = "block";
+    tk.style.left = inp.offsetLeft + th / 2 + (t / max) * (inp.offsetWidth - th) - 1.5 + "px";
+  } else tk.style.display = "none";
+}
+function paintStopBar() {
+  paintTarget("stopTick");
+  paintTarget("calcTick");
+}
 function openStop(i) {
   stopIdx = i;
   const st = journey.stops[i];
@@ -3872,6 +3922,7 @@ function openStop(i) {
   );
   $("stopSliders").replaceChildren();
   jSlider($("stopSliders"), "publicKwh", "Energy added", 0, 150, 0.1, () => st.kwh, (v) => (st.kwh = v), fmtEnergy);
+  attachTarget($("j-publicKwh"), "stopTick", stopNeedKwh, 0.1);
   jSlider($("stopSliders"), "publicRate", "Price", 0, 150, 0.1, () => st.rate, (v) => (st.rate = v), (v) => v.toFixed(1) + "p/kWh");
   buildCalc(i);
   $("stopDialog").showModal();
@@ -3885,6 +3936,7 @@ function calcUpdate() {
   const rate = (calcKw * cfg.chargeEff) / 100; // kW actually reaching the battery
   const mins = rate > 0 ? Math.round((intoBattery / rate) * 60) : 0;
   $("calcTime").textContent = mins >= 60 ? Math.floor(mins / 60) + "h " + String(mins % 60).padStart(2, "0") + "min" : mins + "min";
+  paintTarget("calcTick");
   $("calcSub").textContent = intoBattery.toFixed(1) + " kWh into the battery · +" + ((intoBattery / cfg.battery) * 100).toFixed(0) + "%";
   try { localStorage.setItem("tonights-charge-calc-v1", JSON.stringify({ kw: calcKw })); } catch (e) {}
 }
@@ -3896,6 +3948,7 @@ function buildCalc(i) {
   $("calcBody").replaceChildren();
   jSlider($("calcBody"), "calcKw", "Charger speed", 1, 350, 0.5, () => calcKw, (v) => { calcKw = v; calcUpdate(); }, (v) => v.toFixed(1) + " kW");
   jSlider($("calcBody"), "calcMiles", "Miles needed", 0, maxMi, 1, () => calcMiles, (v) => { calcMiles = v; calcUpdate(); }, (v) => Math.round(v) + " mi");
+  attachTarget($("j-calcMiles"), "calcTick", () => stopNeedKwh() * cfg.eff, 1);
   calcUpdate();
 }
 $("stopProvider").oninput = () => {
