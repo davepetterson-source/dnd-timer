@@ -2188,7 +2188,7 @@ dialog .settings-head{position:sticky;top:-18px;z-index:6;margin:-18px -18px 10p
   </section>
   <section class="settings-panel" id="hybridPanel" hidden>
     <div id="hybridControls2"></div>
-    <div class="setting-summary">Hybrid page: the electric cost uses your off-peak price from the Tariff tab</div>
+    <div class="setting-summary">Hybrid page: one night's charge at your off-peak price from the Tariff tab. Electric miles are not charged for</div>
   </section>
   <p class="settings-footer" id="saveStatus">Settings saved on this device</p>
 </section>
@@ -2271,7 +2271,7 @@ const defaults = {
   hybClaim: 27, // hybrid: p per mile claimed
   hybMpg: 50, // hybrid: petrol miles per gallon
   hybPetrol: 140, // hybrid: petrol price p/litre
-  hybEff: 4, // hybrid: electric miles per wall kWh
+  hybNight: 9.5, // hybrid: kWh from the wall for one overnight charge
 };
 let cfg = { ...defaults };
 const storageKey = "tonights-charge-settings-v1";
@@ -2829,7 +2829,7 @@ const specs = [
   ["hybrid", "hybClaim", "Claim per mile", 10, 50, 0.5, (v) => pence(v) + "/mile"],
   ["hybrid", "hybMpg", "Petrol economy", 20, 80, 1, (v) => v.toFixed(0) + " mpg"],
   ["hybrid", "hybPetrol", "Petrol price", 100, 200, 0.5, (v) => v.toFixed(1) + "p/litre"],
-  ["hybrid", "hybEff", "Electric miles per kWh", 2, 6, 0.1, (v) => v.toFixed(1) + " mi/kWh"],
+  ["hybrid", "hybNight", "Charge per night", 5, 14.4, 0.1, (v) => v.toFixed(1) + " kWh"],
 ];
 function syncSettings() {
   for (const [, key, , , , , fmt] of specs) {
@@ -4375,27 +4375,27 @@ $("saveOk").onclick = () => {
 };
 
 // ---------- Hybrid (saved on this device) ----------
-const hybridKey = "tonights-charge-hybrid-v1";
-const hybrid = { total: 1000, ele: 400 };
+const hybridKey = "tonights-charge-hybrid-v2";
+const hybrid = { total: 500, ele: 250 };
 try {
   const hs = JSON.parse(localStorage.getItem(hybridKey) || "{}");
   for (const k of ["total", "ele"]) if (Number.isFinite(hs[k])) hybrid[k] = Math.max(0, hs[k]);
 } catch (e) {}
 function renderHybrid() {
-  hybrid.total = Math.max(0, Math.min(3000, hybrid.total));
+  hybrid.total = Math.max(0, Math.min(1000, hybrid.total));
   hybrid.ele = Math.max(0, Math.min(hybrid.total, hybrid.ele));
   try { localStorage.setItem(hybridKey, JSON.stringify(hybrid)); } catch (e) {}
   const tot = hybrid.total, ele = hybrid.ele, pet = tot - ele;
   const claim = (tot * cfg.hybClaim) / 100;
   const litres = (pet / cfg.hybMpg) * 4.546, petrolCost = (litres * cfg.hybPetrol) / 100;
-  const kwh = ele / cfg.hybEff, elecCost = (kwh * cfg.cheapRate) / 100;
+  const kwh = cfg.hybNight, elecCost = (kwh * cfg.cheapRate) / 100;
   const cost = petrolCost + elecCost, profit = claim - cost;
   $("hCost").textContent = cash(cost);
   $("hIncome").textContent = cash(claim);
   $("hProfit").textContent = cash(profit);
   $("hProfit").classList.toggle("loss", profit < 0);
-  $("hE1").textContent = Math.round(kwh) + " kWh · " + cash(elecCost);
-  $("hE2").textContent = Math.round(ele) + " mi at " + pence(cfg.cheapRate) + "/kWh";
+  $("hE1").textContent = kwh.toFixed(1) + " kWh · " + cash(elecCost);
+  $("hE2").textContent = "one night at " + pence(cfg.cheapRate) + "/kWh";
   $("hP1").textContent = Math.round(litres) + " litres · " + cash(petrolCost);
   $("hP2").textContent = Math.round(pet) + " mi at " + cfg.hybMpg + " mpg";
   const pe = tot ? (ele / tot) * 100 : 0;
@@ -4431,8 +4431,8 @@ function hSlider(key, label, max) {
     btn.addEventListener("contextmenu", (e) => e.preventDefault());
   });
 }
-hSlider("total", "Total miles", 3000);
-hSlider("ele", "Electric miles", 3000);
+hSlider("total", "Total miles", 1000);
+hSlider("ele", "Electric miles", 1000);
 renderHybrid();
 
 let curTab = 0;
