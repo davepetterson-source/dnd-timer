@@ -1985,6 +1985,38 @@ dialog .settings-head{position:sticky;top:-18px;z-index:6;margin:-18px -18px 10p
 @media (max-height:700px){#stopDialog .stop-need{top:44px}}
 #stopDialog .adjust{position:relative}
 .tgt{position:absolute;top:50%;width:3px;height:24px;margin-top:-12px;background:#fff;border-radius:2px;pointer-events:none;box-shadow:0 0 4px #000a;z-index:1}
+
+/* ---------- Hybrid page ---------- */
+.app-tabs button{font-size:13px;padding:7px 1px}
+#settingsPage .settings-tabs{grid-template-columns:repeat(5,1fr)}
+#settingsPage .settings-tabs button{font-size:11.5px;padding:10px 1px}
+.hybrid-page{display:flex;flex-direction:column;gap:clamp(8px,1.5dvh,14px);flex:1 0 auto;min-width:0}
+.app:has(.hybrid-page:not([hidden])){justify-content:flex-start;padding-inline:clamp(10px,3vw,18px)}
+.hybrid-page .journey-hero{padding:clamp(12px,2dvh,22px) 9px;border-radius:20px}
+.hybrid-page .journey-hero small{font-size:clamp(15px,4.3vw,19px);font-weight:650;color:#d2e5df}
+.hybrid-page .journey-hero .jline{display:flex;align-items:center;justify-content:space-between;gap:4px;padding:0 4px;margin-top:20px}
+.hybrid-page .journey-hero .jline>div{flex:0 0 27%;min-width:0;text-align:center;align-self:flex-end}
+.hybrid-page .journey-hero .jline>div.profit{flex:1 1 auto;align-self:center;margin:0;font-size:clamp(34px,10.5vw,50px);font-weight:800;letter-spacing:-0.05em;line-height:1;white-space:nowrap;color:#50f5ad}
+.hybrid-page .journey-hero .jline>div.profit.loss{color:#ff707b}
+.hybrid-page .journey-hero .jline span{display:block;font-size:13px;color:#a9c9c4}
+.hybrid-page .journey-hero .jline b{font-size:clamp(17px,5vw,22px)}
+#hybridControls{display:grid;gap:clamp(8px,1.5dvh,14px)}
+.hybrid-page .jcontrol{padding:clamp(9px,1.5dvh,15px) 11px;border-radius:15px}
+.hybrid-page .jcontrol label{font-size:clamp(16px,4.6vw,21px);line-height:1.25;align-items:baseline}
+.hybrid-page .jcontrol output{font-size:clamp(17px,4.9vw,23px);font-weight:750;margin-left:auto}
+.hybrid-page .adjust{margin-top:7px;gap:10px}
+.hybrid-page .jcontrol input{height:36px;flex:1;min-width:0}
+.hybrid-page .jcontrol button{min-height:44px;min-width:44px;padding:0;font-size:25px;color:#fff;border-radius:10px;touch-action:manipulation}
+.hbar{display:flex;height:30px;border-radius:9px;overflow:hidden;border:1px solid #56736e;background:#253940;font:700 13px/30px system-ui;color:#04221a}
+.hbar>div{text-align:center;overflow:hidden;white-space:nowrap}
+#hBarE{background:#3fe0a0}
+#hBarP{background:#e0a63a}
+.hcards{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.hcard{border:1px solid #315f55;background:linear-gradient(#12372de8,#051c1be8);border-radius:13px;padding:8px 11px}
+.hcard span{display:block;font-size:13px;font-weight:650}
+.hcard b{display:block;font-size:clamp(15px,4.3vw,18px)}
+.hcard small{display:block;font-size:12px;color:#a9c9c4}
+.app:has(#hybridPage:not([hidden]))>.app-tabs,.app:has(#hybridPage:not([hidden]))>header{flex:0 0 auto}
 </style>
 </head>
 <body>
@@ -1992,6 +2024,7 @@ dialog .settings-head{position:sticky;top:-18px;z-index:6;margin:-18px -18px 10p
   <nav class="app-tabs" aria-label="Main screens">
     <button id="chargeTab" aria-selected="true">Charge</button
     ><button id="journeyTab" aria-selected="false">Profit</button
+    ><button id="hybridTab" aria-selected="false">Hybrid</button
     ><button id="logTab" aria-selected="false">Log</button
     ><button id="settingsTab" aria-selected="false">Settings</button>
   </nav>
@@ -2093,6 +2126,22 @@ dialog .settings-head{position:sticky;top:-18px;z-index:6;margin:-18px -18px 10p
       </div>
     </div></div>
   </section>
+  <section id="hybridPage" class="hybrid-page" hidden>
+    <div class="journey-hero">
+      <small>Estimated hybrid Profit / Loss</small>
+      <div class="jline">
+        <div><span>Cost</span><b id="hCost">£0.00</b></div>
+        <div class="profit" id="hProfit">£0.00</div>
+        <div><span>Claim</span><b id="hIncome">£0.00</b></div>
+      </div>
+    </div>
+    <div id="hybridControls"></div>
+    <div class="hbarwrap"><div class="hbar"><div id="hBarE"></div><div id="hBarP"></div></div></div>
+    <div class="hcards">
+      <div class="hcard"><span style="color:#55f9b5">Electric</span><b id="hE1"></b><small id="hE2"></small></div>
+      <div class="hcard"><span style="color:#ffbc75">Petrol</span><b id="hP1"></b><small id="hP2"></small></div>
+    </div>
+  </section>
   <section id="logPage" class="log-page" hidden>
     <div class="log-nav">
       <button type="button" id="logPrev" aria-label="Previous month">‹</button>
@@ -2109,7 +2158,8 @@ dialog .settings-head{position:sticky;top:-18px;z-index:6;margin:-18px -18px 10p
     <button role="tab" data-page="vehicle" aria-selected="true">Vehicle</button
     ><button role="tab" data-page="tariff" aria-selected="false">Tariff</button
     ><button role="tab" data-page="hours" aria-selected="false">Hours</button
-    ><button role="tab" data-page="mileage" aria-selected="false">Claimable</button>
+    ><button role="tab" data-page="mileage" aria-selected="false">Claimable</button
+    ><button role="tab" data-page="hybrid" aria-selected="false">Hybrid</button>
   </div>
   <section class="settings-panel" id="vehiclePanel">
     <div id="vehicleControls"></div>
@@ -2135,6 +2185,10 @@ dialog .settings-head{position:sticky;top:-18px;z-index:6;margin:-18px -18px 10p
   <section class="settings-panel" id="mileagePanel" hidden>
     <div id="mileageControls"></div>
     <div class="setting-summary">What work pays per mile, by where the car was charged</div>
+  </section>
+  <section class="settings-panel" id="hybridPanel" hidden>
+    <div id="hybridControls2"></div>
+    <div class="setting-summary">Hybrid page: the electric cost uses your off-peak price from the Tariff tab</div>
   </section>
   <p class="settings-footer" id="saveStatus">Settings saved on this device</p>
 </section>
@@ -2214,6 +2268,10 @@ const defaults = {
   cheapEnd: 330,
   homeMileRate: 7, // p per mile claimed for home-charged miles
   publicMileRate: 15, // p per mile claimed for public-charged miles
+  hybClaim: 27, // hybrid: p per mile claimed
+  hybMpg: 50, // hybrid: petrol miles per gallon
+  hybPetrol: 140, // hybrid: petrol price p/litre
+  hybEff: 4, // hybrid: electric miles per wall kWh
 };
 let cfg = { ...defaults };
 const storageKey = "tonights-charge-settings-v1";
@@ -2768,6 +2826,10 @@ const specs = [
   ["hours", "cheapEnd", "Cheap rate ends", 0, 1435, 5, time],
   ["mileage", "homeMileRate", "Home-charged miles", 0, 50, 0.1, (v) => pence(v) + "/mile"],
   ["mileage", "publicMileRate", "Public-charged miles", 0, 50, 0.1, (v) => pence(v) + "/mile"],
+  ["hybrid", "hybClaim", "Claim per mile", 10, 50, 0.5, (v) => pence(v) + "/mile"],
+  ["hybrid", "hybMpg", "Petrol economy", 20, 80, 1, (v) => v.toFixed(0) + " mpg"],
+  ["hybrid", "hybPetrol", "Petrol price", 100, 200, 0.5, (v) => v.toFixed(1) + "p/litre"],
+  ["hybrid", "hybEff", "Electric miles per kWh", 2, 6, 0.1, (v) => v.toFixed(1) + " mi/kWh"],
 ];
 function syncSettings() {
   for (const [, key, , , , , fmt] of specs) {
@@ -2807,13 +2869,14 @@ for (const [page, key, label, min, max, step, fmt] of specs) {
   let el = document.createElement("div");
   el.className = "setting";
   el.innerHTML = `<label for="setting-${key}">${label}<output id="value-${key}"></output></label><div class="adjust"><button type="button" aria-label="Decrease ${label}">−</button><input type="range" id="setting-${key}" min="${min}" max="${max}" step="${step}"><button type="button" aria-label="Increase ${label}">+</button></div>`;
-  $(page + "Controls").append(el);
+  $(page === "hybrid" ? "hybridControls2" : page + "Controls").append(el);
   let input = $("setting-" + key);
   function update(v) {
     cfg[key] = Math.max(min, Math.min(max, Number(v.toFixed(2))));
     syncSettings();
     render();
     renderJourney();
+    renderHybrid();
     saveSettings();
   }
   input.addEventListener("input", () => update(Number(input.value)));
@@ -4310,12 +4373,76 @@ $("saveOk").onclick = () => {
     b.classList.remove("done-flash");
   }, 1800);
 };
+
+// ---------- Hybrid (saved on this device) ----------
+const hybridKey = "tonights-charge-hybrid-v1";
+const hybrid = { total: 1000, ele: 400 };
+try {
+  const hs = JSON.parse(localStorage.getItem(hybridKey) || "{}");
+  for (const k of ["total", "ele"]) if (Number.isFinite(hs[k])) hybrid[k] = Math.max(0, hs[k]);
+} catch (e) {}
+function renderHybrid() {
+  hybrid.total = Math.max(0, Math.min(3000, hybrid.total));
+  hybrid.ele = Math.max(0, Math.min(hybrid.total, hybrid.ele));
+  try { localStorage.setItem(hybridKey, JSON.stringify(hybrid)); } catch (e) {}
+  const tot = hybrid.total, ele = hybrid.ele, pet = tot - ele;
+  const claim = (tot * cfg.hybClaim) / 100;
+  const litres = (pet / cfg.hybMpg) * 4.546, petrolCost = (litres * cfg.hybPetrol) / 100;
+  const kwh = ele / cfg.hybEff, elecCost = (kwh * cfg.cheapRate) / 100;
+  const cost = petrolCost + elecCost, profit = claim - cost;
+  $("hCost").textContent = cash(cost);
+  $("hIncome").textContent = cash(claim);
+  $("hProfit").textContent = cash(profit);
+  $("hProfit").classList.toggle("loss", profit < 0);
+  $("hE1").textContent = Math.round(kwh) + " kWh · " + cash(elecCost);
+  $("hE2").textContent = Math.round(ele) + " mi at " + pence(cfg.cheapRate) + "/kWh";
+  $("hP1").textContent = Math.round(litres) + " litres · " + cash(petrolCost);
+  $("hP2").textContent = Math.round(pet) + " mi at " + cfg.hybMpg + " mpg";
+  const pe = tot ? (ele / tot) * 100 : 0;
+  $("hBarE").style.width = pe + "%";
+  $("hBarP").style.width = 100 - pe + "%";
+  $("hBarE").textContent = ele > 0 ? Math.round(ele) + " mi" : "";
+  $("hBarP").textContent = pet > 0 ? Math.round(pet) + " mi" : "";
+  if ($("h-total")) {
+    $("h-total").value = tot;
+    $("h-ele").max = tot;
+    $("h-ele").value = ele;
+    $("hv-total").textContent = Math.round(tot) + " mi";
+    $("hv-ele").textContent = Math.round(ele) + " mi";
+  }
+}
+function hSlider(key, label, max) {
+  const el = document.createElement("div");
+  el.className = "jcontrol";
+  el.innerHTML = `<label for="h-${key}">${label}<output id="hv-${key}"></output></label><div class="adjust"><button type="button" aria-label="Decrease ${label}">−</button><input id="h-${key}" type="range" min="0" max="${max}" step="1"><button type="button" aria-label="Increase ${label}">+</button></div>`;
+  $("hybridControls").append(el);
+  const input = el.querySelector("input"), bs = el.querySelectorAll("button");
+  const field = key === "total" ? "total" : "ele";
+  const change = (v) => { hybrid[field] = Math.round(v); renderHybrid(); };
+  input.oninput = () => change(+input.value);
+  [bs[0], bs[1]].forEach((btn, k) => {
+    const dir = k ? 1 : -1;
+    let wait = 0, iv = 0, n = 0;
+    const tick = () => { change(hybrid[field] + dir * (n < 6 ? 1 : n < 14 ? 5 : 20)); n++; };
+    const stop = () => { clearTimeout(wait); clearInterval(iv); };
+    btn.onclick = (e) => { if (e.detail === 0) change(hybrid[field] + dir); };
+    btn.addEventListener("pointerdown", () => { stop(); n = 0; tick(); wait = setTimeout(() => (iv = setInterval(tick, 90)), 380); });
+    ["pointerup", "pointercancel", "pointerleave"].forEach((ev) => btn.addEventListener(ev, stop));
+    btn.addEventListener("contextmenu", (e) => e.preventDefault());
+  });
+}
+hSlider("total", "Total miles", 3000);
+hSlider("ele", "Electric miles", 3000);
+renderHybrid();
+
 let curTab = 0;
 function tab(n) {
   const leaving = curTab === 3 && n !== 3;
   curTab = n;
   $("settingsPage").hidden = n !== 3;
   $("settingsTab").setAttribute("aria-selected", n === 3);
+  $("hybridPage").hidden = n !== 4;
+  $("hybridTab").setAttribute("aria-selected", n === 4);
   if (leaving) {
     journey.cheap = Math.min(journey.cheap, cfg.battery);
     journey.peak = Math.min(journey.peak, cfg.battery - journey.cheap);
@@ -4328,6 +4455,7 @@ function tab(n) {
     $("chargeTab").setAttribute("aria-selected", false);
     $("journeyTab").setAttribute("aria-selected", false);
     $("logTab").setAttribute("aria-selected", false);
+    $("hybridTab").setAttribute("aria-selected", false);
     return;
   }
   $("chargePage").hidden = n !== 0;
@@ -4340,12 +4468,14 @@ function tab(n) {
     renderJourney();
     fitJourney();
   } else if (n === 2) renderLog();
+  else if (n === 4) renderHybrid();
   else render();
 }
 $("chargeTab").onclick = () => tab(0);
 $("journeyTab").onclick = () => tab(1);
 $("logTab").onclick = () => tab(2);
 $("settingsTab").onclick = () => tab(3);
+$("hybridTab").onclick = () => tab(4);
 $("resetBtn").onclick = () => {
   journey.miles = 0;
   journey.cheap = 0;
