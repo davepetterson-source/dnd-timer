@@ -4411,7 +4411,7 @@ function renderHybrid() {
     $("h-mpg").value = cfg.hybMpg;
     $("hv-mpg").textContent = cfg.hybMpg + " mpg";
     $("h-ppl").value = cfg.hybPetrol;
-    $("hv-ppl").textContent = cfg.hybPetrol + "p/litre";
+    $("hv-ppl").textContent = cfg.hybPetrol.toFixed(1) + "p/litre";
   }
 }
 function hSlider(key, label, min, max, step, get, set, fmt) {
@@ -4420,7 +4420,7 @@ function hSlider(key, label, min, max, step, get, set, fmt) {
   el.innerHTML = `<label for="h-${key}">${label}<output id="hv-${key}"></output></label><div class="adjust"><button type="button" aria-label="Decrease ${label}">−</button><input id="h-${key}" type="range" min="${min}" max="${max}" step="${step}"><button type="button" aria-label="Increase ${label}">+</button></div>`;
   $("hybridControls").append(el);
   const input = el.querySelector("input"), bs = el.querySelectorAll("button");
-  const change = (v) => { set(Math.max(min, Math.round(v))); renderHybrid(); saveSettings(); };
+  const change = (v) => { set(Math.max(min, Math.round((Math.round(v / step) * step) * 100) / 100)); renderHybrid(); saveSettings(); };
   input.oninput = () => change(+input.value);
   [bs[0], bs[1]].forEach((btn, k) => {
     const dir = k ? 1 : -1;
@@ -4437,8 +4437,8 @@ cfg.hybMpg = Math.max(20, Math.min(80, cfg.hybMpg));
 hSlider("total", "Total miles", 0, 500, 1, () => hybrid.total, (v) => (hybrid.total = v), (v) => v + " mi");
 hSlider("ele", "Electric miles", 0, 250, 1, () => hybrid.ele, (v) => (hybrid.ele = v), (v) => v + " mi");
 hSlider("mpg", "Petrol economy", 20, 80, 1, () => cfg.hybMpg, (v) => (cfg.hybMpg = Math.min(80, v)), (v) => v + " mpg");
-cfg.hybPetrol = Math.max(100, Math.min(200, cfg.hybPetrol));
-hSlider("ppl", "Petrol price", 100, 200, 1, () => cfg.hybPetrol, (v) => (cfg.hybPetrol = Math.min(200, v)), (v) => v + "p/litre");
+cfg.hybPetrol = Math.max(120, Math.min(200, cfg.hybPetrol));
+hSlider("ppl", "Petrol price", 120, 200, 0.1, () => cfg.hybPetrol, (v) => (cfg.hybPetrol = Math.min(200, v)), (v) => v.toFixed(1) + "p/litre");
 renderHybrid();
 
 let curTab = 0;
