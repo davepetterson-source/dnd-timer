@@ -440,7 +440,7 @@ body{min-height:100dvh;background:none!important;}
     const silent=!faves&&!alarms&&!music; /* nothing allowed through = fully silent */
     const delayed=begins-now>=60000;
     const from=Math.max(now,begins);
-    return {label:preset||'Timer',startMs:delayed?begins:0,minutes:Math.max(1,Math.round((ends-from)/60000)),
+    return {label:preset||'Timer',startMs:delayed?begins:0,minutes:Math.max(1,Math.floor((ends-Math.floor(from/60000)*60000)/60000+1e-6)),
       mode:silent?'silent':'dnd',music:!!music,faves:silent?false:(window.kqAny&&kqAny()?2:!!faves),alarms:!!alarms,
       startMin:-1,repeat:[false,false,false,false,false,false,false]};
   }
