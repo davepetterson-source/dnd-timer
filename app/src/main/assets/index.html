@@ -2827,7 +2827,6 @@ const specs = [
   ["mileage", "homeMileRate", "Home-charged miles", 0, 50, 0.1, (v) => pence(v) + "/mile"],
   ["mileage", "publicMileRate", "Public-charged miles", 0, 50, 0.1, (v) => pence(v) + "/mile"],
   ["hybrid", "hybClaim", "Claim per mile", 10, 50, 0.5, (v) => pence(v) + "/mile"],
-  ["hybrid", "hybMpg", "Petrol economy", 20, 80, 1, (v) => v.toFixed(0) + " mpg"],
   ["hybrid", "hybPetrol", "Petrol price", 100, 200, 0.5, (v) => v.toFixed(1) + "p/litre"],
   ["hybrid", "hybNight", "Charge per night", 5, 14.4, 0.1, (v) => v.toFixed(1) + " kWh"],
 ];
@@ -4382,7 +4381,7 @@ try {
   for (const k of ["total", "ele"]) if (Number.isFinite(hs[k])) hybrid[k] = Math.max(0, hs[k]);
 } catch (e) {}
 function renderHybrid() {
-  hybrid.total = Math.max(0, Math.min(1000, hybrid.total));
+  hybrid.total = Math.max(0, Math.min(500, hybrid.total));
   hybrid.ele = Math.max(0, Math.min(hybrid.total, hybrid.ele));
   try { localStorage.setItem(hybridKey, JSON.stringify(hybrid)); } catch (e) {}
   const tot = hybrid.total, ele = hybrid.ele, pet = tot - ele;
@@ -4409,30 +4408,33 @@ function renderHybrid() {
     $("h-ele").value = ele;
     $("hv-total").textContent = Math.round(tot) + " mi";
     $("hv-ele").textContent = Math.round(ele) + " mi";
+    $("h-mpg").value = cfg.hybMpg;
+    $("hv-mpg").textContent = cfg.hybMpg + " mpg";
   }
 }
-function hSlider(key, label, max) {
+function hSlider(key, label, min, max, step, get, set, fmt) {
   const el = document.createElement("div");
   el.className = "jcontrol";
-  el.innerHTML = `<label for="h-${key}">${label}<output id="hv-${key}"></output></label><div class="adjust"><button type="button" aria-label="Decrease ${label}">−</button><input id="h-${key}" type="range" min="0" max="${max}" step="1"><button type="button" aria-label="Increase ${label}">+</button></div>`;
+  el.innerHTML = `<label for="h-${key}">${label}<output id="hv-${key}"></output></label><div class="adjust"><button type="button" aria-label="Decrease ${label}">−</button><input id="h-${key}" type="range" min="${min}" max="${max}" step="${step}"><button type="button" aria-label="Increase ${label}">+</button></div>`;
   $("hybridControls").append(el);
   const input = el.querySelector("input"), bs = el.querySelectorAll("button");
-  const field = key === "total" ? "total" : "ele";
-  const change = (v) => { hybrid[field] = Math.round(v); renderHybrid(); };
+  const change = (v) => { set(Math.max(min, Math.round(v))); renderHybrid(); saveSettings(); };
   input.oninput = () => change(+input.value);
   [bs[0], bs[1]].forEach((btn, k) => {
     const dir = k ? 1 : -1;
     let wait = 0, iv = 0, n = 0;
-    const tick = () => { change(hybrid[field] + dir * (n < 6 ? 1 : n < 14 ? 5 : 20)); n++; };
+    const tick = () => { change(get() + dir * step * (n < 6 ? 1 : n < 14 ? 5 : 20)); n++; };
     const stop = () => { clearTimeout(wait); clearInterval(iv); };
-    btn.onclick = (e) => { if (e.detail === 0) change(hybrid[field] + dir); };
+    btn.onclick = (e) => { if (e.detail === 0) change(get() + dir * step); };
     btn.addEventListener("pointerdown", () => { stop(); n = 0; tick(); wait = setTimeout(() => (iv = setInterval(tick, 90)), 380); });
     ["pointerup", "pointercancel", "pointerleave"].forEach((ev) => btn.addEventListener(ev, stop));
     btn.addEventListener("contextmenu", (e) => e.preventDefault());
   });
 }
-hSlider("total", "Total miles", 1000);
-hSlider("ele", "Electric miles", 1000);
+cfg.hybMpg = Math.max(20, Math.min(80, cfg.hybMpg));
+hSlider("total", "Total miles", 0, 500, 1, () => hybrid.total, (v) => (hybrid.total = v), (v) => v + " mi");
+hSlider("ele", "Electric miles", 0, 500, 1, () => hybrid.ele, (v) => (hybrid.ele = v), (v) => v + " mi");
+hSlider("mpg", "Petrol economy", 20, 80, 1, () => cfg.hybMpg, (v) => (cfg.hybMpg = Math.min(80, v)), (v) => v + " mpg");
 renderHybrid();
 
 let curTab = 0;
