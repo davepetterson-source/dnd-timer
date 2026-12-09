@@ -711,9 +711,11 @@ final class Dnd {
         }
         String icons = allowed.length() > 0 ? allowed.toString() : "\uD83D\uDD07 Muted";
         // Name on the first line; times and the allowed-through icons share the second, so both show without expanding.
+        // a waiting schedule says which day it will switch on, e.g. "Thu 18:45–20:30"
+        String day = scheduled ? new SimpleDateFormat("EEE", Locale.getDefault()).format(new Date(start)) + " " : "";
         String times = end == 0
-                ? "From " + f.format(new Date(start))
-                : f.format(new Date(start)) + "\u2013" + f.format(new Date(end));
+                ? day + "From " + f.format(new Date(start))
+                : day + f.format(new Date(start)) + "\u2013" + f.format(new Date(end));
         String body = what + "\n" + times + "  " + icons;
 
         PendingIntent open = PendingIntent.getActivity(c, 2, new Intent(c, MainActivity.class)
