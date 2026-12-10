@@ -711,8 +711,10 @@ final class Dnd {
         }
         String icons = allowed.length() > 0 ? allowed.toString() : "\uD83D\uDD07 Muted";
         // Name on the first line; times and the allowed-through icons share the second, so both show without expanding.
-        // a waiting schedule says which day it will switch on, e.g. "Thu 18:45–20:30"
-        String day = scheduled ? new SimpleDateFormat("EEE", Locale.getDefault()).format(new Date(start)) + " " : "";
+        // a waiting schedule says which day it will switch on (e.g. "Thu 18:45–20:30") unless that day is today
+        SimpleDateFormat dayKey = new SimpleDateFormat("yyyyMMdd", Locale.getDefault());
+        boolean notToday = scheduled && !dayKey.format(new Date(start)).equals(dayKey.format(new Date()));
+        String day = notToday ? new SimpleDateFormat("EEE", Locale.getDefault()).format(new Date(start)) + " " : "";
         String times = end == 0
                 ? day + "From " + f.format(new Date(start))
                 : day + f.format(new Date(start)) + "\u2013" + f.format(new Date(end));
