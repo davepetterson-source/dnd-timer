@@ -67,6 +67,7 @@ final class Dnd {
     static final String KEY_SCHEDS = "schedList";      // JSON array of the repeating schedules from the page
     static final String KEY_SCHED_AUTO = "schedAuto";  // the waiting start came from that list
     private static final String KEY_SKIP = "schedSkip";
+    private static final String KEY_SKIP_NAME = "schedSkipName";
     static final String KEY_SCHED_ONCE = "schedOnce";   // key of a one-off schedule waiting in the slot
     static final String KEY_DONE = "schedDone";         // one-off schedules that have run; the page switches them off   // start time the user cancelled; the list picks the next one
     private static final String CHANNEL = "kipquiet_running";
@@ -198,7 +199,7 @@ final class Dnd {
             int cats = NotificationManager.Policy.PRIORITY_CATEGORY_MEDIA;
             int callS = NotificationManager.Policy.PRIORITY_SENDERS_ANY;
             int msgs = NotificationManager.Policy.PRIORITY_SENDERS_ANY;
-            int conv = 2; /* CONVERSATION_SENDERS_NONE */
+            int conv = 3; /* CONVERSATION_SENDERS_NONE */
             if (mode == SILENT) {
                 cats = (music ? NotificationManager.Policy.PRIORITY_CATEGORY_MEDIA : 0)
                         | (alarms == 1 ? NotificationManager.Policy.PRIORITY_CATEGORY_ALARMS : 0);
@@ -212,7 +213,7 @@ final class Dnd {
                 }
                 callS = calls == 2 ? NotificationManager.Policy.PRIORITY_SENDERS_ANY : NotificationManager.Policy.PRIORITY_SENDERS_STARRED;
                 msgs = pol.priorityMessageSenders;
-                conv = 2; /* CONVERSATION_SENDERS_NONE */
+                conv = 3; /* CONVERSATION_SENDERS_NONE */
             } else if (mode == DND) {
                 cats = pol.priorityCategories | NotificationManager.Policy.PRIORITY_CATEGORY_MEDIA;
                 callS = pol.priorityCallSenders;
@@ -254,11 +255,12 @@ final class Dnd {
             return false;
         }
         NotificationManager.Policy pol = nm.getNotificationPolicy();
-        int mode = p.getInt(KEY_MODE, DND);
+        // nothing let through = total silence; anything allowed (calls especially) needs Do Not Disturb rules
+        int mode = (calls <= 0 && alarms != 1 && !music) ? SILENT : DND;
         int cats;
         int callS = NotificationManager.Policy.PRIORITY_SENDERS_ANY;
         int msgs = pol.priorityMessageSenders;
-        int conv = 2; /* CONVERSATION_SENDERS_NONE */
+        int conv = 3; /* CONVERSATION_SENDERS_NONE */
         if (mode == SILENT) {
             cats = (music ? NotificationManager.Policy.PRIORITY_CATEGORY_MEDIA : 0)
                     | (alarms == 1 ? NotificationManager.Policy.PRIORITY_CATEGORY_ALARMS : 0);
@@ -279,8 +281,20 @@ final class Dnd {
             nm.setNotificationPolicy(policy(cats, callS, msgs, pol.suppressedVisualEffects, conv));
             nm.setInterruptionFilter(NotificationManager.INTERRUPTION_FILTER_PRIORITY);
         }
-        p.edit().putBoolean(KEY_POLICY_CHANGED, true).putBoolean(KEY_MUSIC, music)
+        p.edit().putBoolean(KEY_POLICY_CHANGED, true).putBoolean(KEY_MUSIC, music).putInt(KEY_MODE, mode)
                 .putInt(KEY_RUN_CALLS, calls).putInt(KEY_RUN_ALARMS, alarms).apply();
+        showNotification(c);
+        return true;
+    }
+
+    /** Move the end of the running timer (Extend) without switching Do Not Disturb off and on. */
+    static boolean extendTo(Context c, long end) {
+        SharedPreferences p = prefs(c);
+        if (!p.getBoolean(KEY_ACTIVE, false) || end <= System.currentTimeMillis()) {
+            return false;
+        }
+        p.edit().putLong(KEY_END, end).apply();
+        schedule(c, end, pending(c));
         showNotification(c);
         return true;
     }
@@ -305,7 +319,8 @@ final class Dnd {
     static void stop(Context c) {
         SharedPreferences p = prefs(c);
         if (!p.getBoolean(KEY_ACTIVE, false) && p.getBoolean(KEY_SCHED, false) && p.getBoolean(KEY_SCHED_AUTO, false)) {
-            p.edit().putLong(KEY_SKIP, p.getLong(KEY_SCHED_START, 0)).apply();   // cancelled one night only
+            p.edit().putLong(KEY_SKIP, p.getLong(KEY_SCHED_START, 0))
+                    .putString(KEY_SKIP_NAME, p.getString(KEY_SCHED_LABEL, "")).apply();   // cancelled one night only
             markOnceDone(c);
         }
         stopInner(c);
@@ -435,7 +450,7 @@ final class Dnd {
     static void setSchedules(Context c, String json) {
         SharedPreferences p = prefs(c);
         String before = p.getString(KEY_SCHEDS, "[]");
-        p.edit().putString(KEY_SCHEDS, json).remove(KEY_SKIP).apply();
+        p.edit().putString(KEY_SCHEDS, json).apply();   // a cancelled night stays cancelled when other schedules are edited
         startIfInWindow(c, before, json);
         rearmList(c, true);
     }
@@ -522,13 +537,19 @@ final class Dnd {
         long bestAt = 0;
         try {
             org.json.JSONArray arr = new org.json.JSONArray(p.getString(KEY_SCHEDS, "[]"));
-            long base = Math.max(System.currentTimeMillis(), p.getLong(KEY_SKIP, 0));
+            long now = System.currentTimeMillis();
+            long skip = p.getLong(KEY_SKIP, 0);
+            String skipName = p.getString(KEY_SKIP_NAME, null);
             for (int i = 0; i < arr.length(); i++) {
                 org.json.JSONObject o = arr.getJSONObject(i);
                 if (!o.optBoolean("enabled", true)) {
                     continue;
                 }
-                long at = nextOccurrence(o, base);
+                long at = nextOccurrence(o, now);
+                // only the one start that was cancelled is passed over (all schedules, if the name is unknown)
+                if (at > 0 && at == skip && (skipName == null || skipName.equals(o.optString("name", "Quiet Time")))) {
+                    at = nextOccurrence(o, skip);
+                }
                 if (at > 0 && (best == null || at < bestAt)) {
                     best = o;
                     bestAt = at;

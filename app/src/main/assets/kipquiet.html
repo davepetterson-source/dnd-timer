@@ -143,7 +143,7 @@ function release(e){if(!drag||e.pointerId!==drag.id)return;let d=drag;drag=null;
 el.addEventListener('wheel',e=>{e.preventDefault();let now=performance.now();if(now-lastWheel>180)carry=0;lastWheel=now;carry+=e.deltaY*(e.deltaMode===1?16:e.deltaMode===2?el.clientHeight:1);if(Math.abs(carry)>=18){let steps=Math.trunc(carry/18);carry-=steps*18;let i=clamp(Math.round(w.pos)+steps);set(id,i);change(values[w.loop?wrap(i):i]);}},{passive:false});
 el.addEventListener('keydown',e=>{if(['ArrowUp','ArrowDown','PageUp','PageDown','Home','End'].includes(e.key)){e.preventDefault();let i=clamp(e.key==='Home'?0:e.key==='End'?values.length-1:w.index+({ArrowUp:-1,ArrowDown:1,PageUp:-12,PageDown:12}[e.key]||0));set(id,i);change(values[w.loop?wrap(i):i]);}});w.cancel=()=>cancelAnimationFrame(frame);return w}
 function rowHeight(w){return w.el.clientHeight*(w.el.closest(".mobile-timer")?.21:.32)||30}function highlight(w,i){w.index=i;w.pos=i;projectWheel(w)}function set(id,i){let w=wheels[id];w.cancel?.();i=w.loop?((Math.round(i)%w.values.length)+w.values.length)%w.values.length:Math.max(0,Math.min(w.values.length-1,Math.round(i)));highlight(w,i)}function projectWheel(w){let mid=Math.round(w.pos),row=rowHeight(w);let mv=w.loop?((mid%w.values.length)+w.values.length)%w.values.length:mid;w.el.setAttribute('aria-valuenow',w.values[mv]);w.el.setAttribute('aria-valuetext',w.format(w.values[mv]));for(let j=0;j<7;j++){let i=mid+j-3,n=w.el.children[j],d=i-w.pos,a=d*.64;let vi=w.loop?((i%w.values.length)+w.values.length)%w.values.length:i;let visible=(w.loop||(i>=0&&i<w.values.length))&&Math.abs(d)<2.65;n.style.visibility=visible?'visible':'hidden';if(!visible)continue;n.textContent=w.format(w.values[vi]);n.classList.toggle('active',i===mid);n.style.height=row+'px';n.style.transform=`translateY(calc(-50% + ${Math.sin(a*.75)*row/.48}px)) rotateX(${-a*180/Math.PI*.36}deg) scale(${1-.035*Math.abs(Math.sin(a))})`;n.style.opacity=String(Math.max(.0,Math.cos(a*.55)* (i===mid?1:Math.min(.92,(2.65-Math.abs(d))*2.7)))); }}
-function clock(){let n=new Date();if(!ends)refreshQuickBase(); $('topClock').textContent=pad(n.getHours())+':'+pad(n.getMinutes());$('date').textContent=n.toLocaleDateString('en-GB',{weekday:'short',day:'numeric',month:'short'});let target=ends?(Date.now()<begins?begins:ends):0;let sec=Math.max(0,Math.ceil((target-Date.now())/1000));$('clock').textContent=ends?pad(Math.floor(sec/3600))+':'+pad(Math.floor(sec/60)%60):$('topClock').textContent;if(ends){if(Date.now()<begins){$('status').textContent=`Starts in ${Math.floor(sec/60)}m ${pad(sec%60)}s`;}else if(Date.now()<ends){$('status').textContent=`Timer running · ${Math.floor(sec/60)}m ${pad(sec%60)}s remaining`;}else{ends=0;begins=0;$('status').textContent='Timer finished';button();}}}
+function clock(){let n=new Date();if(!ends)refreshQuickBase(); $('topClock').textContent=pad(n.getHours())+':'+pad(n.getMinutes());$('date').textContent=n.toLocaleDateString('en-GB',{weekday:'short',day:'numeric',month:'short'});let target=ends?(Date.now()<begins?begins:ends):0;let sec=Math.max(0,Math.ceil((target-Date.now())/1000));if(!ends)$('clock').textContent=$('topClock').textContent;if(ends){if(Date.now()<begins){$('status').textContent=`Starts in ${Math.floor(sec/60)}m ${pad(sec%60)}s`;}else if(Date.now()<ends){$('status').textContent=`Timer running · ${Math.floor(sec/60)}m ${pad(sec%60)}s remaining`;}else{ends=0;begins=0;$('status').textContent='Timer finished';button();}}}
 function button(){$('startText').textContent=(ends?'Stop ':'Start ')+preset+' Timer';$('start').classList.toggle('running',!!ends)}
 function refreshQuickBase(){let minute=Math.floor(Date.now()/60000);if(base===minute)return;base=minute;if(quickFinishTarget){let diff=quickFinishTarget/60000-base;if(diff>=1&&diff<=1440){duration=diff;set('duration',diff-1);set('finish',diff-1);return}quickFinishTarget=0;duration=1;set('duration',0);set('finish',0)}else projectWheel(wheels.finish)}
 function fromDuration(v){quickFinishTarget=0;duration=v;if(!ends)base=Math.floor(Date.now()/60000);set('finish',v-1)}
@@ -467,7 +467,7 @@ body{min-height:100dvh;background:none!important;}
       }else if(local&&nat){
         nativeSeen=true;
         if(Math.abs(ends-st.endsAt)>5000&&Math.abs(ends-armedEnds)>5000){ // time extended in the page
-          NK.disarm();arm();
+          if(NK.extendTo&&NK.extendTo(String(Math.round(ends)))){armedEnds=ends}else{NK.disarm();arm();}
         }
       }else nativeSeen=false;
     } finally { busy=false; }
@@ -657,12 +657,24 @@ b.onclick=()=>{app.classList.toggle('browse');b.setAttribute('aria-label',app.cl
 document.body.append(b);setInterval(()=>{const c=document.getElementById('clock'),t=document.getElementById('rbTime');if(c&&t)t.textContent=c.textContent},500);
 function leave(){if(!app.classList.contains('browse'))return;app.classList.remove('browse')}
 new MutationObserver(()=>{if(!app.classList.contains('active'))leave()}).observe(app,{attributes:true,attributeFilter:['class']});
-document.addEventListener('visibilitychange',()=>{if(!document.hidden)leave()});window.addEventListener('pageshow',leave);window.addEventListener('focus',leave);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)leave()});window.addEventListener('pageshow',leave);window.__kqResume=leave;
 document.addEventListener('click',e=>{if(e.target.closest('.panel .preset'))setTimeout(leave,0)},true)})()
 </script>
 <script>
 /* Starting something new from the menu while a timer runs replaces the running one (the Start button normally toggles, i.e. stops). */
 (function(){const app=document.querySelector('.app'),sb=document.getElementById('start');if(!app||!sb)return;const o=sb.onclick;
 sb.onclick=function(){const replacing=app.classList.contains('browse');o.apply(this,arguments);if(replacing){o.apply(this,arguments);app.classList.remove('browse')}}})()
+</script>
+<script>
+/* Phone Back button: step back one screen; only leave the app from the home screen. */
+window.__kqBack=function(){try{
+const open=[...document.querySelectorAll('dialog')].filter(d=>d.open);
+if(open.length){const d=open[open.length-1];
+ if(d.id==='dialog'&&d.classList.contains('editing')){const c=document.getElementById('scClose');if(c){c.click();return true}}
+ const h=document.getElementById('histBack');if(h&&h.offsetParent&&d.contains(h)){h.click();return true}
+ d.close();return true}
+const app=document.querySelector('.app');
+if(app&&app.classList.contains('browse')){app.classList.remove('browse');return true}
+}catch(_){}return false};
 </script>
 </html>

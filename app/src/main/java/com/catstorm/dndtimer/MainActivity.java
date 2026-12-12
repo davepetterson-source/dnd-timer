@@ -72,6 +72,8 @@ public class MainActivity extends Activity {
         Dnd.expireIfDue(this);
         if (web != null) {
             web.onResume();
+            // coming back to the app always shows the running clock, not the menu
+            web.evaluateJavascript("window.__kqResume && window.__kqResume()", null);
         }
     }
 
@@ -181,6 +183,15 @@ public class MainActivity extends Activity {
         @JavascriptInterface
         public boolean updateRun(int calls, int alarms, boolean music) {
             return Dnd.updateRun(MainActivity.this, calls, alarms, music);
+        }
+
+        @JavascriptInterface
+        public boolean extendTo(String endMs) {
+            try {
+                return Dnd.extendTo(MainActivity.this, Long.parseLong(endMs.trim()));
+            } catch (Exception e) {
+                return false;
+            }
         }
 
         @JavascriptInterface
