@@ -677,4 +677,16 @@ const app=document.querySelector('.app');
 if(app&&app.classList.contains('browse')){app.classList.remove('browse');return true}
 }catch(_){}return false};
 </script>
+<style>
+/* Manage Schedules: the name sits on one line across the top of the card, details underneath */
+#scheduleList .schedule-card{display:grid!important;grid-template-columns:52px 1fr 72px;grid-template-rows:auto auto auto auto;column-gap:12px;row-gap:0;align-items:center;padding-top:10px!important;padding-bottom:10px!important;min-height:0!important;height:auto!important}
+#scheduleList .schedule-card .schedule-main{display:contents!important}
+#scheduleList .schedule-card .schedule-main>b{grid-column:1/-1;grid-row:1;font-size:20px!important;line-height:1.15;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-align:left;margin:0 0 4px;padding-left:10px}
+#scheduleList .schedule-card .schedule-icon{grid-column:1;grid-row:2/5;align-self:center}
+#scheduleList .schedule-card .schedule-main>small{grid-column:2;text-align:left}
+#scheduleList .schedule-card .schedule-main>small:nth-of-type(1){grid-row:2}
+#scheduleList .schedule-card .schedule-main>small:nth-of-type(2){grid-row:3}
+#scheduleList .schedule-card .schedule-flags{grid-column:2;grid-row:4;margin-top:2px}
+#scheduleList .schedule-card .schedule-switch{grid-column:3;grid-row:2/5;align-self:center}
+</style>
 </html>
