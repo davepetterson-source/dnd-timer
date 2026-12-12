@@ -446,6 +446,25 @@ final class Dnd {
         rearmList(c, false);
     }
 
+    /** Opening the app: make sure a running or waiting timer still has its notification and its alarm. */
+    static void refresh(Context c) {
+        expireIfDue(c);
+        SharedPreferences p = prefs(c);
+        if (p.getBoolean(KEY_ACTIVE, false)) {
+            long end = p.getLong(KEY_END, 0);
+            if (end > System.currentTimeMillis()) {
+                schedule(c, end, pending(c));
+            }
+            showNotification(c);
+        } else if (p.getBoolean(KEY_SCHED, false)) {
+            long st = p.getLong(KEY_SCHED_START, 0);
+            if (st > System.currentTimeMillis()) {
+                schedule(c, st, pendingBegin(c));
+            }
+            showNotification(c);
+        }
+    }
+
     /** The page hands over its list of repeating schedules; the phone then starts them by itself. */
     static void setSchedules(Context c, String json) {
         SharedPreferences p = prefs(c);

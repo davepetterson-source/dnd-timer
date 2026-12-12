@@ -69,7 +69,7 @@ public class MainActivity extends Activity {
     @Override
     protected void onResume() {
         super.onResume();
-        Dnd.expireIfDue(this);
+        Dnd.refresh(this);
         if (web != null) {
             web.onResume();
             // coming back to the app always shows the running clock, not the menu
