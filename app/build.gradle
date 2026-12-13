@@ -12,6 +12,7 @@ android {
         targetSdk 34
         versionCode = Integer.parseInt(System.getenv('GITHUB_RUN_NUMBER') ?: '1')
         versionName '1.0'
+        buildConfigField 'String', 'BUILD_DATE', '"' + new Date().format('d MMM yyyy, HH:mm', TimeZone.getTimeZone('Europe/London')) + '"'
     }
 
     // Fixed signing key so every build installs as an update over the last one.
@@ -26,6 +27,10 @@ android {
     buildTypes {
         debug { signingConfig signingConfigs.kipquiet }
         release { signingConfig signingConfigs.kipquiet }
+    }
+
+    buildFeatures {
+        buildConfig true
     }
 
     compileOptions {

@@ -104,6 +104,11 @@ public class MainActivity extends Activity {
 
     /** Called from the screens' JavaScript. Methods run on a background thread. */
     private class Bridge {
+        @JavascriptInterface
+        public String version() {
+            return "Build " + BuildConfig.VERSION_CODE + " \u00b7 " + BuildConfig.BUILD_DATE;
+        }
+
 
         @JavascriptInterface
         public String arm(String json) {
