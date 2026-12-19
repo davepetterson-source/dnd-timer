@@ -2817,7 +2817,7 @@ render();
 
 const pence = (v) => +v.toFixed(1) + "p";
 const specs = [
-  ["vehicle", "battery", "Usable battery capacity", 8, 150, 1, (v) => v.toFixed(0) + " kWh"],
+  ["vehicle", "battery", "Usable battery capacity", 8, 150, 0.1, (v) => v.toFixed(1) + " kWh"],
   ["vehicle", "eff", "Driving efficiency", 1, 6, 0.1, (v) => v.toFixed(1) + " mi/kWh"],
   ["vehicle", "kw", "Home charger power", 1, 22, 0.1, (v) => v.toFixed(1) + " kW"],
   ["vehicle", "chargeEff", "Charging efficiency", 70, 100, 1, (v) => v.toFixed(0) + "%"],
