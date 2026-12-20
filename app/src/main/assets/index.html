@@ -1988,6 +1988,11 @@ dialog .settings-head{position:sticky;top:-18px;z-index:6;margin:-18px -18px 10p
 
 /* ---------- Hybrid page ---------- */
 .app-tabs button{font-size:13px;padding:7px 1px}
+.app-tabs button[hidden],.settings-tabs button[hidden]{display:none!important}
+.cartype{display:flex;align-items:center;gap:6px;margin:8px 0 0;background:#071c1c;padding:4px;border-radius:12px}
+.cartype span{flex:0 0 auto;padding:0 10px;color:#a9c9c4;font:650 14px system-ui}
+.cartype button{flex:1;border:0;border-radius:9px;padding:10px 3px;background:0 0;color:#a7c2bd;font:700 14px system-ui}
+.cartype button[aria-pressed="true"]{background:#14684f;color:#fff}
 #settingsPage .settings-tabs{grid-template-columns:repeat(5,1fr)}
 #settingsPage .settings-tabs button{font-size:11.5px;padding:10px 1px}
 .hybrid-page{display:flex;flex-direction:column;gap:clamp(8px,1.5dvh,14px);flex:1 0 auto;min-width:0}
@@ -2155,6 +2160,11 @@ dialog .settings-head{position:sticky;top:-18px;z-index:6;margin:-18px -18px 10p
     <button type="button" class="jsave" id="logReport">Month report</button>
   </section>
 <section id="settingsPage" hidden>
+  <div class="cartype" role="group" aria-label="Car type">
+    <span>Car type</span>
+    <button type="button" id="carElectric" aria-pressed="true">Electric</button
+    ><button type="button" id="carHybrid" aria-pressed="false">Hybrid</button>
+  </div>
   <div class="settings-tabs" role="tablist">
     <button role="tab" data-page="vehicle" aria-selected="true">Vehicle</button
     ><button role="tab" data-page="tariff" aria-selected="false">Tariff</button
@@ -2273,6 +2283,7 @@ const defaults = {
   hybMpg: 50, // hybrid: petrol miles per gallon
   hybPetrol: 140, // hybrid: petrol price p/litre
   hybNight: 9.5, // hybrid: kWh from the wall for one overnight charge
+  hybridMode: 0, // car type: 0 = electric (all tabs), 1 = hybrid (Hybrid tab only)
 };
 let cfg = { ...defaults };
 const storageKey = "tonights-charge-settings-v1";
@@ -4482,6 +4493,29 @@ $("journeyTab").onclick = () => tab(1);
 $("logTab").onclick = () => tab(2);
 $("settingsTab").onclick = () => tab(3);
 $("hybridTab").onclick = () => tab(4);
+function applyCarType(initial) {
+  const hy = cfg.hybridMode === 1;
+  for (const id of ["chargeTab", "journeyTab", "logTab"]) $(id).hidden = hy;
+  $("hybridTab").hidden = !hy;
+  $("carElectric").setAttribute("aria-pressed", !hy);
+  $("carHybrid").setAttribute("aria-pressed", hy);
+  const subs = [...document.querySelectorAll(".settings-tabs button")];
+  let shown = 0, firstShown = null, selectedHidden = false;
+  for (const b of subs) {
+    const pg = b.dataset.page;
+    const hide = hy ? pg !== "tariff" && pg !== "hybrid" : pg === "hybrid";
+    b.hidden = hide;
+    if (!hide) { shown++; if (!firstShown) firstShown = b; }
+    else if (b.getAttribute("aria-selected") === "true") selectedHidden = true;
+  }
+  document.querySelector(".settings-tabs").style.gridTemplateColumns = "repeat(" + shown + ",1fr)";
+  if (selectedHidden && firstShown) firstShown.click();
+  if (hy && (initial || curTab === 0 || curTab === 1 || curTab === 2)) tab(initial ? 4 : 3);
+  if (!hy && (curTab === 4)) tab(initial ? 0 : 3);
+}
+$("carElectric").onclick = () => { cfg.hybridMode = 0; saveSettings(); applyCarType(false); };
+$("carHybrid").onclick = () => { cfg.hybridMode = 1; saveSettings(); applyCarType(false); };
+applyCarType(true);
 $("resetBtn").onclick = () => {
   journey.miles = 0;
   journey.cheap = 0;
