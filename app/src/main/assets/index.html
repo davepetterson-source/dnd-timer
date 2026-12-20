@@ -2027,6 +2027,7 @@ body.hy .vstats,body.hy #vehiclePanel .settings-hint{display:none}
 .hcard b{display:block;font-size:clamp(15px,4.3vw,18px)}
 .hcard small{display:block;font-size:12px;color:#a9c9c4}
 @media (max-height:880px){.hybrid-page{gap:6px}.hybrid-page .jcontrol{padding:6px 10px}.hybrid-page .adjust{margin-top:3px}.hybrid-page .jcontrol input{height:28px}.hybrid-page .jcontrol button{min-height:38px;min-width:40px}.hybrid-page .journey-hero{padding:8px}.hybrid-page .journey-hero .jline{margin-top:12px}.hbar{height:24px;line-height:24px}}
+@media (max-height:740px){.hybrid-page .jcontrol{padding:3px 10px}.hybrid-page .jcontrol label{font-size:15px}.hybrid-page .jcontrol button{min-height:32px}.hybrid-page .jcontrol input{height:24px}.hybrid-page .adjust{margin-top:1px}.hybrid-page .journey-hero .jline{margin-top:6px}.hybrid-page .hcmp{padding:4px 10px}}
 .app:has(#hybridPage:not([hidden]))>.app-tabs,.app:has(#hybridPage:not([hidden]))>header{flex:0 0 auto}
 </style>
 </head>
@@ -2156,6 +2157,7 @@ body.hy .vstats,body.hy #vehiclePanel .settings-hint{display:none}
       <div class="r"><span id="hC1" style="color:#55f9b5"></span><span id="hC2" style="color:#ffbc75"></span></div>
       <b id="hC3"></b>
       <small id="hC4"></small>
+      <small id="hC5"></small>
     </div>
   </section>
   <section id="logPage" class="log-page" hidden>
@@ -4426,6 +4428,7 @@ function renderHybrid() {
   $("hC3").textContent = diff >= 0 ? "Peak electric is " + diff.toFixed(1) + "p a mile cheaper" : "Petrol is " + (-diff).toFixed(1) + "p a mile cheaper";
   $("hC3").style.color = diff >= 0 ? "#50f5ad" : "#ffbc75";
   $("hC4").textContent = "Petrol would need to be " + ((peakPerMi * cfg.hybMpg) / 4.546).toFixed(1) + "p/litre to match peak charging";
+  $("hC5").textContent = "Public charging would need to be under " + (petPerMi * wallMi).toFixed(1) + "p/kWh to match petrol";
   const pe = tot ? (ele / tot) * 100 : 0;
   $("hBarE").style.width = pe + "%";
   $("hBarP").style.width = 100 - pe + "%";
