@@ -1995,6 +1995,10 @@ dialog .settings-head{position:sticky;top:-18px;z-index:6;margin:-18px -18px 10p
 .afrbox small{display:block;font-size:12px;color:#a9c9c4;margin:2px 0 8px}
 .afrbox button{width:100%;border:1px solid #3a7a6a;background:#14684f;color:#fff;border-radius:10px;padding:11px;font:700 14px system-ui}
 body.hy .vstats,body.hy #vehiclePanel .settings-hint{display:none}
+.cartype.once{margin:26px 0 0;padding:0;background:0 0;gap:8px}
+.cartype.once span{padding:0;font:600 12px system-ui;color:#6f8f89;flex:1}
+.cartype.once button{flex:0 0 auto;padding:6px 12px;font:600 12px system-ui;color:#6f8f89;border:1px solid #234a43;border-radius:8px}
+.cartype.once button[aria-pressed="true"]{background:0 0;color:#a9c9c4;border-color:#3a7a6a}
 .cartype{display:flex;align-items:center;gap:6px;margin:8px 0 0;background:#071c1c;padding:4px;border-radius:12px}
 .cartype span{flex:0 0 auto;padding:0 10px;color:#a9c9c4;font:650 14px system-ui}
 .cartype button{flex:1;border:0;border-radius:9px;padding:10px 3px;background:0 0;color:#a7c2bd;font:700 14px system-ui}
@@ -2177,11 +2181,6 @@ body.hy .vstats,body.hy #vehiclePanel .settings-hint{display:none}
     <button type="button" class="jsave" id="logReport">Month report</button>
   </section>
 <section id="settingsPage" hidden>
-  <div class="cartype" role="group" aria-label="Car type">
-    <span>Car type</span>
-    <button type="button" id="carElectric" aria-pressed="true">Electric</button
-    ><button type="button" id="carHybrid" aria-pressed="false">Hybrid</button>
-  </div>
   <div class="settings-tabs" role="tablist">
     <button role="tab" data-page="vehicle" aria-selected="true">Vehicle</button
     ><button role="tab" data-page="tariff" aria-selected="false">Tariff</button
@@ -2228,6 +2227,11 @@ body.hy .vstats,body.hy #vehiclePanel .settings-hint{display:none}
     <div id="hybridControls2"></div>
     <div class="setting-summary">Hybrid page: one full charge a night. Cheap-rate hours (Hours tab) times charger power decide how much is cheap, and any shortfall is charged at the peak price. Electric miles themselves are not charged for</div>
   </section>
+  <div class="cartype once" role="group" aria-label="Car type, set once">
+    <span>Car type (set once)</span>
+    <button type="button" id="carElectric" aria-pressed="true">Electric</button
+    ><button type="button" id="carHybrid" aria-pressed="false">Hybrid</button>
+  </div>
   <p class="settings-footer" id="saveStatus">Settings saved on this device</p>
 </section>
 </main>
