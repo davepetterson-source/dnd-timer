@@ -1989,6 +1989,7 @@ dialog .settings-head{position:sticky;top:-18px;z-index:6;margin:-18px -18px 10p
 /* ---------- Hybrid page ---------- */
 .app-tabs button{font-size:13px;padding:7px 1px}
 .app-tabs button[hidden],.settings-tabs button[hidden]{display:none!important}
+body.hy .evonly,body.hy .vstats,body.hy #vehiclePanel .settings-hint{display:none}
 .cartype{display:flex;align-items:center;gap:6px;margin:8px 0 0;background:#071c1c;padding:4px;border-radius:12px}
 .cartype span{flex:0 0 auto;padding:0 10px;color:#a9c9c4;font:650 14px system-ui}
 .cartype button{flex:1;border:0;border-radius:9px;padding:10px 3px;background:0 0;color:#a7c2bd;font:700 14px system-ui}
@@ -2199,7 +2200,7 @@ dialog .settings-head{position:sticky;top:-18px;z-index:6;margin:-18px -18px 10p
   </section>
   <section class="settings-panel" id="hybridPanel" hidden>
     <div id="hybridControls2"></div>
-    <div class="setting-summary">Hybrid page: one night's charge at your off-peak price from the Tariff tab. Electric miles are not charged for</div>
+    <div class="setting-summary">Hybrid page: one full charge a night. Cheap-rate hours (Hours tab) times charger power decide how much is cheap, and any shortfall is charged at the peak price. Electric miles themselves are not charged for</div>
   </section>
   <p class="settings-footer" id="saveStatus">Settings saved on this device</p>
 </section>
@@ -2282,7 +2283,6 @@ const defaults = {
   hybClaim: 27, // hybrid: p per mile claimed
   hybMpg: 50, // hybrid: petrol miles per gallon
   hybPetrol: 140, // hybrid: petrol price p/litre
-  hybNight: 9.5, // hybrid: kWh from the wall for one overnight charge
   hybridMode: 0, // car type: 0 = electric (all tabs), 1 = hybrid (Hybrid tab only)
 };
 let cfg = { ...defaults };
@@ -2839,7 +2839,6 @@ const specs = [
   ["mileage", "homeMileRate", "Home-charged miles", 0, 50, 0.1, (v) => pence(v) + "/mile"],
   ["mileage", "publicMileRate", "Public-charged miles", 0, 50, 0.1, (v) => pence(v) + "/mile"],
   ["hybrid", "hybClaim", "Claim per mile", 10, 50, 0.5, (v) => pence(v) + "/mile"],
-  ["hybrid", "hybNight", "Charge per night", 5, 14.4, 0.1, (v) => v.toFixed(1) + " kWh"],
 ];
 function syncSettings() {
   for (const [, key, , , , , fmt] of specs) {
@@ -2877,7 +2876,7 @@ function syncSettings() {
 for (const [page, key, label, min, max, step, fmt] of specs) {
   cfg[key] = Math.max(min, Math.min(max, cfg[key]));
   let el = document.createElement("div");
-  el.className = "setting";
+  el.className = key === "eff" ? "setting evonly" : "setting";
   el.innerHTML = `<label for="setting-${key}">${label}<output id="value-${key}"></output></label><div class="adjust"><button type="button" aria-label="Decrease ${label}">−</button><input type="range" id="setting-${key}" min="${min}" max="${max}" step="${step}"><button type="button" aria-label="Increase ${label}">+</button></div>`;
   $(page === "hybrid" ? "hybridControls2" : page + "Controls").append(el);
   let input = $("setting-" + key);
@@ -4398,14 +4397,16 @@ function renderHybrid() {
   const tot = hybrid.total, ele = hybrid.ele, pet = tot - ele;
   const claim = (tot * cfg.hybClaim) / 100;
   const litres = (pet / cfg.hybMpg) * 4.546, petrolCost = (litres * cfg.hybPetrol) / 100;
-  const kwh = cfg.hybNight, elecCost = (kwh * cfg.cheapRate) / 100;
+  const kwh = cfg.battery / (cfg.chargeEff / 100);
+  const cheapKwh = Math.min(kwh, (cfg.kw * cheapMinutes()) / 60), peakKwh = kwh - cheapKwh;
+  const elecCost = (cheapKwh * cfg.cheapRate + peakKwh * cfg.peakRate) / 100;
   const cost = petrolCost + elecCost, profit = claim - cost;
   $("hCost").textContent = cash(cost);
   $("hIncome").textContent = cash(claim);
   $("hProfit").textContent = cash(profit);
   $("hProfit").classList.toggle("loss", profit < 0);
   $("hE1").textContent = kwh.toFixed(1) + " kWh · " + cash(elecCost);
-  $("hE2").textContent = "one night at " + pence(cfg.cheapRate) + "/kWh";
+  $("hE2").textContent = peakKwh > 0.05 ? cheapKwh.toFixed(1) + " cheap + " + peakKwh.toFixed(1) + " peak" : "all at cheap rate";
   $("hP1").textContent = litres.toFixed(1) + " litres · " + cash(petrolCost);
   $("hP2").textContent = pet.toFixed(1) + " mi at " + cfg.hybMpg.toFixed(1) + " mpg";
   const pe = tot ? (ele / tot) * 100 : 0;
@@ -4495,6 +4496,7 @@ $("settingsTab").onclick = () => tab(3);
 $("hybridTab").onclick = () => tab(4);
 function applyCarType(initial) {
   const hy = cfg.hybridMode === 1;
+  document.body.classList.toggle("hy", hy);
   for (const id of ["chargeTab", "journeyTab", "logTab"]) $(id).hidden = hy;
   $("hybridTab").hidden = !hy;
   $("carElectric").setAttribute("aria-pressed", !hy);
@@ -4503,7 +4505,7 @@ function applyCarType(initial) {
   let shown = 0, firstShown = null, selectedHidden = false;
   for (const b of subs) {
     const pg = b.dataset.page;
-    const hide = hy ? pg !== "tariff" && pg !== "hybrid" : pg === "hybrid";
+    const hide = hy ? pg === "mileage" : pg === "hybrid";
     b.hidden = hide;
     if (!hide) { shown++; if (!firstShown) firstShown = b; }
     else if (b.getAttribute("aria-selected") === "true") selectedHidden = true;
