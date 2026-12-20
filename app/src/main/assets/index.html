@@ -1989,7 +1989,7 @@ dialog .settings-head{position:sticky;top:-18px;z-index:6;margin:-18px -18px 10p
 /* ---------- Hybrid page ---------- */
 .app-tabs button{font-size:13px;padding:7px 1px}
 .app-tabs button[hidden],.settings-tabs button[hidden]{display:none!important}
-body.hy .evonly,body.hy .vstats,body.hy #vehiclePanel .settings-hint{display:none}
+body.hy .vstats,body.hy #vehiclePanel .settings-hint{display:none}
 .cartype{display:flex;align-items:center;gap:6px;margin:8px 0 0;background:#071c1c;padding:4px;border-radius:12px}
 .cartype span{flex:0 0 auto;padding:0 10px;color:#a9c9c4;font:650 14px system-ui}
 .cartype button{flex:1;border:0;border-radius:9px;padding:10px 3px;background:0 0;color:#a7c2bd;font:700 14px system-ui}
@@ -2017,12 +2017,16 @@ body.hy .evonly,body.hy .vstats,body.hy #vehiclePanel .settings-hint{display:non
 .hbar>div{text-align:center;overflow:hidden;white-space:nowrap}
 #hBarE{background:#3fe0a0}
 #hBarP{background:#e0a63a}
+.hcmp{border:1px solid #315f55;background:linear-gradient(#12372de8,#051c1be8);border-radius:13px;padding:7px 11px;text-align:center}
+.hcmp .r{display:flex;justify-content:space-between;font-size:13px;font-weight:650}
+.hcmp b{display:block;font-size:clamp(14px,4vw,16px);margin-top:2px}
+.hcmp small{display:block;font-size:12px;color:#a9c9c4}
 .hcards{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 .hcard{border:1px solid #315f55;background:linear-gradient(#12372de8,#051c1be8);border-radius:13px;padding:8px 11px}
 .hcard span{display:block;font-size:13px;font-weight:650}
 .hcard b{display:block;font-size:clamp(15px,4.3vw,18px)}
 .hcard small{display:block;font-size:12px;color:#a9c9c4}
-@media (max-height:760px){.hybrid-page{gap:6px}.hybrid-page .jcontrol{padding:6px 10px}.hybrid-page .adjust{margin-top:3px}.hybrid-page .jcontrol input{height:28px}.hybrid-page .jcontrol button{min-height:38px;min-width:40px}.hybrid-page .journey-hero{padding:8px}.hybrid-page .journey-hero .jline{margin-top:12px}.hbar{height:24px;line-height:24px}}
+@media (max-height:880px){.hybrid-page{gap:6px}.hybrid-page .jcontrol{padding:6px 10px}.hybrid-page .adjust{margin-top:3px}.hybrid-page .jcontrol input{height:28px}.hybrid-page .jcontrol button{min-height:38px;min-width:40px}.hybrid-page .journey-hero{padding:8px}.hybrid-page .journey-hero .jline{margin-top:12px}.hbar{height:24px;line-height:24px}}
 .app:has(#hybridPage:not([hidden]))>.app-tabs,.app:has(#hybridPage:not([hidden]))>header{flex:0 0 auto}
 </style>
 </head>
@@ -2147,6 +2151,11 @@ body.hy .evonly,body.hy .vstats,body.hy #vehiclePanel .settings-hint{display:non
     <div class="hcards">
       <div class="hcard"><span style="color:#55f9b5">Electric</span><b id="hE1"></b><small id="hE2"></small></div>
       <div class="hcard"><span style="color:#ffbc75">Petrol</span><b id="hP1"></b><small id="hP2"></small></div>
+    </div>
+    <div class="hcmp">
+      <div class="r"><span id="hC1" style="color:#55f9b5"></span><span id="hC2" style="color:#ffbc75"></span></div>
+      <b id="hC3"></b>
+      <small id="hC4"></small>
     </div>
   </section>
   <section id="logPage" class="log-page" hidden>
@@ -2876,7 +2885,7 @@ function syncSettings() {
 for (const [page, key, label, min, max, step, fmt] of specs) {
   cfg[key] = Math.max(min, Math.min(max, cfg[key]));
   let el = document.createElement("div");
-  el.className = key === "eff" ? "setting evonly" : "setting";
+  el.className = "setting";
   el.innerHTML = `<label for="setting-${key}">${label}<output id="value-${key}"></output></label><div class="adjust"><button type="button" aria-label="Decrease ${label}">−</button><input type="range" id="setting-${key}" min="${min}" max="${max}" step="${step}"><button type="button" aria-label="Increase ${label}">+</button></div>`;
   $(page === "hybrid" ? "hybridControls2" : page + "Controls").append(el);
   let input = $("setting-" + key);
@@ -4409,6 +4418,14 @@ function renderHybrid() {
   $("hE2").textContent = peakKwh > 0.05 ? cheapKwh.toFixed(1) + " cheap + " + peakKwh.toFixed(1) + " peak" : "all at cheap rate";
   $("hP1").textContent = litres.toFixed(1) + " litres · " + cash(petrolCost);
   $("hP2").textContent = pet.toFixed(1) + " mi at " + cfg.hybMpg.toFixed(1) + " mpg";
+  const wallMi = cfg.eff * (cfg.chargeEff / 100);
+  const peakPerMi = cfg.peakRate / wallMi, petPerMi = (cfg.hybPetrol * 4.546) / cfg.hybMpg;
+  const diff = petPerMi - peakPerMi;
+  $("hC1").textContent = "Electric at peak " + peakPerMi.toFixed(1) + "p/mi";
+  $("hC2").textContent = "Petrol " + petPerMi.toFixed(1) + "p/mi";
+  $("hC3").textContent = diff >= 0 ? "Peak electric is " + diff.toFixed(1) + "p a mile cheaper" : "Petrol is " + (-diff).toFixed(1) + "p a mile cheaper";
+  $("hC3").style.color = diff >= 0 ? "#50f5ad" : "#ffbc75";
+  $("hC4").textContent = "Petrol would need to be " + ((peakPerMi * cfg.hybMpg) / 4.546).toFixed(1) + "p/litre to match peak charging";
   const pe = tot ? (ele / tot) * 100 : 0;
   $("hBarE").style.width = pe + "%";
   $("hBarP").style.width = 100 - pe + "%";
