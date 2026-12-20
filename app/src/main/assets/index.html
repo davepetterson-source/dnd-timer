@@ -2161,12 +2161,6 @@ body.hy .vstats,body.hy #vehiclePanel .settings-hint{display:none}
       <div class="hcard"><span style="color:#55f9b5">Electric</span><b id="hE1"></b><small id="hE2"></small></div>
       <div class="hcard"><span style="color:#ffbc75">Petrol</span><b id="hP1"></b><small id="hP2"></small></div>
     </div>
-    <div class="hcmp">
-      <div class="r"><span id="hC1" style="color:#55f9b5"></span><span id="hC2" style="color:#ffbc75"></span></div>
-      <b id="hC3"></b>
-      <small id="hC4"></small>
-      <small id="hC5"></small>
-    </div>
   </section>
   <section id="logPage" class="log-page" hidden>
     <div class="log-nav">
@@ -4494,18 +4488,10 @@ function renderHybrid() {
   $("hProfit").textContent = cash(profit);
   $("hProfit").classList.toggle("loss", profit < 0);
   $("hE1").textContent = kwh.toFixed(1) + " kWh · " + cash(elecCost);
-  $("hE2").textContent = peakKwh > 0.05 ? cheapKwh.toFixed(1) + " cheap + " + peakKwh.toFixed(1) + " peak" : "all at cheap rate";
+  const stored = cfg.battery;
+  $("hE2").textContent = stored.toFixed(1) + " kWh stored, " + kwh.toFixed(1) + " from mains · " + (peakKwh > 0.05 ? cheapKwh.toFixed(1) + " cheap + " + peakKwh.toFixed(1) + " peak" : "all cheap");
   $("hP1").textContent = litres.toFixed(1) + " litres · " + cash(petrolCost);
   $("hP2").textContent = tot.toFixed(0) + " mi at " + cfg.hybMpg.toFixed(1) + " mpg";
-  const wallMi = cfg.eff * (cfg.chargeEff / 100);
-  const peakPerMi = cfg.peakRate / wallMi, petPerMi = (cfg.hybPetrol * 4.546) / cfg.hybMpg;
-  const diff = petPerMi - peakPerMi;
-  $("hC1").textContent = "Electric at peak " + peakPerMi.toFixed(1) + "p/mi";
-  $("hC2").textContent = "Petrol " + petPerMi.toFixed(1) + "p/mi";
-  $("hC3").textContent = diff >= 0 ? "Peak electric is " + diff.toFixed(1) + "p a mile cheaper" : "Petrol is " + (-diff).toFixed(1) + "p a mile cheaper";
-  $("hC3").style.color = diff >= 0 ? "#50f5ad" : "#ffbc75";
-  $("hC4").textContent = "Petrol would need to be " + ((peakPerMi * cfg.hybMpg) / 4.546).toFixed(1) + "p/litre to match peak charging";
-  $("hC5").textContent = "Public charging would need to be under " + (petPerMi * wallMi).toFixed(1) + "p/kWh to match petrol";
   if ($("h-total")) {
     $("h-total").value = tot;
     $("hv-total").textContent = Math.round(tot) + " mi";
