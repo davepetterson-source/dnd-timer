@@ -1989,6 +1989,11 @@ dialog .settings-head{position:sticky;top:-18px;z-index:6;margin:-18px -18px 10p
 /* ---------- Hybrid page ---------- */
 .app-tabs button{font-size:13px;padding:7px 1px}
 .app-tabs button[hidden],.settings-tabs button[hidden]{display:none!important}
+#hybridPanel.auto [data-key="hybClaim"]{display:none}
+.afrbox{margin:10px 0 2px;padding:10px 12px;border:1px solid #315f55;border-radius:13px;background:#0a2a26}
+.afrbox b{display:block;font-size:17px}
+.afrbox small{display:block;font-size:12px;color:#a9c9c4;margin:2px 0 8px}
+.afrbox button{width:100%;border:1px solid #3a7a6a;background:#14684f;color:#fff;border-radius:10px;padding:11px;font:700 14px system-ui}
 body.hy .vstats,body.hy #vehiclePanel .settings-hint{display:none}
 .cartype{display:flex;align-items:center;gap:6px;margin:8px 0 0;background:#071c1c;padding:4px;border-radius:12px}
 .cartype span{flex:0 0 auto;padding:0 10px;color:#a9c9c4;font:650 14px system-ui}
@@ -2210,6 +2215,16 @@ body.hy .vstats,body.hy #vehiclePanel .settings-hint{display:none}
     <div class="setting-summary">What work pays per mile, by where the car was charged</div>
   </section>
   <section class="settings-panel" id="hybridPanel" hidden>
+    <div class="cartype" role="group" aria-label="Claim rate">
+      <span>Claim</span>
+      <button type="button" id="afrAuto" aria-pressed="true">HMRC rate</button
+      ><button type="button" id="afrMine" aria-pressed="false">My own rate</button>
+    </div>
+    <div class="afrbox">
+      <b id="afrMain"></b>
+      <small id="afrSub"></small>
+      <button type="button" id="afrUpdate">Update rates from GOV.UK</button>
+    </div>
     <div id="hybridControls2"></div>
     <div class="setting-summary">Hybrid page: one full charge a night. Cheap-rate hours (Hours tab) times charger power decide how much is cheap, and any shortfall is charged at the peak price. Electric miles themselves are not charged for</div>
   </section>
@@ -2291,7 +2306,9 @@ const defaults = {
   cheapEnd: 330,
   homeMileRate: 7, // p per mile claimed for home-charged miles
   publicMileRate: 15, // p per mile claimed for public-charged miles
-  hybClaim: 27, // hybrid: p per mile claimed
+  hybClaim: 27, // hybrid: own p per mile claimed (used when hybManual = 1)
+  hybCc: 2500, // hybrid: engine size in cc, picks the HMRC advisory fuel rate band
+  hybManual: 0, // 0 = claim the HMRC rate for the engine size, 1 = use own rate
   hybMpg: 50, // hybrid: petrol miles per gallon
   hybPetrol: 140, // hybrid: petrol price p/litre
   hybridMode: 0, // car type: 0 = electric (all tabs), 1 = hybrid (Hybrid tab only)
@@ -2849,7 +2866,8 @@ const specs = [
   ["hours", "cheapEnd", "Cheap rate ends", 0, 1435, 5, time],
   ["mileage", "homeMileRate", "Home-charged miles", 0, 50, 0.1, (v) => pence(v) + "/mile"],
   ["mileage", "publicMileRate", "Public-charged miles", 0, 50, 0.1, (v) => pence(v) + "/mile"],
-  ["hybrid", "hybClaim", "Claim per mile", 10, 50, 0.5, (v) => pence(v) + "/mile"],
+  ["hybrid", "hybCc", "Engine size", 600, 4000, 10, (v) => v.toFixed(0) + " cc"],
+  ["hybrid", "hybClaim", "Own claim per mile", 10, 50, 0.5, (v) => pence(v) + "/mile"],
 ];
 function syncSettings() {
   for (const [, key, , , , , fmt] of specs) {
@@ -2888,6 +2906,7 @@ for (const [page, key, label, min, max, step, fmt] of specs) {
   cfg[key] = Math.max(min, Math.min(max, cfg[key]));
   let el = document.createElement("div");
   el.className = "setting";
+  el.dataset.key = key;
   el.innerHTML = `<label for="setting-${key}">${label}<output id="value-${key}"></output></label><div class="adjust"><button type="button" aria-label="Decrease ${label}">−</button><input type="range" id="setting-${key}" min="${min}" max="${max}" step="${step}"><button type="button" aria-label="Increase ${label}">+</button></div>`;
   $(page === "hybrid" ? "hybridControls2" : page + "Controls").append(el);
   let input = $("setting-" + key);
@@ -4401,17 +4420,73 @@ try {
   const hs = JSON.parse(localStorage.getItem(hybridKey) || "{}");
   for (const k of ["total", "ele"]) if (Number.isFinite(hs[k])) hybrid[k] = Math.max(0, hs[k]);
 } catch (e) {}
+// ---------- HMRC advisory fuel rates (petrol; hybrids count as petrol) ----------
+const afrKey = "tonights-charge-afr-v1";
+const afrBuiltIn = { p1400: 16, p2000: 19, pOver: 29, effective: "1 December 2026", source: "built in" };
+let afr = Object.assign({}, afrBuiltIn);
+try {
+  const a = JSON.parse(localStorage.getItem(afrKey) || "null");
+  if (a && a.p1400 > 0 && a.p2000 > 0 && a.pOver > 0) afr = a;
+} catch (e) {}
+function afrRate() {
+  if (cfg.hybManual === 1) return cfg.hybClaim;
+  return cfg.hybCc <= 1400 ? afr.p1400 : cfg.hybCc <= 2000 ? afr.p2000 : afr.pOver;
+}
+function renderAfr() {
+  const manual = cfg.hybManual === 1;
+  $("afrAuto").setAttribute("aria-pressed", !manual);
+  $("afrMine").setAttribute("aria-pressed", manual);
+  $("hybridPanel").classList.toggle("auto", !manual);
+  $("afrMain").textContent = manual ? "Claiming your own " + pence(cfg.hybClaim) + "/mile" : "HMRC rate for " + cfg.hybCc.toFixed(0) + " cc: " + pence(afrRate()) + "/mile";
+  $("afrSub").textContent = "Petrol rates (hybrids count as petrol): 1400cc or less " + afr.p1400 + "p, 1401-2000cc " + afr.p2000 + "p, over 2000cc " + afr.pOver + "p. Effective " + afr.effective + " (" + afr.source + ")";
+}
+function parseAfr(html) {
+  const doc = new DOMParser().parseFromString(html, "text/html");
+  for (const t of doc.querySelectorAll("table")) {
+    const rows = [...t.querySelectorAll("tr")].map((r) => r.textContent.replace(/\s+/g, " ").trim());
+    if (!rows.some((r) => /1400\s*cc or less/i.test(r))) continue;
+    const num = (re) => { const r = rows.find((x) => re.test(x)); const m = r && r.match(/(\d+(?:\.\d+)?)\s*p/i); return m ? parseFloat(m[1]) : NaN; };
+    const out = { p1400: num(/1400\s*cc or less/i), p2000: num(/1401\s*cc to 2000\s*cc/i), pOver: num(/over 2000\s*cc/i) };
+    if (Object.values(out).every((v) => v > 5 && v < 80)) return out;
+  }
+  return null;
+}
+async function afrRefresh(silent) {
+  const msg = (t) => { if (!silent) $("afrSub").textContent = t; };
+  msg("Checking GOV.UK...");
+  try {
+    const r = await fetch("https://www.gov.uk/api/content/guidance/advisory-fuel-rates", { cache: "no-store" });
+    if (!r.ok) throw new Error("status " + r.status);
+    const j = await r.json();
+    const d = j.details || {};
+    const html = d.body || (d.parts || []).map((x) => x.body).join("");
+    const rates = parseAfr(html || "");
+    if (!rates) throw new Error("rates table not found");
+    const m = (html || "").match(/effective (?:from )?(\d{1,2} [A-Z][a-z]+ \d{4})/i);
+    afr = Object.assign(rates, { effective: m ? m[1] : "latest", source: "updated " + new Date().toLocaleDateString("en-GB", { day: "numeric", month: "short" }) });
+    afr.fetched = Date.now();
+    try { localStorage.setItem(afrKey, JSON.stringify(afr)); } catch (e) {}
+    renderAfr();
+    renderHybrid();
+  } catch (e) {
+    if (!silent) { renderAfr(); $("afrSub").textContent = "Couldn't read GOV.UK just now, so the saved rates are being used. " + $("afrSub").textContent; }
+  }
+}
+$("afrAuto").onclick = () => { cfg.hybManual = 0; saveSettings(); renderAfr(); renderHybrid(); };
+$("afrMine").onclick = () => { cfg.hybManual = 1; saveSettings(); renderAfr(); renderHybrid(); };
+$("afrUpdate").onclick = () => afrRefresh(false);
 function renderHybrid() {
   hybrid.total = Math.max(0, Math.min(500, hybrid.total));
   hybrid.ele = Math.max(0, Math.min(hybrid.total, 250, hybrid.ele));
   try { localStorage.setItem(hybridKey, JSON.stringify(hybrid)); } catch (e) {}
   const tot = hybrid.total, ele = hybrid.ele, pet = tot - ele;
-  const claim = (tot * cfg.hybClaim) / 100;
+  const claim = (tot * afrRate()) / 100;
   const litres = (pet / cfg.hybMpg) * 4.546, petrolCost = (litres * cfg.hybPetrol) / 100;
   const kwh = cfg.battery / (cfg.chargeEff / 100);
   const cheapKwh = Math.min(kwh, (cfg.kw * cheapMinutes()) / 60), peakKwh = kwh - cheapKwh;
   const elecCost = (cheapKwh * cfg.cheapRate + peakKwh * cfg.peakRate) / 100;
   const cost = petrolCost + elecCost, profit = claim - cost;
+  renderAfr();
   $("hCost").textContent = cash(cost);
   $("hIncome").textContent = cash(claim);
   $("hProfit").textContent = cash(profit);
@@ -4538,6 +4613,7 @@ function applyCarType(initial) {
 $("carElectric").onclick = () => { cfg.hybridMode = 0; saveSettings(); applyCarType(false); };
 $("carHybrid").onclick = () => { cfg.hybridMode = 1; saveSettings(); applyCarType(false); };
 applyCarType(true);
+if (cfg.hybridMode === 1 && (!afr.fetched || Date.now() - afr.fetched > 86400000)) afrRefresh(true);
 $("resetBtn").onclick = () => {
   journey.miles = 0;
   journey.cheap = 0;
