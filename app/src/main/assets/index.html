@@ -2157,7 +2157,6 @@ body.hy .vstats,body.hy #vehiclePanel .settings-hint{display:none}
       </div>
     </div>
     <div id="hybridControls"></div>
-    <div class="hbarwrap"><div class="hbar"><div id="hBarE"></div><div id="hBarP"></div></div></div>
     <div class="hcards">
       <div class="hcard"><span style="color:#55f9b5">Electric</span><b id="hE1"></b><small id="hE2"></small></div>
       <div class="hcard"><span style="color:#ffbc75">Petrol</span><b id="hP1"></b><small id="hP2"></small></div>
@@ -4419,10 +4418,10 @@ $("saveOk").onclick = () => {
 
 // ---------- Hybrid (saved on this device) ----------
 const hybridKey = "tonights-charge-hybrid-v2";
-const hybrid = { total: 500, ele: 250 };
+const hybrid = { total: 500 };
 try {
   const hs = JSON.parse(localStorage.getItem(hybridKey) || "{}");
-  for (const k of ["total", "ele"]) if (Number.isFinite(hs[k])) hybrid[k] = Math.max(0, hs[k]);
+  for (const k of ["total"]) if (Number.isFinite(hs[k])) hybrid[k] = Math.max(0, hs[k]);
 } catch (e) {}
 // ---------- HMRC advisory fuel rates (petrol; hybrids count as petrol) ----------
 const afrKey = "tonights-charge-afr-v1";
@@ -4481,11 +4480,10 @@ $("afrMine").onclick = () => { cfg.hybManual = 1; saveSettings(); renderAfr(); r
 $("afrUpdate").onclick = () => afrRefresh(false);
 function renderHybrid() {
   hybrid.total = Math.max(0, Math.min(500, hybrid.total));
-  hybrid.ele = Math.max(0, Math.min(hybrid.total, 250, hybrid.ele));
   try { localStorage.setItem(hybridKey, JSON.stringify(hybrid)); } catch (e) {}
-  const tot = hybrid.total, ele = hybrid.ele, pet = tot - ele;
+  const tot = hybrid.total;
   const claim = (tot * afrRate()) / 100;
-  const litres = (pet / cfg.hybMpg) * 4.546, petrolCost = (litres * cfg.hybPetrol) / 100;
+  const litres = (tot / cfg.hybMpg) * 4.546, petrolCost = (litres * cfg.hybPetrol) / 100;
   const kwh = cfg.battery / (cfg.chargeEff / 100);
   const cheapKwh = Math.min(kwh, (cfg.kw * cheapMinutes()) / 60), peakKwh = kwh - cheapKwh;
   const elecCost = (cheapKwh * cfg.cheapRate + peakKwh * cfg.peakRate) / 100;
@@ -4498,7 +4496,7 @@ function renderHybrid() {
   $("hE1").textContent = kwh.toFixed(1) + " kWh · " + cash(elecCost);
   $("hE2").textContent = peakKwh > 0.05 ? cheapKwh.toFixed(1) + " cheap + " + peakKwh.toFixed(1) + " peak" : "all at cheap rate";
   $("hP1").textContent = litres.toFixed(1) + " litres · " + cash(petrolCost);
-  $("hP2").textContent = pet.toFixed(1) + " mi at " + cfg.hybMpg.toFixed(1) + " mpg";
+  $("hP2").textContent = tot.toFixed(0) + " mi at " + cfg.hybMpg.toFixed(1) + " mpg";
   const wallMi = cfg.eff * (cfg.chargeEff / 100);
   const peakPerMi = cfg.peakRate / wallMi, petPerMi = (cfg.hybPetrol * 4.546) / cfg.hybMpg;
   const diff = petPerMi - peakPerMi;
@@ -4508,17 +4506,9 @@ function renderHybrid() {
   $("hC3").style.color = diff >= 0 ? "#50f5ad" : "#ffbc75";
   $("hC4").textContent = "Petrol would need to be " + ((peakPerMi * cfg.hybMpg) / 4.546).toFixed(1) + "p/litre to match peak charging";
   $("hC5").textContent = "Public charging would need to be under " + (petPerMi * wallMi).toFixed(1) + "p/kWh to match petrol";
-  const pe = tot ? (ele / tot) * 100 : 0;
-  $("hBarE").style.width = pe + "%";
-  $("hBarP").style.width = 100 - pe + "%";
-  $("hBarE").textContent = ele > 0 ? ele.toFixed(1) + " mi" : "";
-  $("hBarP").textContent = pet > 0 ? pet.toFixed(1) + " mi" : "";
   if ($("h-total")) {
     $("h-total").value = tot;
-    $("h-ele").max = Math.min(tot, 250);
-    $("h-ele").value = ele;
     $("hv-total").textContent = Math.round(tot) + " mi";
-    $("hv-ele").textContent = ele.toFixed(1) + " mi";
     $("h-mpg").value = cfg.hybMpg;
     $("hv-mpg").textContent = cfg.hybMpg.toFixed(1) + " mpg";
     $("h-ppl").value = cfg.hybPetrol;
@@ -4544,10 +4534,9 @@ function hSlider(key, label, min, max, step, get, set, fmt) {
     btn.addEventListener("contextmenu", (e) => e.preventDefault());
   });
 }
-cfg.hybMpg = Math.max(20, Math.min(80, cfg.hybMpg));
+cfg.hybMpg = Math.max(20, Math.min(150, cfg.hybMpg));
 hSlider("total", "Total miles", 0, 500, 1, () => hybrid.total, (v) => (hybrid.total = v), (v) => v + " mi");
-hSlider("ele", "Electric miles", 0, 250, 0.1, () => hybrid.ele, (v) => (hybrid.ele = v), (v) => v + " mi");
-hSlider("mpg", "Petrol economy", 20, 80, 0.1, () => cfg.hybMpg, (v) => (cfg.hybMpg = Math.min(80, v)), (v) => v.toFixed(1) + " mpg");
+hSlider("mpg", "Dashboard mpg", 20, 150, 0.1, () => cfg.hybMpg, (v) => (cfg.hybMpg = Math.min(150, v)), (v) => v.toFixed(1) + " mpg");
 cfg.hybPetrol = Math.max(120, Math.min(200, cfg.hybPetrol));
 hSlider("ppl", "Petrol price", 120, 200, 0.1, () => cfg.hybPetrol, (v) => (cfg.hybPetrol = Math.min(200, v)), (v) => v.toFixed(1) + "p/litre");
 renderHybrid();
