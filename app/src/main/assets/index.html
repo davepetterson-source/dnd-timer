@@ -2039,6 +2039,13 @@ body.hy .vstats,body.hy #vehiclePanel .settings-hint{display:none}
 .hcmp b{display:block;font-size:clamp(14px,4vw,16px);margin-top:2px}
 .hcmp small{display:block;font-size:12px;color:#a9c9c4}
 .hcards{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.htap{display:block;width:100%;text-align:left;color:inherit;font:inherit;border-color:#3fa08a!important;cursor:pointer}
+.htap span,.htap b,.htap small{display:block}
+.htap em{display:inline-block;margin-top:3px;font:600 11px system-ui;font-style:normal;color:#9fe1cb;background:#14524a;border-radius:6px;padding:1px 6px}
+.battnote{font-size:13px;color:#a9c9c4;margin:0 0 8px;text-align:center}
+#battControls{gap:8px;flex:none}
+.battres{margin:10px 0;padding:8px;border-radius:10px;background:#0b2622;text-align:center;font-size:13px;color:#a9c9c4}
+.battres b{display:block;font-size:17px;color:#fff}
 .hcard{border:1px solid #315f55;background:linear-gradient(#12372de8,#051c1be8);border-radius:13px;padding:8px 11px}
 .hcard span{display:block;font-size:13px;font-weight:650}
 .hcard b{display:block;font-size:clamp(15px,4.3vw,18px)}
@@ -2171,7 +2178,7 @@ body.hy .vstats,body.hy #vehiclePanel .settings-hint{display:none}
     </div>
     <div id="hybridControls"></div>
     <div class="hcards">
-      <div class="hcard"><span style="color:#55f9b5">Electric</span><b id="hE1"></b><small id="hE2"></small></div>
+      <button type="button" class="hcard htap" id="hElec"><span style="color:#55f9b5">Electric</span><b id="hE1"></b><small id="hE2"></small><em>Tap to change</em></button>
       <div class="hcard"><span style="color:#ffbc75">Petrol</span><b id="hP1"></b><small id="hP2"></small></div>
     </div>
     <div class="hperf">
@@ -2287,6 +2294,16 @@ body.hy .vstats,body.hy #vehiclePanel .settings-hint{display:none}
     <button type="button" class="done" id="provUse">Use name</button>
   </div>
   <div class="vendor-menu" id="stopProviderMenu" role="listbox"></div>
+</dialog>
+<dialog id="battDialog" aria-labelledby="battTitle">
+  <div class="settings-head"><h2 id="battTitle">Battery for this journey</h2></div>
+  <p class="battnote">Only change this if it wasn't full when you set off, or wasn't empty at the end</p>
+  <div id="battControls" class="hybrid-page"></div>
+  <div class="battres" id="battRes"></div>
+  <div class="late-actions">
+    <button type="button" class="late-cancel" id="battReset">Reset to full → empty</button>
+    <button type="button" class="done" id="battDone">Done</button>
+  </div>
 </dialog>
 <dialog id="saveDialog" aria-labelledby="saveTitle">
   <div class="settings-head"><h2 id="saveTitle">Save to log</h2></div>
@@ -4431,10 +4448,10 @@ $("saveOk").onclick = () => {
 
 // ---------- Hybrid (saved on this device) ----------
 const hybridKey = "tonights-charge-hybrid-v2";
-const hybrid = { total: 500, personal: 0, left: 0 };
+const hybrid = { total: 500, personal: 0, start: 100, end: 0 };
 try {
   const hs = JSON.parse(localStorage.getItem(hybridKey) || "{}");
-  for (const k of ["total", "personal", "left"]) if (Number.isFinite(hs[k])) hybrid[k] = Math.max(0, hs[k]);
+  for (const k of ["total", "personal", "start", "end"]) if (Number.isFinite(hs[k])) hybrid[k] = Math.max(0, hs[k]);
 } catch (e) {}
 // ---------- HMRC advisory fuel rates (petrol; hybrids count as petrol) ----------
 const afrKey = "tonights-charge-afr-v1";
@@ -4497,8 +4514,9 @@ function renderHybrid() {
   const tot = hybrid.total;
   const claim = (tot * afrRate()) / 100;
   const litres = (tot / cfg.hybMpg) * 4.546, petrolCost = (litres * cfg.hybPetrol) / 100;
-  hybrid.left = Math.max(0, Math.min(100, hybrid.left));
-  const stored = cfg.battery * (1 - hybrid.left / 100);
+  hybrid.start = Math.max(0, Math.min(100, hybrid.start));
+  hybrid.end = Math.max(0, Math.min(hybrid.start, hybrid.end));
+  const usedPct = hybrid.start - hybrid.end, stored = (cfg.battery * usedPct) / 100;
   const kwh = stored / (cfg.chargeEff / 100);
   const cheapKwh = Math.min(kwh, (cfg.kw * cheapMinutes()) / 60), peakKwh = kwh - cheapKwh;
   const elecCost = (cheapKwh * cfg.cheapRate + peakKwh * cfg.peakRate) / 100;
@@ -4509,7 +4527,7 @@ function renderHybrid() {
   $("hProfit").textContent = cash(profit);
   $("hProfit").classList.toggle("loss", profit < 0);
   $("hE1").textContent = kwh.toFixed(1) + " kWh · " + cash(elecCost);
-  $("hE2").textContent = (100 - hybrid.left).toFixed(0) + "% used, " + stored.toFixed(1) + " kWh refill, " + kwh.toFixed(1) + " from mains · " + (peakKwh > 0.05 ? cheapKwh.toFixed(1) + " cheap + " + peakKwh.toFixed(1) + " peak" : "all cheap");
+  $("hE2").textContent = "Battery " + hybrid.start.toFixed(0) + "% → " + hybrid.end.toFixed(0) + "%" + (peakKwh > 0.05 ? " · " + peakKwh.toFixed(1) + " kWh at peak" : "");
   $("hP1").textContent = litres.toFixed(1) + " litres · " + cash(petrolCost);
   $("hP2").textContent = tot.toFixed(1) + " mi at " + cfg.hybMpg.toFixed(1) + " mpg";
   const costMi = tot ? (cost / tot) * 100 : 0, claimMi = afrRate(), profitMi = claimMi - costMi;
@@ -4530,19 +4548,22 @@ function renderHybrid() {
   if ($("h-total")) {
     $("h-total").value = tot;
     $("hv-total").textContent = tot.toFixed(1) + " mi";
-    $("h-left").value = hybrid.left;
-    $("hv-left").textContent = hybrid.left.toFixed(0) + "%";
+    $("h-start").value = hybrid.start;
+    $("hv-start").textContent = hybrid.start.toFixed(0) + "%";
+    $("h-end").value = hybrid.end;
+    $("hv-end").textContent = hybrid.end.toFixed(0) + "%";
+    $("battRes").innerHTML = usedPct.toFixed(0) + "% used<b>" + kwh.toFixed(1) + " kWh from mains · " + cash(elecCost) + "</b>";
     $("h-mpg").value = cfg.hybMpg;
     $("hv-mpg").textContent = cfg.hybMpg.toFixed(1) + " mpg";
     $("h-ppl").value = cfg.hybPetrol;
     $("hv-ppl").textContent = cfg.hybPetrol.toFixed(1) + "p/litre";
   }
 }
-function hSlider(key, label, min, max, step, get, set, fmt) {
+function hSlider(key, label, min, max, step, get, set, fmt, box = "hybridControls") {
   const el = document.createElement("div");
   el.className = "jcontrol";
   el.innerHTML = `<label for="h-${key}">${label}<output id="hv-${key}"></output></label><div class="adjust"><button type="button" aria-label="Decrease ${label}">−</button><input id="h-${key}" type="range" min="${min}" max="${max}" step="${step}"><button type="button" aria-label="Increase ${label}">+</button></div>`;
-  $("hybridControls").append(el);
+  $(box).append(el);
   const input = el.querySelector("input"), bs = el.querySelectorAll("button");
   const change = (v) => { set(Math.max(min, Math.round((Math.round(v / step) * step) * 100) / 100)); renderHybrid(); saveSettings(); };
   input.oninput = () => change(+input.value);
@@ -4562,7 +4583,11 @@ hSlider("total", "Total miles", 0, 500, 0.1, () => hybrid.total, (v) => (hybrid.
 hSlider("mpg", "Dashboard mpg", 20, 150, 0.1, () => cfg.hybMpg, (v) => (cfg.hybMpg = Math.min(150, v)), (v) => v.toFixed(1) + " mpg");
 cfg.hybPetrol = Math.max(120, Math.min(200, cfg.hybPetrol));
 hSlider("ppl", "Petrol price", 120, 200, 0.1, () => cfg.hybPetrol, (v) => (cfg.hybPetrol = Math.min(200, v)), (v) => v.toFixed(1) + "p/litre");
-hSlider("left", "Battery left", 0, 100, 1, () => hybrid.left, (v) => (hybrid.left = Math.min(100, v)), (v) => v + "%");
+hSlider("start", "Start", 0, 100, 1, () => hybrid.start, (v) => { hybrid.start = Math.min(100, v); if (hybrid.end > hybrid.start) hybrid.end = hybrid.start; }, (v) => v + "%", "battControls");
+hSlider("end", "Finish", 0, 100, 1, () => hybrid.end, (v) => (hybrid.end = Math.min(hybrid.start, v)), (v) => v + "%", "battControls");
+$("hElec").onclick = () => $("battDialog").showModal();
+$("battDone").onclick = () => $("battDialog").close();
+$("battReset").onclick = () => { hybrid.start = 100; hybrid.end = 0; renderHybrid(); };
 $("hBiz").onclick = () => { hybrid.personal = 0; renderHybrid(); };
 $("hPers").onclick = () => { hybrid.personal = 1; renderHybrid(); };
 renderHybrid();
