@@ -2026,6 +2026,13 @@ body.hy .vstats,body.hy #vehiclePanel .settings-hint{display:none}
 .hbar>div{text-align:center;overflow:hidden;white-space:nowrap}
 #hBarE{background:#3fe0a0}
 #hBarP{background:#e0a63a}
+.hpill{position:absolute;top:9px;right:9px;z-index:2;padding:3px 8px;font:650 12px system-ui;color:#9fe1cb;background:#14524a;border:1px solid #3fe0a0;border-radius:8px}
+#hFT{display:none}
+.hybrid-page .journey-hero>small{padding-right:84px;padding-left:84px}
+.htip{border:1px solid #315f55;background:linear-gradient(#12372de8,#051c1be8);border-radius:13px;padding:6px 12px;text-align:center}
+.htip>b{display:block;font-size:14px}
+.htip p{margin:2px 0 0;font-size:14px;font-weight:700;color:#55f9b5}
+.htip small{display:block;font-size:12px;color:#a9c9c4}
 .hmode{display:flex;gap:8px}
 .hmode button{flex:1;padding:7px 0;font:650 15px system-ui;color:#a9c9c4;background:#0b2622;border:1px solid #234a43;border-radius:10px}
 .hmode button[aria-pressed="true"]{color:#fff;background:#14524a;border-color:#3fe0a0}
@@ -2163,12 +2170,9 @@ body.hy .vstats,body.hy #vehiclePanel .settings-hint{display:none}
     </div></div>
   </section>
   <section id="hybridPage" class="hybrid-page" hidden>
-    <div class="hmode" role="group" aria-label="Journey type">
-      <button type="button" id="hBiz" aria-pressed="true">Business</button
-      ><button type="button" id="hPers" aria-pressed="false">Personal</button>
-    </div>
     <div class="journey-hero">
-      <small id="hTitle">Estimated hybrid Profit / Loss</small>
+      <button type="button" class="hpill" id="hMode">Business ⇄</button>
+      <small id="hTitle">Profit / Loss</small>
       <div class="hsolo" id="hSolo" hidden></div>
       <div class="jline" id="hLine">
         <div><span>Cost</span><b id="hCost">£0.00</b></div>
@@ -2186,6 +2190,11 @@ body.hy .vstats,body.hy #vehiclePanel .settings-hint{display:none}
       <div class="r"><span id="hL1">Actual cost per mile</span><b id="hF1"></b></div>
       <div class="r"><span id="hL2">Reimbursement per mile</span><b id="hF2"></b></div>
       <div class="r"><span id="hL3">Profit per mile</span><b id="hF3"></b></div>
+    </div>
+    <div class="htip">
+      <b>Setting off again? Peak charge or unleaded</b>
+      <p id="hT1"></p>
+      <small id="hT2"></small>
     </div>
   </section>
   <section id="logPage" class="log-page" hidden>
@@ -4532,9 +4541,11 @@ function renderHybrid() {
   $("hP2").textContent = tot.toFixed(1) + " mi at " + cfg.hybMpg.toFixed(1) + " mpg";
   const costMi = tot ? (cost / tot) * 100 : 0, claimMi = afrRate(), profitMi = claimMi - costMi;
   const pers = hybrid.personal === 1, perMi = (v) => (tot ? ((v / tot) * 100).toFixed(2) + "p" : "–");
-  $("hBiz").setAttribute("aria-pressed", !pers);
-  $("hPers").setAttribute("aria-pressed", pers);
-  $("hTitle").textContent = pers ? "Personal journey cost to you" : "Estimated hybrid Profit / Loss";
+  $("hMode").textContent = (pers ? "Personal" : "Business") + " ⇄";
+  const peakMi = cfg.peakRate / (cfg.eff * (cfg.chargeEff / 100)), evenMpg = (cfg.hybPetrol * 4.546) / peakMi;
+  $("hT1").textContent = "Peak charge: " + peakMi.toFixed(1) + "p a mile";
+  $("hT2").textContent = "Unleaded only matches it at " + evenMpg.toFixed(1) + " mpg or better, at " + cfg.hybPetrol.toFixed(1) + "p/litre";
+  $("hTitle").textContent = pers ? "Journey cost to you" : "Profit / Loss";
   $("hLine").hidden = pers;
   $("hSolo").hidden = !pers;
   $("hSolo").textContent = cash(cost);
@@ -4588,8 +4599,7 @@ hSlider("end", "Finish", 0, 100, 1, () => hybrid.end, (v) => (hybrid.end = Math.
 $("hElec").onclick = () => $("battDialog").showModal();
 $("battDone").onclick = () => $("battDialog").close();
 $("battReset").onclick = () => { hybrid.start = 100; hybrid.end = 0; renderHybrid(); };
-$("hBiz").onclick = () => { hybrid.personal = 0; renderHybrid(); };
-$("hPers").onclick = () => { hybrid.personal = 1; renderHybrid(); };
+$("hMode").onclick = () => { hybrid.personal = hybrid.personal ? 0 : 1; renderHybrid(); };
 renderHybrid();
 
 let curTab = 0;
