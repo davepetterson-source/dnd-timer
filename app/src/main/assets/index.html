@@ -2034,6 +2034,20 @@ body.hy .vstats,body.hy #vehiclePanel .settings-hint{display:none}
 .htip p{margin:2px 0 0;font-size:14px;font-weight:700;color:#55f9b5}
 .htip small{display:block;font-size:12px;color:#a9c9c4}
 .hmode{display:flex;gap:8px}
+#hTip{cursor:pointer;border-color:#3fa08a}
+.hpub{display:inline-block;margin-top:4px;font:600 11px system-ui;font-style:normal;color:#9fe1cb;background:#14524a;border-radius:6px;padding:1px 8px}
+.pubhero{text-align:center;margin:0 0 10px}
+.pubhero small{display:block;font-size:13px;color:#a9c9c4}
+.pubhero b{display:block;font-size:42px;font-weight:800;letter-spacing:-0.03em;color:#55f9b5;line-height:1.1}
+#pubControls{gap:8px;flex:none}
+#pubControls .adjust{position:relative}
+.pubmark{position:absolute;top:50%;width:2px;height:20px;margin-top:-10px;background:#fff;pointer-events:none;border-radius:1px}
+.pubverdict{margin:10px 0;padding:10px 12px;border-radius:12px;text-align:center;border:1px solid #c9822f;background:#3a2a10}
+.pubverdict.ok{border-color:#3fe0a0;background:#0f3a30}
+.pubverdict b{display:block;font-size:22px;color:#ffbc75}
+.pubverdict.ok b{color:#55f9b5}
+.pubverdict span{display:block;font-size:15px;font-weight:700;color:#fff}
+.pubverdict small{display:block;font-size:12px;color:#a9c9c4;margin-top:2px}
 .hmode button{flex:1;padding:7px 0;font:650 15px system-ui;color:#a9c9c4;background:#0b2622;border:1px solid #234a43;border-radius:10px}
 .hmode button[aria-pressed="true"]{color:#fff;background:#14524a;border-color:#3fe0a0}
 .hsolo{margin-top:10px;font-size:clamp(34px,10.5vw,50px);font-weight:800;letter-spacing:-0.05em;line-height:1;color:#ffbc75}
@@ -2191,10 +2205,11 @@ body.hy .vstats,body.hy #vehiclePanel .settings-hint{display:none}
       <div class="r"><span id="hL2">Reimbursement per mile</span><b id="hF2"></b></div>
       <div class="r"><span id="hL3">Profit per mile</span><b id="hF3"></b></div>
     </div>
-    <div class="htip">
+    <div class="htip" id="hTip" role="button" tabindex="0">
       <b>Setting off again? Peak charge or unleaded</b>
       <p id="hT1"></p>
       <small id="hT2"></small>
+      <em class="hpub">Tap for public charging</em>
     </div>
   </section>
   <section id="logPage" class="log-page" hidden>
@@ -2314,6 +2329,13 @@ body.hy .vstats,body.hy #vehiclePanel .settings-hint{display:none}
     <button type="button" class="done" id="battDone">Done</button>
   </div>
 </dialog>
+<dialog id="pubDialog" aria-labelledby="pubTitle">
+  <div class="settings-head"><h2 id="pubTitle">Public charging</h2></div>
+  <div class="pubhero"><small>Break-even price</small><b id="pubEven"></b><small>Charge below this price</small></div>
+  <div id="pubControls" class="hybrid-page"></div>
+  <div class="pubverdict" id="pubVerdict"><b id="pubV1"></b><span id="pubV2"></span><small id="pubV3"></small></div>
+  <div class="late-actions"><button type="button" class="done" id="pubDone">Done</button></div>
+</dialog>
 <dialog id="saveDialog" aria-labelledby="saveTitle">
   <div class="settings-head"><h2 id="saveTitle">Save to log</h2></div>
   <label class="fieldlab" for="saveDate">Date</label>
@@ -2353,6 +2375,8 @@ const defaults = {
   hybManual: 0, // 0 = claim the HMRC rate for the engine size, 1 = use own rate
   hybMpg: 50, // hybrid: petrol miles per gallon
   hybPetrol: 140, // hybrid: petrol price p/litre
+  hybFlatMpg: 50, // hybrid: petrol-only mpg with a flat battery
+  hybPublic: 75, // hybrid: public charger price p/kWh
   hybridMode: 0, // car type: 0 = electric (all tabs), 1 = hybrid (Hybrid tab only)
 };
 let cfg = { ...defaults };
@@ -4546,6 +4570,20 @@ function renderHybrid() {
   $("hT1").textContent = "Peak charge: " + peakMi.toFixed(1) + "p a mile";
   $("hT2").textContent = "Unleaded only matches it at " + evenMpg.toFixed(1) + " mpg or better, at " + cfg.hybPetrol.toFixed(1) + "p/litre";
   $("hTitle").textContent = pers ? "Journey cost to you" : "Profit / Loss";
+  const wallMi = cfg.eff * (cfg.chargeEff / 100), petMi = (cfg.hybPetrol * 4.546) / cfg.hybFlatMpg, even = petMi * wallMi, pubMi = cfg.hybPublic / wallMi;
+  $("pubEven").textContent = even.toFixed(1) + "p/kWh";
+  const cheaper = pubMi < petMi;
+  $("pubVerdict").classList.toggle("ok", cheaper);
+  $("pubV1").textContent = cheaper ? "Use the charger" : "Use petrol";
+  $("pubV2").textContent = "Save " + Math.abs(petMi - pubMi).toFixed(2) + "p per mile";
+  $("pubV3").textContent = "Based on " + cfg.hybFlatMpg.toFixed(1) + " mpg with a flat battery, " + cfg.hybPetrol.toFixed(1) + "p/litre and " + cfg.eff.toFixed(1) + " mi/kWh";
+  if ($("h-pub")) {
+    $("h-pub").value = cfg.hybPublic; $("hv-pub").textContent = cfg.hybPublic.toFixed(1) + "p/kWh";
+    $("h-flat").value = cfg.hybFlatMpg; $("hv-flat").textContent = cfg.hybFlatMpg.toFixed(1) + " mpg";
+    const inp = $("h-pub"), mk = $("pubMark"), f = Math.max(0, Math.min(1, (even - 30) / 90));
+    mk.style.left = inp.offsetLeft + 9 + f * (inp.offsetWidth - 18) - 1 + "px";
+    mk.hidden = even < 30 || even > 120;
+  }
   $("hLine").hidden = pers;
   $("hSolo").hidden = !pers;
   $("hSolo").textContent = cash(cost);
@@ -4593,12 +4631,20 @@ cfg.hybMpg = Math.max(20, Math.min(150, cfg.hybMpg));
 hSlider("total", "Total miles", 0, 500, 0.1, () => hybrid.total, (v) => (hybrid.total = v), (v) => v + " mi");
 hSlider("mpg", "Dashboard mpg", 20, 150, 0.1, () => cfg.hybMpg, (v) => (cfg.hybMpg = Math.min(150, v)), (v) => v.toFixed(1) + " mpg");
 cfg.hybPetrol = Math.max(120, Math.min(200, cfg.hybPetrol));
+cfg.hybFlatMpg = Math.max(30, Math.min(80, cfg.hybFlatMpg));
+cfg.hybPublic = Math.max(30, Math.min(120, cfg.hybPublic));
 hSlider("ppl", "Petrol price", 120, 200, 0.1, () => cfg.hybPetrol, (v) => (cfg.hybPetrol = Math.min(200, v)), (v) => v.toFixed(1) + "p/litre");
 hSlider("start", "Start", 0, 100, 1, () => hybrid.start, (v) => { hybrid.start = Math.min(100, v); if (hybrid.end > hybrid.start) hybrid.end = hybrid.start; }, (v) => v + "%", "battControls");
 hSlider("end", "Finish", 0, 100, 1, () => hybrid.end, (v) => (hybrid.end = Math.min(hybrid.start, v)), (v) => v + "%", "battControls");
 $("hElec").onclick = () => $("battDialog").showModal();
 $("battDone").onclick = () => $("battDialog").close();
 $("battReset").onclick = () => { hybrid.start = 100; hybrid.end = 0; renderHybrid(); };
+hSlider("pub", "Charger price", 30, 120, 0.5, () => cfg.hybPublic, (v) => (cfg.hybPublic = Math.min(120, v)), (v) => v + "p/kWh", "pubControls");
+hSlider("flat", "Flat-battery mpg", 30, 80, 0.1, () => cfg.hybFlatMpg, (v) => (cfg.hybFlatMpg = Math.min(80, v)), (v) => v + " mpg", "pubControls");
+{ const m = document.createElement("i"); m.className = "pubmark"; m.id = "pubMark"; $("h-pub").parentElement.append(m); }
+$("hTip").onclick = () => { $("pubDialog").showModal(); renderHybrid(); };
+$("hTip").onkeydown = (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); $("hTip").click(); } };
+$("pubDone").onclick = () => $("pubDialog").close();
 $("hMode").onclick = () => { hybrid.personal = hybrid.personal ? 0 : 1; renderHybrid(); };
 renderHybrid();
 
