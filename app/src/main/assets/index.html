@@ -2170,7 +2170,7 @@ body.hy .vstats,body.hy #vehiclePanel .settings-hint{display:none}
       <div class="r"><span>Actual cost per mile</span><b id="hF1"></b></div>
       <div class="r"><span>Reimbursement per mile</span><b id="hF2"></b></div>
       <div class="r"><span>Profit per mile</span><b id="hF3"></b></div>
-      <div class="r"><span>Percentage of claim kept</span><b id="hF4"></b></div>
+      <div class="r"><span>Estimated electric miles</span><b id="hF4"></b></div>
     </div>
   </section>
   <section id="logPage" class="log-page" hidden>
@@ -4507,7 +4507,7 @@ function renderHybrid() {
   $("hF1").textContent = tot ? costMi.toFixed(2) + "p" : "–";
   $("hF2").textContent = claimMi.toFixed(2) + "p";
   $("hF3").textContent = tot ? profitMi.toFixed(2) + "p" : "–";
-  $("hF4").textContent = tot && claimMi ? ((profitMi / claimMi) * 100).toFixed(1) + "%" : "–";
+  $("hF4").textContent = Math.round(Math.min(tot, cfg.battery * cfg.eff)) + " mi";
   if ($("h-total")) {
     $("h-total").value = tot;
     $("hv-total").textContent = Math.round(tot) + " mi";
