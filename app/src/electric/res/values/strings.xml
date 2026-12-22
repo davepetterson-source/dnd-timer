@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">Tonight\'s Charge</string>
+    <string name="app_name">Electric Calculator</string>
     <string name="start_url" translatable="false">file:///android_asset/index.html</string>
 </resources>

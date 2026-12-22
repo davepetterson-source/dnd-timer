@@ -1,4 +1,4 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#030d13"><title>Tonight’s Charge</title><style>
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#030d13"><title>Electric Calculator</title><style>
 @keyframes cell-breathe {
   0%,
   to {
@@ -1567,6 +1567,8 @@ body.hy,body.hy .app{background:none!important}
 .hybrid-page .hperf .r{font-size:16px;padding:5px 0}
 .hybrid-page .hperf .r b{font-size:clamp(15px,4.3vw,18px)}
 @media (max-height:740px){.hybrid-page .hperf .r{padding:2px 0}}
+.appver{margin:12px 0 0;text-align:center;font:600 14px system-ui;color:#a9c9c4}
+.appver:empty{display:none}
 body.hy::before {
   content: "";
   position: fixed;
@@ -2344,6 +2346,7 @@ body.hy .vstats,body.hy #vehiclePanel .settings-hint{display:none}
     <div id="hybridControls2"></div>
     <div class="setting-summary">Hybrid page: one full charge a night. Cheap-rate hours (Hours tab) times charger power decide how much is cheap, and any shortfall is charged at the peak price. Electric miles themselves are not charged for</div>
   </section>
+  <p class="appver" id="appVer"></p>
   <p class="settings-footer" id="saveStatus">Settings saved on this device</p>
 </section>
 </main>
@@ -4760,7 +4763,7 @@ $("settingsTab").onclick = () => tab(3);
 $("hybridTab").onclick = () => tab(4);
 // Hybrid Calc settings: the car screen, and a second screen for things that rarely change
 function setScreen(rates) {
-  $("vehiclePanel").hidden = $("setRates").hidden = rates;
+  $("vehiclePanel").hidden = $("setRates").hidden = $("appVer").hidden = rates;
   $("setBack").hidden = $("tariffPanel").hidden = $("hoursPanel").hidden = !rates;
   $("hybridPanel").hidden = !rates || cfg.hybridMode !== 1;
   $("mileagePanel").hidden = !rates || cfg.hybridMode === 1;
@@ -4786,7 +4789,9 @@ function applyCarType(initial) {
   if (!hy && (curTab === 4)) tab(initial ? 0 : 3);
 }
 cfg.hybridMode = location.hash === "#hybrid" || new URLSearchParams(location.search).get("app") === "hybrid" ? 1 : 0;
-document.title = cfg.hybridMode ? "Hybrid Calc" : "Tonight's Charge";
+document.title = cfg.hybridMode ? "Hybrid Calculator" : "Electric Calculator";
+const BUILD = "@BUILD@"; // the GitHub build puts the version number in here
+if (/^\d+$/.test(BUILD)) $("appVer").textContent = document.title + " v" + BUILD;
 applyCarType(true);
 if (cfg.hybridMode === 1 && (!afr.fetched || Date.now() - afr.fetched > 86400000)) afrRefresh(true);
 $("resetBtn").onclick = () => {

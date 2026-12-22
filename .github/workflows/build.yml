@@ -23,12 +23,16 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.7'
+      - name: Put the version number into the Settings screen
+        run: |
+          sed -i "s/@BUILD@/${BUILD_NUMBER}/" app/src/main/assets/index.html
+          grep -q "const BUILD = \"${BUILD_NUMBER}\"" app/src/main/assets/index.html
       - name: Build debug APK
         run: gradle assembleDebug
       - name: Name the APKs
         run: |
-          cp app/build/outputs/apk/electric/debug/app-electric-debug.apk "TonightsCharge-v${BUILD_NUMBER}.apk"
-          cp app/build/outputs/apk/hybrid/debug/app-hybrid-debug.apk "HybridCalc-v${BUILD_NUMBER}.apk"
+          cp app/build/outputs/apk/electric/debug/app-electric-debug.apk "ElectricCalculator-v${BUILD_NUMBER}.apk"
+          cp app/build/outputs/apk/hybrid/debug/app-hybrid-debug.apk "HybridCalculator-v${BUILD_NUMBER}.apk"
       - uses: actions/upload-artifact@v4
         with:
           name: apks
@@ -36,12 +40,12 @@ jobs:
       - name: Publish release with the APK
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: tonights-charge-v${{ env.BUILD_NUMBER }}
-          name: Tonight's Charge v${{ env.BUILD_NUMBER }}
-          files: TonightsCharge-v${{ env.BUILD_NUMBER }}.apk
-      - name: Publish Hybrid Calc release
+          tag_name: electric-calculator-v${{ env.BUILD_NUMBER }}
+          name: Electric Calculator v${{ env.BUILD_NUMBER }}
+          files: ElectricCalculator-v${{ env.BUILD_NUMBER }}.apk
+      - name: Publish Hybrid Calculator release
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: hybrid-calc-v${{ env.BUILD_NUMBER }}
-          name: Hybrid Calc v${{ env.BUILD_NUMBER }}
-          files: HybridCalc-v${{ env.BUILD_NUMBER }}.apk
+          tag_name: hybrid-calculator-v${{ env.BUILD_NUMBER }}
+          name: Hybrid Calculator v${{ env.BUILD_NUMBER }}
+          files: HybridCalculator-v${{ env.BUILD_NUMBER }}.apk

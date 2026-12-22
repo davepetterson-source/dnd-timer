@@ -30,7 +30,7 @@ android {
         }
     }
 
-    // Two apps from one page: Tonight's Charge (electric) and Hybrid Calc. Separate IDs, names, icons and settings.
+    // Two apps from one page: Electric Calculator (was Tonight's Charge) and Hybrid Calculator. Separate IDs, names, icons and settings.
     flavorDimensions 'app'
     productFlavors {
         electric {
