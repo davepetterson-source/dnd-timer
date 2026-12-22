@@ -1569,6 +1569,26 @@ body.hy,body.hy .app{background:none!important}
 @media (max-height:740px){.hybrid-page .hperf .r{padding:2px 0}}
 .appver{margin:12px 0 0;text-align:center;font:600 14px system-ui;color:#a9c9c4}
 .appver:empty{display:none}
+/* Hybrid Calculator settings on one screen */
+body.hy #settingsPage .setting{margin:0 0 4px;padding:3px 10px 4px;border-radius:12px}
+body.hy #settingsPage .setting label{font-size:16px;line-height:1.2}
+body.hy #settingsPage .setting output{font-size:17px}
+body.hy #settingsPage .adjust{margin-top:2px;gap:10px}
+body.hy #settingsPage .adjust input{height:34px}
+body.hy #settingsPage .adjust button{min-height:36px;height:36px;min-width:46px;font-size:23px}
+body.hy #hoursControls{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+body.hy #hoursControls .setting{min-width:0}
+body.hy #hoursControls .setting label{font-size:15px;white-space:nowrap;letter-spacing:-0.01em}
+body.hy #hoursControls .setting{padding-left:9px;padding-right:9px}
+body.hy #settingsPage{padding-bottom:0}
+body.hy #hoursControls .adjust input{display:none}
+body.hy #hoursControls .adjust button{flex:1}
+body.hy #hybridPanel .cartype{margin:0 0 4px;padding:3px}
+body.hy #hybridPanel .cartype button{padding:7px 8px;font-size:15px}
+body.hy #hybridPanel .afrbox{margin:0 0 4px;padding:4px 10px;border-radius:12px}
+body.hy #hybridPanel .afrbox b{font-size:16px;white-space:nowrap}
+body.hy #hybridPanel .afrbox button{padding:7px 12px}
+body.hy .appver{margin-top:3px;font-size:13px}
 body.hy::before {
   content: "";
   position: fixed;
@@ -3060,6 +3080,16 @@ for (const [page, key, label, min, max, step, fmt] of specs) {
   let buttons = el.querySelectorAll("button");
   buttons[0].onclick = () => update(cfg[key] - step);
   buttons[1].onclick = () => update(cfg[key] + step);
+  if (page === "hours") buttons.forEach((b, k) => { // hold to keep going
+    let t = 0, held = false;
+    const tap = b.onclick;
+    b.onclick = () => { if (!held) tap(); held = false; }; // letting go after a hold doesn't add one more
+    const stop = () => clearTimeout(t);
+    const go = () => { held = true; update(cfg[key] + (k ? step : -step)); t = setTimeout(go, 90); };
+    b.addEventListener("pointerdown", () => { stop(); held = false; t = setTimeout(go, 450); });
+    for (const ev of ["pointerup", "pointerleave", "pointercancel"]) b.addEventListener(ev, stop);
+    b.addEventListener("contextmenu", (e) => e.preventDefault());
+  });
 }
 for (const b of document.querySelectorAll(".settings-tabs button"))
   b.onclick = () => {
@@ -4575,7 +4605,7 @@ function renderAfr() {
   $("afrAuto").setAttribute("aria-pressed", !manual);
   $("afrMine").setAttribute("aria-pressed", manual);
   $("hybridPanel").classList.toggle("auto", !manual);
-  $("afrMain").textContent = manual ? "Claiming your own " + pence(cfg.hybClaim) + "/mile" : "HMRC rate for " + cfg.hybCc.toFixed(0) + " cc: " + pence(afrRate()) + "/mile";
+  $("afrMain").textContent = manual ? "Claiming your own " + pence(cfg.hybClaim) + "/mile" : pence(afrRate()) + "/mile at " + cfg.hybCc.toFixed(0) + " cc";
   $("afrSub").textContent = "Petrol rates (hybrids count as petrol): 1400cc or less " + afr.p1400 + "p, 1401-2000cc " + afr.p2000 + "p, over 2000cc " + afr.pOver + "p. Effective " + afr.effective + " (" + afr.source + ")";
 }
 function parseAfr(html) {
@@ -4590,8 +4620,9 @@ function parseAfr(html) {
   return null;
 }
 async function afrRefresh(silent) {
-  const msg = (t) => { if (!silent) $("afrSub").textContent = t; };
-  msg("Checking GOV.UK...");
+  const msg = (t) => { if (!silent) $("afrUpdate").textContent = t; };
+  const done = (t) => { msg(t); if (!silent) setTimeout(() => ($("afrUpdate").textContent = "Update rates"), 3500); };
+  msg("Checking…");
   try {
     const r = await fetch("https://www.gov.uk/api/content/guidance/advisory-fuel-rates", { cache: "no-store" });
     if (!r.ok) throw new Error("status " + r.status);
@@ -4606,8 +4637,9 @@ async function afrRefresh(silent) {
     try { localStorage.setItem(afrKey, JSON.stringify(afr)); } catch (e) {}
     renderAfr();
     renderHybrid();
+    done("Rates up to date");
   } catch (e) {
-    if (!silent) { renderAfr(); $("afrSub").textContent = "Couldn't read GOV.UK just now, so the saved rates are being used. " + $("afrSub").textContent; }
+    done("Couldn't update");
   }
 }
 $("afrAuto").onclick = () => { cfg.hybManual = 0; saveSettings(); renderAfr(); renderHybrid(); };
@@ -4763,6 +4795,13 @@ $("settingsTab").onclick = () => tab(3);
 $("hybridTab").onclick = () => tab(4);
 // Hybrid Calc settings: the car screen, and a second screen for things that rarely change
 function setScreen(rates) {
+  if (cfg.hybridMode === 1) { // Hybrid Calculator: everything on one screen
+    for (const id of ["vehiclePanel", "tariffPanel", "hoursPanel", "hybridPanel", "appVer"]) $(id).hidden = false;
+    for (const id of ["setRates", "setBack", "mileagePanel"]) $(id).hidden = true;
+    document.querySelector('[data-key="cheapStart"] label').firstChild.textContent = "Cheap starts";
+    document.querySelector('[data-key="cheapEnd"] label').firstChild.textContent = "Cheap ends";
+    return;
+  }
   $("vehiclePanel").hidden = $("setRates").hidden = $("appVer").hidden = rates;
   $("setBack").hidden = $("tariffPanel").hidden = $("hoursPanel").hidden = !rates;
   $("hybridPanel").hidden = !rates || cfg.hybridMode !== 1;
