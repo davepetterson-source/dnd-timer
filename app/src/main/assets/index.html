@@ -2028,12 +2028,24 @@ body.hy .vstats,body.hy #vehiclePanel .settings-hint{display:none}
 #hBarP{background:#e0a63a}
 .hpill{position:absolute;top:9px;right:9px;z-index:2;padding:3px 8px;font:650 12px system-ui;color:#9fe1cb;background:#14524a;border:1px solid #3fe0a0;border-radius:8px}
 #hFT{display:none}
-.hybrid-page .journey-hero>small{padding-right:84px;padding-left:84px}
+.hybrid-page .journey-hero .jline>div.hmid{flex:1 1 auto;align-self:flex-end}
+.hmid .profit{font-size:clamp(30px,9.4vw,46px);font-weight:800;letter-spacing:-0.05em;line-height:1;white-space:nowrap;color:#50f5ad}
+.hmid .profit.loss{color:#ff707b}
 .htip{border:1px solid #315f55;background:linear-gradient(#12372de8,#051c1be8);border-radius:13px;padding:6px 12px;text-align:center}
 .htip>b{display:block;font-size:14px}
 .htip p{margin:2px 0 0;font-size:14px;font-weight:700;color:#55f9b5}
 .htip small{display:block;font-size:12px;color:#a9c9c4}
 .hmode{display:flex;gap:8px}
+.hybrid-page #hCost{color:#ffbc75}
+.hybrid-page #hIncome{color:#6cc4ff}
+.hybrid-page .hct{color:#fff!important;font-size:16px}
+#hE1{color:#3fd8e0}
+#hP1{color:#ffbc75}
+#hF1{color:#ffbc75}#hF2{color:#6cc4ff}#hF3{color:#50f5ad}
+.hstrip{display:flex!important;align-items:center;gap:8px;text-align:left!important;padding:10px 12px!important}
+.hstrip>b{font-size:16px;color:#fff;flex:0 0 auto}
+.hstrip small{flex:1;text-align:right;font-size:13px;color:#a9c9c4}
+.hstrip i{font-style:normal;font-size:22px;color:#fff;line-height:1}
 #hTip{cursor:pointer;border-color:#3fa08a}
 .hpub{display:inline-block;margin-top:4px;font:600 11px system-ui;font-style:normal;color:#9fe1cb;background:#14524a;border-radius:6px;padding:1px 8px}
 .pubhero{text-align:center;margin:0 0 10px}
@@ -2185,19 +2197,18 @@ body.hy .vstats,body.hy #vehiclePanel .settings-hint{display:none}
   </section>
   <section id="hybridPage" class="hybrid-page" hidden>
     <div class="journey-hero">
-      <button type="button" class="hpill" id="hMode">Business ⇄</button>
-      <small id="hTitle">Profit / Loss</small>
+      <small id="hTitle">Journey summary</small>
       <div class="hsolo" id="hSolo" hidden></div>
       <div class="jline" id="hLine">
         <div><span>Cost</span><b id="hCost">£0.00</b></div>
-        <div class="profit" id="hProfit">£0.00</div>
+        <div class="hmid"><span>Profit</span><div class="profit" id="hProfit">£0.00</div></div>
         <div><span>Claim</span><b id="hIncome">£0.00</b></div>
       </div>
     </div>
     <div id="hybridControls"></div>
     <div class="hcards">
-      <button type="button" class="hcard htap" id="hElec"><span style="color:#55f9b5">Electric</span><b id="hE1"></b><small id="hE2"></small><em>Tap to change</em></button>
-      <div class="hcard"><span style="color:#ffbc75">Petrol</span><b id="hP1"></b><small id="hP2"></small></div>
+      <button type="button" class="hcard htap" id="hElec"><span class="hct">Electric</span><b id="hE1"></b><small id="hE2"></small></button>
+      <div class="hcard"><span class="hct">Petrol</span><b id="hP1"></b><small id="hP2"></small></div>
     </div>
     <div class="hperf">
       <b id="hFT">Journey performance</b>
@@ -2205,11 +2216,9 @@ body.hy .vstats,body.hy #vehiclePanel .settings-hint{display:none}
       <div class="r"><span id="hL2">Reimbursement per mile</span><b id="hF2"></b></div>
       <div class="r"><span id="hL3">Profit per mile</span><b id="hF3"></b></div>
     </div>
-    <div class="htip" id="hTip" role="button" tabindex="0">
-      <b>Setting off again? Peak charge or unleaded</b>
-      <p id="hT1"></p>
-      <small id="hT2"></small>
-      <em class="hpub">Tap for public charging</em>
+    <div class="htip hstrip" id="hTip" role="button" tabindex="0">
+      <b>Public charging</b><small id="hT2"></small><i aria-hidden="true">›</i>
+      <p id="hT1" hidden></p>
     </div>
   </section>
   <section id="logPage" class="log-page" hidden>
@@ -4564,14 +4573,14 @@ function renderHybrid() {
   $("hP1").textContent = litres.toFixed(1) + " litres · " + cash(petrolCost);
   $("hP2").textContent = tot.toFixed(1) + " mi at " + cfg.hybMpg.toFixed(1) + " mpg";
   const costMi = tot ? (cost / tot) * 100 : 0, claimMi = afrRate(), profitMi = claimMi - costMi;
-  const pers = hybrid.personal === 1, perMi = (v) => (tot ? ((v / tot) * 100).toFixed(2) + "p" : "–");
-  $("hMode").textContent = (pers ? "Personal" : "Business") + " ⇄";
+  const pers = false, perMi = (v) => (tot ? ((v / tot) * 100).toFixed(2) + "p" : "–");
   const peakMi = cfg.peakRate / (cfg.eff * (cfg.chargeEff / 100)), evenMpg = (cfg.hybPetrol * 4.546) / peakMi;
   $("hT1").textContent = "Peak charge: " + peakMi.toFixed(1) + "p a mile";
-  $("hT2").textContent = "Unleaded only matches it at " + evenMpg.toFixed(1) + " mpg or better, at " + cfg.hybPetrol.toFixed(1) + "p/litre";
-  $("hTitle").textContent = pers ? "Journey cost to you" : "Profit / Loss";
+  
+  $("hTitle").textContent = "Journey summary";
   const wallMi = cfg.eff * (cfg.chargeEff / 100), petMi = (cfg.hybPetrol * 4.546) / cfg.hybFlatMpg, even = petMi * wallMi, pubMi = cfg.hybPublic / wallMi;
   $("pubEven").textContent = even.toFixed(1) + "p/kWh";
+  $("hT2").textContent = "Charge below " + even.toFixed(1) + "p/kWh";
   const cheaper = pubMi < petMi;
   $("pubVerdict").classList.toggle("ok", cheaper);
   $("pubV1").textContent = cheaper ? "Use the charger" : "Use petrol";
@@ -4588,12 +4597,13 @@ function renderHybrid() {
   $("hSolo").hidden = !pers;
   $("hSolo").textContent = cash(cost);
   $("hFT").textContent = pers ? "Journey cost" : "Journey performance";
-  $("hL1").textContent = pers ? "Cost per mile" : "Actual cost per mile";
-  $("hL2").textContent = pers ? "Petrol per mile" : "Reimbursement per mile";
+  $("hL1").textContent = "Cost per mile";
+  $("hL2").textContent = "Claim per mile";
   $("hL3").textContent = pers ? "Electricity per mile" : "Profit per mile";
   $("hF1").textContent = tot ? costMi.toFixed(2) + "p" : "–";
   $("hF2").textContent = pers ? perMi(petrolCost) : claimMi.toFixed(2) + "p";
   $("hF3").textContent = pers ? perMi(elecCost) : tot ? profitMi.toFixed(2) + "p" : "–";
+  $("hF3").style.color = profitMi < 0 ? "#ff707b" : "";
   if ($("h-total")) {
     $("h-total").value = tot;
     $("hv-total").textContent = tot.toFixed(1) + " mi";
@@ -4645,7 +4655,6 @@ hSlider("flat", "Flat-battery mpg", 30, 80, 0.1, () => cfg.hybFlatMpg, (v) => (c
 $("hTip").onclick = () => { $("pubDialog").showModal(); renderHybrid(); };
 $("hTip").onkeydown = (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); $("hTip").click(); } };
 $("pubDone").onclick = () => $("pubDialog").close();
-$("hMode").onclick = () => { hybrid.personal = hybrid.personal ? 0 : 1; renderHybrid(); };
 renderHybrid();
 
 let curTab = 0;
