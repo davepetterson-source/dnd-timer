@@ -1989,6 +1989,40 @@ dialog .settings-head{position:sticky;top:-18px;z-index:6;margin:-18px -18px 10p
 /* ---------- Hybrid page ---------- */
 .app-tabs button{font-size:13px;padding:7px 1px}
 .app-tabs button[hidden],.settings-tabs button[hidden]{display:none!important}
+#settingsPage .settings-tabs{display:none!important}
+#settingsPage .settings-panel[hidden]{display:none!important}
+#settingsPage .settings-panel{display:block;margin:0 0 12px}
+.sec-head{margin:6px 2px 2px;font:700 13px system-ui;color:#9fe1cb;letter-spacing:.03em;text-transform:uppercase}
+#settingsPage{padding-top:2px}
+#settingsPage .settings-panel{margin:0 0 4px;padding:0}
+#settingsPage .setting{margin:0 0 6px;padding:0}
+#settingsPage .setting{display:grid;grid-template-columns:40% 1fr;align-items:center;column-gap:6px}
+#settingsPage .setting label{font-size:13px;line-height:1.15;margin:0;display:flex;flex-direction:column;align-items:flex-start}
+#settingsPage .setting label output{font-size:15px;margin-top:1px}
+#settingsPage .setting output{font-size:16px}
+#settingsPage .adjust{margin-top:0;gap:6px}
+#settingsPage .adjust button{min-height:34px;min-width:36px;height:34px;font-size:18px;padding:0}
+#settingsPage .adjust input{height:24px}
+#settingsPage .settings-hint,#settingsPage .setting-summary>div:not(#hoursSummary):not(.day-track),#tariffPanel .setting-summary,#mileagePanel .setting-summary,#hybridPanel .setting-summary{display:none}
+#settingsPage .setting-summary{padding:4px 8px;margin:2px 0 0}
+#settingsPage .vstats{margin:2px 0 0;padding:4px 10px}
+#settingsPage .vrow{padding:1px 0;font-size:13px!important;display:flex;justify-content:space-between;align-items:center}
+#settingsPage .vrow strong{font-size:16px!important}
+#settingsPage .vrow small,#settingsPage .vrow strong small{font-size:11px!important;display:inline;margin-left:4px}
+#settingsPage .vrow span small{display:none}
+#settingsPage .day-labels{display:none}
+#hybridPanel .cartype{margin:2px 0 4px;padding:4px}
+#hybridPanel .cartype button{padding:5px 8px;font-size:13px}
+#hybridPanel .afrbox{padding:4px 10px;margin:0 0 4px}
+#hybridPanel .afrbox small{display:none}
+#hybridPanel .afrbox{display:flex;align-items:center;justify-content:space-between;gap:8px}
+#hybridPanel .afrbox b{font-size:14px;line-height:1.2}
+#hybridPanel .afrbox button{margin:0!important;white-space:nowrap}
+#hybridPanel .cartype>span{display:none}
+#settingsPage .day-track{height:12px;margin-top:3px}
+#hoursSummary{font-size:13px}
+#hybridPanel .afrbox button{padding:4px 8px;font-size:12px;margin-top:3px}
+#settingsPage .settings-footer{display:none}
 #hybridPanel.auto [data-key="hybClaim"]{display:none}
 .afrbox{margin:10px 0 2px;padding:10px 12px;border:1px solid #315f55;border-radius:13px;background:#0a2a26}
 .afrbox b{display:block;font-size:17px}
@@ -2275,16 +2309,11 @@ body.hy .vstats,body.hy #vehiclePanel .settings-hint{display:none}
     <div class="afrbox">
       <b id="afrMain"></b>
       <small id="afrSub"></small>
-      <button type="button" id="afrUpdate">Update rates from GOV.UK</button>
+      <button type="button" id="afrUpdate">Update rates</button>
     </div>
     <div id="hybridControls2"></div>
     <div class="setting-summary">Hybrid page: one full charge a night. Cheap-rate hours (Hours tab) times charger power decide how much is cheap, and any shortfall is charged at the peak price. Electric miles themselves are not charged for</div>
   </section>
-  <div class="cartype once" role="group" aria-label="Car type, set once">
-    <span>Car type (set once)</span>
-    <button type="button" id="carElectric" aria-pressed="true">Electric</button
-    ><button type="button" id="carHybrid" aria-pressed="false">Hybrid</button>
-  </div>
   <p class="settings-footer" id="saveStatus">Settings saved on this device</p>
 </section>
 </main>
@@ -4704,24 +4733,17 @@ function applyCarType(initial) {
   document.body.classList.toggle("hy", hy);
   for (const id of ["chargeTab", "journeyTab", "logTab"]) $(id).hidden = hy;
   $("hybridTab").hidden = !hy;
-  $("carElectric").setAttribute("aria-pressed", !hy);
-  $("carHybrid").setAttribute("aria-pressed", hy);
-  const subs = [...document.querySelectorAll(".settings-tabs button")];
-  let shown = 0, firstShown = null, selectedHidden = false;
-  for (const b of subs) {
-    const pg = b.dataset.page;
-    const hide = hy ? pg === "mileage" : pg === "hybrid";
-    b.hidden = hide;
-    if (!hide) { shown++; if (!firstShown) firstShown = b; }
-    else if (b.getAttribute("aria-selected") === "true") selectedHidden = true;
+  const heads = { vehicle: "Car & charger", tariff: "Electricity prices", hours: "Cheap-rate hours", mileage: "Mileage claim", hybrid: "Mileage claim" };
+  for (const b of document.querySelectorAll(".settings-tabs button")) {
+    const pg = b.dataset.page, panel = $(pg + "Panel");
+    panel.hidden = hy ? pg === "mileage" : pg === "hybrid";
+    if (!panel.querySelector(".sec-head")) panel.insertAdjacentHTML("afterbegin", '<h3 class="sec-head">' + heads[pg] + "</h3>");
   }
-  document.querySelector(".settings-tabs").style.gridTemplateColumns = "repeat(" + shown + ",1fr)";
-  if (selectedHidden && firstShown) firstShown.click();
   if (hy && (initial || curTab === 0 || curTab === 1 || curTab === 2)) tab(initial ? 4 : 3);
   if (!hy && (curTab === 4)) tab(initial ? 0 : 3);
 }
-$("carElectric").onclick = () => { cfg.hybridMode = 0; saveSettings(); applyCarType(false); };
-$("carHybrid").onclick = () => { cfg.hybridMode = 1; saveSettings(); applyCarType(false); };
+cfg.hybridMode = location.hash === "#hybrid" || new URLSearchParams(location.search).get("app") === "hybrid" ? 1 : 0;
+document.title = cfg.hybridMode ? "Hybrid Calc" : "Tonight's Charge";
 applyCarType(true);
 if (cfg.hybridMode === 1 && (!afr.fetched || Date.now() - afr.fetched > 86400000)) afrRefresh(true);
 $("resetBtn").onclick = () => {

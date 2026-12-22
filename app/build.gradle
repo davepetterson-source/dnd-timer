@@ -7,7 +7,6 @@ android {
     compileSdk 34
 
     defaultConfig {
-        applicationId 'com.catstorm.tonightscharge'
         minSdk 28
         targetSdk 34
         // Goes up by one with every commit on this branch, so Android accepts each build as an update.
@@ -28,6 +27,19 @@ android {
     buildTypes {
         debug {
             signingConfig signingConfigs.stable
+        }
+    }
+
+    // Two apps from one page: Tonight's Charge (electric) and Hybrid Calc. Separate IDs, names, icons and settings.
+    flavorDimensions 'app'
+    productFlavors {
+        electric {
+            dimension 'app'
+            applicationId 'com.catstorm.tonightscharge'
+        }
+        hybrid {
+            dimension 'app'
+            applicationId 'com.catstorm.hybridcalc'
         }
     }
 

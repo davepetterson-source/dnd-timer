@@ -25,15 +25,23 @@ jobs:
           gradle-version: '8.7'
       - name: Build debug APK
         run: gradle assembleDebug
-      - name: Name the APK
-        run: cp app/build/outputs/apk/debug/app-debug.apk "TonightsCharge-v${BUILD_NUMBER}.apk"
+      - name: Name the APKs
+        run: |
+          cp app/build/outputs/apk/electric/debug/app-electric-debug.apk "TonightsCharge-v${BUILD_NUMBER}.apk"
+          cp app/build/outputs/apk/hybrid/debug/app-hybrid-debug.apk "HybridCalc-v${BUILD_NUMBER}.apk"
       - uses: actions/upload-artifact@v4
         with:
-          name: tonights-charge-apk
-          path: TonightsCharge-v${{ env.BUILD_NUMBER }}.apk
+          name: apks
+          path: "*-v${{ env.BUILD_NUMBER }}.apk"
       - name: Publish release with the APK
         uses: softprops/action-gh-release@v2
         with:
           tag_name: tonights-charge-v${{ env.BUILD_NUMBER }}
           name: Tonight's Charge v${{ env.BUILD_NUMBER }}
           files: TonightsCharge-v${{ env.BUILD_NUMBER }}.apk
+      - name: Publish Hybrid Calc release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: hybrid-calc-v${{ env.BUILD_NUMBER }}
+          name: Hybrid Calc v${{ env.BUILD_NUMBER }}
+          files: HybridCalc-v${{ env.BUILD_NUMBER }}.apk

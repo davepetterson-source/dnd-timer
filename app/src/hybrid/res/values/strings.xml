@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Hybrid Calc</string>
+    <string name="start_url" translatable="false">file:///android_asset/index.html#hybrid</string>
+</resources>
