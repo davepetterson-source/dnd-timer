@@ -1995,14 +1995,14 @@ dialog .settings-head{position:sticky;top:-18px;z-index:6;margin:-18px -18px 10p
 .sec-head{margin:6px 2px 2px;font:700 13px system-ui;color:#9fe1cb;letter-spacing:.03em;text-transform:uppercase}
 #settingsPage{padding-top:2px}
 #settingsPage .settings-panel{margin:0 0 4px;padding:0}
-#settingsPage .setting{margin:0 0 6px;padding:0}
-#settingsPage .setting{display:grid;grid-template-columns:40% 1fr;align-items:center;column-gap:6px}
-#settingsPage .setting label{font-size:13px;line-height:1.15;margin:0;display:flex;flex-direction:column;align-items:flex-start}
-#settingsPage .setting label output{font-size:15px;margin-top:1px}
-#settingsPage .setting output{font-size:16px}
-#settingsPage .adjust{margin-top:0;gap:6px}
-#settingsPage .adjust button{min-height:34px;min-width:36px;height:34px;font-size:18px;padding:0}
-#settingsPage .adjust input{height:24px}
+body:not(.hy) #settingsPage .setting{margin:0 0 6px;padding:0}
+body:not(.hy) #settingsPage .setting{display:grid;grid-template-columns:40% 1fr;align-items:center;column-gap:6px}
+body:not(.hy) #settingsPage .setting label{font-size:13px;line-height:1.15;margin:0;display:flex;flex-direction:column;align-items:flex-start}
+body:not(.hy) #settingsPage .setting label output{font-size:15px;margin-top:1px}
+body:not(.hy) #settingsPage .setting output{font-size:16px}
+body:not(.hy) #settingsPage .adjust{margin-top:0;gap:6px}
+body:not(.hy) #settingsPage .adjust button{min-height:34px;min-width:36px;height:34px;font-size:18px;padding:0}
+body:not(.hy) #settingsPage .adjust input{height:24px}
 #settingsPage .settings-hint,#settingsPage .setting-summary>div:not(#hoursSummary):not(.day-track),#tariffPanel .setting-summary,#mileagePanel .setting-summary,#hybridPanel .setting-summary{display:none}
 #settingsPage .setting-summary{padding:4px 8px;margin:2px 0 0}
 #settingsPage .vstats{margin:2px 0 0;padding:4px 10px}
@@ -2011,17 +2011,29 @@ dialog .settings-head{position:sticky;top:-18px;z-index:6;margin:-18px -18px 10p
 #settingsPage .vrow small,#settingsPage .vrow strong small{font-size:11px!important;display:inline;margin-left:4px}
 #settingsPage .vrow span small{display:none}
 #settingsPage .day-labels{display:none}
-#hybridPanel .cartype{margin:2px 0 4px;padding:4px}
-#hybridPanel .cartype button{padding:5px 8px;font-size:13px}
-#hybridPanel .afrbox{padding:4px 10px;margin:0 0 4px}
-#hybridPanel .afrbox small{display:none}
-#hybridPanel .afrbox{display:flex;align-items:center;justify-content:space-between;gap:8px}
-#hybridPanel .afrbox b{font-size:14px;line-height:1.2}
-#hybridPanel .afrbox button{margin:0!important;white-space:nowrap}
-#hybridPanel .cartype>span{display:none}
 #settingsPage .day-track{height:12px;margin-top:3px}
 #hoursSummary{font-size:13px}
-#hybridPanel .afrbox button{padding:4px 8px;font-size:12px;margin-top:3px}
+body.hy .sec-head{display:none}
+body.hy #settingsPage .settings-panel{margin:0}
+body.hy #settingsPage .setting{margin:0 0 8px;padding:8px 11px;border:1px solid #315f55;border-radius:15px;background:linear-gradient(#12372de8,#051c1be8)}
+body.hy #settingsPage .setting label{display:flex;justify-content:space-between;align-items:baseline;margin:0;font-size:18px;font-weight:650;line-height:1.25}
+body.hy #settingsPage .setting output{font-size:19px;font-weight:750;margin-left:auto}
+body.hy #settingsPage .adjust{margin-top:5px;gap:10px}
+body.hy #settingsPage .adjust input{height:36px;flex:1;min-width:0}
+body.hy #settingsPage .adjust button{min-height:42px;min-width:44px;height:42px;padding:0;font-size:25px;color:#fff;border-radius:10px}
+body.hy #hoursPanel .setting-summary{display:none}
+body.hy .cartype{margin:0 0 9px}
+body.hy .cartype>span{display:none}
+body.hy .afrbox{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:0 0 9px;padding:9px 12px}
+body.hy .afrbox small{display:none}
+body.hy #hybridPanel:not(.auto) .afrbox,body.hy #hybridPanel:not(.auto) [data-key="hybCc"]{display:none}
+body.hy .afrbox b{font-size:17px}
+body.hy .afrbox button{width:auto;flex:0 0 auto;padding:10px 12px}
+.setnav{display:none}
+body.hy .setnav{display:flex;align-items:center;gap:8px;width:100%;margin:0 0 9px;padding:14px 13px;border:1px solid #3fa08a;border-radius:15px;background:linear-gradient(#12372de8,#051c1be8);color:#fff;font:700 17px system-ui;text-align:left}
+.setnav small{flex:1;text-align:right;font:500 13px system-ui;color:#a9c9c4}
+.setnav i{font-style:normal;font-size:24px;line-height:1}
+body.hy .setnav[hidden]{display:none}
 #settingsPage .settings-footer{display:none}
 #hybridPanel.auto [data-key="hybClaim"]{display:none}
 .afrbox{margin:10px 0 2px;padding:10px 12px;border:1px solid #315f55;border-radius:13px;background:#0a2a26}
@@ -2275,6 +2287,7 @@ body.hy .vstats,body.hy #vehiclePanel .settings-hint{display:none}
     ><button role="tab" data-page="mileage" aria-selected="false">Claimable</button
     ><button role="tab" data-page="hybrid" aria-selected="false">Hybrid</button>
   </div>
+  <button type="button" class="setnav" id="setBack" hidden><i aria-hidden="true">‹</i>Back to car settings</button>
   <section class="settings-panel" id="vehiclePanel">
     <div id="vehicleControls"></div>
     <div class="vstats">
@@ -2284,6 +2297,7 @@ body.hy .vstats,body.hy #vehiclePanel .settings-hint{display:none}
     </div>
     <p class="settings-hint">Charging efficiency is the share of wall electricity that reaches the battery. Home 7 kW charging is typically 85–92%.</p>
   </section>
+  <button type="button" class="setnav" id="setRates">Rates &amp; mileage claim<small id="setRatesSub"></small><i aria-hidden="true">›</i></button>
   <section class="settings-panel" id="tariffPanel" hidden>
     <div id="tariffControls"></div>
     <div class="setting-summary">Prices in pence per kWh</div>
@@ -4728,6 +4742,16 @@ $("journeyTab").onclick = () => tab(1);
 $("logTab").onclick = () => tab(2);
 $("settingsTab").onclick = () => tab(3);
 $("hybridTab").onclick = () => tab(4);
+// Hybrid Calc settings: the car screen, and a second screen for things that rarely change
+function setScreen(rates) {
+  $("vehiclePanel").hidden = $("setRates").hidden = rates;
+  $("setBack").hidden = $("tariffPanel").hidden = $("hoursPanel").hidden = $("hybridPanel").hidden = !rates;
+  $("setRatesSub").textContent = pence(afrRate()) + "/mile";
+  $("settingsPage").scrollTop = 0;
+}
+$("setRates").onclick = () => setScreen(true);
+$("setBack").onclick = () => setScreen(false);
+$("settingsTab").addEventListener("click", () => { if (cfg.hybridMode === 1) setScreen(false); });
 function applyCarType(initial) {
   const hy = cfg.hybridMode === 1;
   document.body.classList.toggle("hy", hy);
@@ -4739,6 +4763,7 @@ function applyCarType(initial) {
     panel.hidden = hy ? pg === "mileage" : pg === "hybrid";
     if (!panel.querySelector(".sec-head")) panel.insertAdjacentHTML("afterbegin", '<h3 class="sec-head">' + heads[pg] + "</h3>");
   }
+  if (hy) setScreen(false);
   if (hy && (initial || curTab === 0 || curTab === 1 || curTab === 2)) tab(initial ? 4 : 3);
   if (!hy && (curTab === 4)) tab(initial ? 0 : 3);
 }
