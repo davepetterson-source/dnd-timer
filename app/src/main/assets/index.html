@@ -1564,9 +1564,9 @@ html:has(#journeyPage:not([hidden])) {
 /* Hybrid Calc look: forest road picture, more see-through cards */
 body.hy{--card1:#12372da0;--card2:#051c1ba0;--card3:#0c3831a0;--card4:#041916a0}
 body.hy,body.hy .app{background:none!important}
-.hpad{position:relative;flex:1;min-width:0;display:flex;align-items:center}
-.hpad input{pointer-events:none;width:100%}
-.hpad i{position:absolute;inset:-6px -4px;touch-action:pan-y;cursor:grab}
+.hybrid-page .hperf .r{font-size:16px;padding:5px 0}
+.hybrid-page .hperf .r b{font-size:clamp(15px,4.3vw,18px)}
+@media (max-height:740px){.hybrid-page .hperf .r{padding:2px 0}}
 body.hy::before {
   content: "";
   position: fixed;
@@ -2867,36 +2867,6 @@ new ResizeObserver(() => {
 
 render();
 
-// ---------- Calmer sliders: drag anywhere on the bar; a slow finger moves it finely, a quick swipe crosses it ----------
-function calmSlider(key, dragStep, get, change) {
-  const input = $("h-" + key), pad = document.createElement("div"), grip = document.createElement("i");
-  pad.className = "hpad";
-  input.replaceWith(pad);
-  pad.append(input, grip);
-  const range = input.max - input.min;
-  let d = null;
-  grip.addEventListener("pointerdown", (e) => {
-    grip.setPointerCapture(e.pointerId);
-    d = { x: e.clientX, t: performance.now(), v: get(), speed: 0 };
-  });
-  grip.addEventListener("pointermove", (e) => {
-    if (!d) return;
-    const now = performance.now(), dx = e.clientX - d.x, dt = Math.max(4, now - d.t);
-    if (!dx) return;
-    d.speed = d.speed * 0.6 + (Math.abs(dx) / dt) * 0.4; // px per ms, smoothed
-    const perPx = range / input.offsetWidth, fine = Math.max(0.06, Math.min(0.3, 0.067 / perPx));
-    const a = Math.max(0, Math.min(1, (d.speed - 0.08) / 0.09)), b = Math.max(0, Math.min(1, (d.speed - 0.2) / 0.3));
-    const gain = fine + (1 - fine) * a * a * (3 - 2 * a) + 0.5 * b; // slow finger = fine, normal = follows it, quick = a bit extra
-    d.v = Math.max(+input.min, Math.min(+input.max, d.v + dx * perPx * gain));
-    d.x = e.clientX;
-    d.t = now;
-    const st = gain < 0.35 ? +input.step : dragStep; // tenths while going slowly
-    change(Math.round(d.v / st) * st);
-  });
-  const end = () => (d = null);
-  grip.addEventListener("pointerup", end);
-  grip.addEventListener("pointercancel", end);
-}
 // ---------- Arriving late (pop-up with rolling time wheels) ----------
 const DRUM_ITEM = 44; // px per row; must match .drum li height in the CSS
 const DRUM_TAU = 450; // ms; bigger = longer glide after a flick
@@ -4716,9 +4686,6 @@ function hSlider(key, label, min, max, step, get, set, fmt, box = "hybridControl
   const input = el.querySelector("input"), bs = el.querySelectorAll("button");
   const change = (v) => { set(Math.max(min, Math.round((Math.round(v / step) * step) * 100) / 100)); renderHybrid(); saveSettings(); };
   input.oninput = () => change(+input.value);
-  if (box === "hybridControls") {
-    calmSlider(key, key === "total" ? 1 : step, get, change);
-  }
   [bs[0], bs[1]].forEach((btn, k) => {
     const dir = k ? 1 : -1;
     let wait = 0, iv = 0, n = 0;
