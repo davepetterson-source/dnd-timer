@@ -1630,6 +1630,7 @@ output.tapnum{position:relative;z-index:2;cursor:pointer;text-decoration:underli
 output.tapnum::after{content:"";position:absolute;inset:-9px -10px -5px -14px}
 #padDialog{width:min(340px,calc(100vw - 32px));margin:auto;padding:16px;border-radius:22px;border:1px solid #2c8f6c;background:linear-gradient(#0d2b26,#06141b);color:#fff}
 #padDialog::backdrop{background:#000b}
+#padDialog,#padDialog button{outline:none!important}
 #padDialog h2{margin:0;font-size:19px;font-weight:650;text-align:center}
 #padShow{margin:10px 0 4px;padding:8px 12px;border-radius:14px;border:1px solid #2c6b57;background:#03100f;text-align:center;font-size:40px;font-weight:750;line-height:1.15;color:#50f5ad;white-space:nowrap;font-variant-numeric:tabular-nums}
 #padShow.old{color:#50f5ad80}
@@ -1638,7 +1639,10 @@ output.tapnum::after{content:"";position:absolute;inset:-9px -10px -5px -14px}
 #padHint.bad{color:#ffb36b;font-weight:650}
 #padKeys{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
 #padDialog button{min-height:54px;padding:0;border-radius:14px;border:1px solid #2c6b57;background:#0f2e25;color:#fff;font:inherit;font-size:25px;font-weight:650;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
-#padDialog button:active{background:#1d5a46}
+#padDialog button:active,#padDialog button.hit{background:#22a37a}
+#padDialog button{touch-action:none!important}
+#padKeys button{position:relative}
+#padKeys button::after{content:"";position:absolute;inset:-5px}
 #padDialog button:disabled{opacity:.3}
 #padEnd{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}
 #padDialog #padNo{font-size:18px}
@@ -4935,6 +4939,7 @@ function fineSlide(input) {
 // ---------- Hybrid Calculator: tap a number to type it on our own keypad (never the phone's keyboard) ----------
 const padBox = document.createElement("dialog");
 padBox.id = "padDialog";
+padBox.tabIndex = -1; // the window takes the focus when it opens, not the 1 key
 padBox.innerHTML = '<h2 id="padName"></h2><div id="padShow"></div><p id="padHint"></p><div id="padKeys"></div><div id="padEnd"><button type="button" id="padNo">Cancel</button><button type="button" id="padOk">OK</button></div>';
 document.body.append(padBox);
 const typing = { input: null, text: "", fresh: true, dp: 0, min: 0, max: 0, unit: "" };
@@ -4968,11 +4973,20 @@ for (const k of ["1", "2", "3", "4", "5", "6", "7", "8", "9", ".", "0", "⌫"]) 
   const b = document.createElement("button");
   b.type = "button"; b.textContent = k; b.dataset.k = k;
   if (k === "⌫") b.setAttribute("aria-label", "Delete");
-  b.onclick = () => padKey(k);
+  // Counts the moment the finger lands, so a slip, a quick lift or the next finger landing early can't lose it.
+  b.addEventListener("pointerdown", (e) => { e.preventDefault(); if (b.disabled) return; padKey(k); b.classList.add("hit"); setTimeout(() => b.classList.remove("hit"), 140); });
+  b.onclick = (e) => { if (e.detail === 0) padKey(k); }; // keyboard or screen reader
   $("padKeys").append(b);
 }
 $("padNo").onclick = () => padBox.close();
 $("padOk").onclick = () => { const t = typing; t.input.setExact(parseFloat(t.text)); padBox.close(); };
+padBox.addEventListener("touchstart", (e) => e.preventDefault(), { passive: false }); // a slip here is never a scroll, which would swallow the next tap
+for (const b of [$("padNo"), $("padOk")]) // a small slip still counts as a press; the tap can't fall through to what's behind
+  b.addEventListener("touchend", (e) => {
+    e.preventDefault();
+    const t = e.changedTouches[0], r = b.getBoundingClientRect(), m = 14;
+    if (!b.disabled && t.clientX > r.left - m && t.clientX < r.right + m && t.clientY > r.top - m && t.clientY < r.bottom + m) b.onclick(e);
+  });
 function tapNumber(input) {
   const out = $(input.id.replace(/^h-/, "hv-").replace(/^setting-/, "value-")), name = out.parentElement.firstChild.textContent.trim();
   out.classList.add("tapnum");
@@ -4984,6 +4998,7 @@ function tapNumber(input) {
     $("padKeys").querySelector('[data-k="."]').disabled = !typing.dp;
     padDraw();
     padBox.showModal();
+    padBox.focus();
   });
 }
 
