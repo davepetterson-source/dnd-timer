@@ -4758,6 +4758,7 @@ function renderHybrid() {
     $("hv-ppl").textContent = cfg.hybPetrol.toFixed(1) + "p/litre";
   }
 }
+const wholeKeys = ["total", "mpg", "ppl", "pub", "flat"]; // slider moves in whole numbers, - and + do the tenths
 function hSlider(key, label, min, max, step, get, set, fmt, box = "hybridControls") {
   const el = document.createElement("div");
   el.className = "jcontrol";
@@ -4770,7 +4771,7 @@ function hSlider(key, label, min, max, step, get, set, fmt, box = "hybridControl
   [bs[0], bs[1]].forEach((btn, k) => {
     const dir = k ? 1 : -1;
     let wait = 0, iv = 0, n = 0;
-    const tick = () => { change(get() + dir * step * (n < 6 ? 1 : n < 14 ? 5 : 20)); n++; };
+    const tick = () => { change(get() + dir * step * (wholeKeys.includes(key) || n < 6 ? 1 : n < 14 ? 5 : 20)); n++; };
     const stop = () => { clearTimeout(wait); clearInterval(iv); };
     btn.onclick = (e) => { if (e.detail === 0) change(get() + dir * step); };
     btn.addEventListener("pointerdown", () => { stop(); n = 0; tick(); wait = setTimeout(() => (iv = setInterval(tick, 90)), 380); });
@@ -4790,7 +4791,7 @@ hSlider("end", "Finish", 0, 100, 1, () => hybrid.end, (v) => (hybrid.end = Math.
 $("hElec").onclick = () => $("battDialog").showModal();
 $("battDone").onclick = () => $("battDialog").close();
 $("battReset").onclick = () => { hybrid.start = 100; hybrid.end = 0; renderHybrid(); };
-hSlider("pub", "Charger price", 30, 120, 0.5, () => cfg.hybPublic, (v) => (cfg.hybPublic = Math.min(120, v)), (v) => v + "p/kWh", "pubControls");
+hSlider("pub", "Charger price", 30, 120, 0.1, () => cfg.hybPublic, (v) => (cfg.hybPublic = Math.min(120, v)), (v) => v + "p/kWh", "pubControls");
 hSlider("flat", "Flat-battery mpg", 30, 80, 0.1, () => cfg.hybFlatMpg, (v) => (cfg.hybFlatMpg = Math.min(80, v)), (v) => v + " mpg", "pubControls");
 { const m = document.createElement("i"); m.className = "pubmark"; m.id = "pubMark"; $("h-pub").parentElement.append(m); }
 $("hTip").onclick = () => { $("pubDialog").showModal(); renderHybrid(); };
@@ -4808,17 +4809,18 @@ function fineSlide(input) {
   const holder = document.createElement("div"), pad = document.createElement("div");
   holder.className = "finehold"; pad.className = "finepad";
   input.replaceWith(holder); holder.append(input, pad);
-  const DOT = 24, range = max - min;
+  const DOT = 24, range = max - min, whole = wholeKeys.includes(input.id.replace("h-", ""));
   // One swipe across the bar covers: the whole range on the bar, "mid" from about 1 to 2.5 cm away, "fine" from about 3.5 cm.
   const tidy = (v, near) => { const p = Math.pow(10, Math.floor(Math.log10(v) + 1e-9)), a = [1, 2, 5, 10].map((k) => k * p); return near ? a.sort((x, y) => Math.abs(Math.log(x / v)) - Math.abs(Math.log(y / v)))[0] : a.filter((x) => x <= v * 1.0001).pop(); };
-  const fine = tidy(Math.min(100 * step, range / 4)), mid = Math.max(fine, tidy(0.9 * Math.sqrt(range * fine), true));
+  // Whole-number sliders have just the one finer level, 25 a swipe.
+  const fine = whole ? 25 : tidy(Math.min(100 * step, range / 4)), mid = whole ? 25 : Math.max(fine, tidy(0.9 * Math.sqrt(range * fine), true));
   const blend = (a, b, t) => a * Math.pow(b / a, t * t * (3 - 2 * t));
   const swipe = (d) => d <= 30 ? range : d < 60 ? blend(range, mid, (d - 30) / 30) : d <= 160 ? mid : d < 220 ? blend(mid, fine, (d - 160) / 60) : fine;
   let id = null, raw = 0, lastX = 0, trail = [];
   const put = (v) => {
     raw = Math.max(min, Math.min(max, v));
-    input.value = raw; input.dispatchEvent(new Event("input"));
-    if (Math.abs(+input.value - raw) > step) raw = +input.value; // held back by another setting
+    input.value = whole ? Math.round(raw) : raw; input.dispatchEvent(new Event("input"));
+    if (Math.abs(+input.value - raw) > (whole ? 1 : step)) raw = +input.value; // held back by another setting
   };
   const show = (e, away) => {
     fineTip.innerHTML = "<b></b><small>" + (away < 45 ? "move away for finer" : +(away < 190 ? mid : fine).toFixed(2) + " a swipe") + "</small>";
