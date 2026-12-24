@@ -5182,12 +5182,10 @@ function hyDay(ds) {
     if (!b.dataset.sure) { b.dataset.sure = 1; b.textContent = "Tap again to delete"; return; }
     hyLog = hyLog.filter((e) => e.id !== b.dataset.del); hyStore(); hyRender(); hyDay(ds);
   };
-  if (ds <= dstr(new Date())) {
-    const add = document.createElement("button");
-    add.type = "button"; add.className = "jsave addday"; add.textContent = "Add a journey to this day";
-    add.onclick = () => { hyFor = ds; $("hyTag").textContent = "to " + shortDate(ds).replace(/^\w+,? /, ""); $("dayDialog").close(); tab(4); };
-    $("dayBody").append(add);
-  }
+  const add = document.createElement("button");
+  add.type = "button"; add.className = "jsave addday"; add.textContent = "Add a journey to this day";
+  add.onclick = () => { hyFor = ds; $("hyTag").textContent = "to " + shortDate(ds).replace(/^\w+,? /, ""); $("dayDialog").close(); tab(4); };
+  $("dayBody").append(add);
   if (!$("dayDialog").open) $("dayDialog").showModal();
 }
 // Save window: also used to change the name or date of a saved journey
@@ -5207,12 +5205,11 @@ function hyDraw() {
   const e = hyEdit || hyNow, n = hyLog.filter((x) => x.date === hyPick && x !== hyEdit).length;
   $("hyDate").textContent = shortDate(hyPick);
   $("hyName").placeholder = shortDate(hyPick);
-  $("hyNext").disabled = hyPick >= dstr(new Date());
   for (const b of $("hyNames").children) b.classList.toggle("on", b.textContent === $("hyName").value.trim());
   $("hySum").innerHTML = hyMi(e.miles) + " · Cost " + cash(num(e.cost)) + " · Claim " + cash(num(e.claim)) + '<br>Profit <b class="' + hyCls(e.profit) + '">' + cash(num(e.profit)) + "</b>" + (n && !hyEdit ? "<small>" + (n === 1 ? "1 journey is" : n + " journeys are") + " already saved for this day. This adds another.</small>" : "") + (e.miles ? "" : "<small>Set the miles first</small>");
   $("hyOk").disabled = !e.miles;
 }
-const hyStep = (n) => { const [y, m, d] = hyPick.split("-").map(Number), v = dstr(new Date(y, m - 1, d + n)); if (v <= dstr(new Date())) hyPick = v; hyDraw(); };
+const hyStep = (n) => { const [y, m, d] = hyPick.split("-").map(Number), v = dstr(new Date(y, m - 1, d + n)); hyPick = v; hyDraw(); };
 $("hyPrev").onclick = () => hyStep(-1);
 $("hyNext").onclick = () => hyStep(1);
 $("hyName").oninput = hyDraw;
