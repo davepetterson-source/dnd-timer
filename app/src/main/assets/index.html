@@ -1629,6 +1629,7 @@ body.hy::before {
 .hybrid-page .journey-hero{position:relative}
 #hySave{flex:none;width:100%;height:clamp(44px,6.9dvh,58px);padding:0 14px;display:flex;align-items:center;justify-content:center;gap:10px;border:0;border-radius:15px;background:#22dda2;color:#04211a;font:750 19px/1.1 system-ui;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
 #hySave:active{background:#55f0bd}
+#hySave:disabled:not(.saved){background:#17493a;color:#8db8a8}
 #hySave svg{width:23px;height:23px;flex:none}
 body:not(.hy) #hySave,body:not(.hy) #hyMonthLine{display:none}
 #hyTag:empty{display:none}
@@ -1723,6 +1724,13 @@ body.hy .logbtns{display:grid;grid-template-columns:1.5fr 1fr 1fr;gap:8px}
 body.hy #hElec em{margin-top:6px;padding:7px 11px;font-size:14px;border-radius:9px;border:1px solid #2f9c86;background:#14524a;color:#d6fff0}
 body.hy #hE2:empty{display:none}
 body.hy .hybrid-page,body.hy #hybridControls{gap:clamp(5px,1.2dvh,11px)}
+#hyExpDlg h2{margin-bottom:14px}
+#hyExpDlg button{width:100%}
+#hyBk{margin-top:16px;padding-top:14px;border-top:1px solid #28554a}
+#hyBk h3{margin:0 0 4px;font-size:18px;display:flex;justify-content:space-between}
+#hyBk h3 em{font-style:normal;color:#a9c9c4}#hyBk h3 em.on{color:#50f5ad}#hyBk h3 em.bad{color:#ffbc75}
+#hyBk p{margin:0 0 11px;font-size:15px;line-height:1.4;color:#c5dcd6}
+#hyExpDlg #hyExpNo{margin-top:14px;background:transparent}
 /* Tap a number to type it (Hybrid Calculator) */
 output.tapnum{position:relative;z-index:2;cursor:pointer;text-decoration:underline dotted 1.5px #ffffff80;text-underline-offset:4px;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
 output.tapnum::after{content:"";position:absolute;inset:-9px -10px -5px -14px}
@@ -2580,6 +2588,7 @@ body.hy .vstats,body.hy #vehiclePanel .settings-hint{display:none}
   <div id="hySum"></div>
   <div class="hyend"><button type="button" id="hyNo">Cancel</button><button type="button" class="hygo" id="hyOk">Save</button></div>
 </dialog>
+<dialog id="hyExpDlg" class="hydlg" tabindex="-1" aria-labelledby="hyExpHead"><h2 id="hyExpHead">Export</h2><button type="button" class="hygo" id="hyExpGo">Save a copy now</button><div id="hyBk" hidden><h3>Automatic backup <em id="hyBkState"></em></h3><p id="hyBkMsg"></p><button type="button" id="hyBkGo"></button></div><button type="button" id="hyExpNo">Close</button></dialog>
 <dialog id="hyIn" class="hydlg" tabindex="-1" aria-labelledby="hyInHead"><h2 id="hyInHead"></h2><p id="hyInMsg"></p><div class="hyend" id="hyInBtns"><button type="button" id="hyInNo">Cancel</button><button type="button" class="hygo" id="hyInOk">Import</button></div></dialog>
 <input type="file" id="hyPickFile" accept=".csv,text/csv,text/plain" hidden>
 <dialog id="battDialog" aria-labelledby="battTitle">
@@ -4897,10 +4906,12 @@ function renderHybrid() {
   const cost = petrolCost + elecCost, profit = claim - cost;
   renderAfr();
   hyNow = { miles: tot, cost, claim, profit, petrolCost, litres, elecCost, kwh, mpg: cfg.hybMpg, ppl: cfg.hybPetrol, rate: afrRate() };
-  $("hCost").textContent = cash(cost);
+  // No miles yet: show noughts, not the cost of the charge as a loss
+  $("hCost").textContent = cash(tot ? cost : 0);
   $("hIncome").textContent = cash(claim);
-  $("hProfit").textContent = cash(profit);
-  $("hProfit").classList.toggle("loss", profit < 0);
+  $("hProfit").textContent = cash(tot ? profit : 0);
+  $("hProfit").classList.toggle("loss", tot > 0 && profit < 0);
+  $("hySave").disabled = !tot;
   fitSummary();
   $("hE1").textContent = kwh.toFixed(1) + " kWh · " + cash(elecCost);
   $("hEb").textContent = "Battery " + hybrid.start.toFixed(0) + "% → " + hybrid.end.toFixed(0) + "%";
@@ -4938,7 +4949,7 @@ function renderHybrid() {
   $("hF1").textContent = tot ? costMi.toFixed(2) + "p" : "–";
   $("hF2").textContent = pers ? perMi(petrolCost) : claimMi.toFixed(2) + "p";
   $("hF3").textContent = pers ? perMi(elecCost) : tot ? profitMi.toFixed(2) + "p" : "–";
-  $("hF3").style.color = profitMi < 0 ? "#ff707b" : "";
+  $("hF3").style.color = tot && profitMi < 0 ? "#ff707b" : "";
   if ($("h-total")) {
     $("h-total").value = tot;
     $("hv-total").textContent = tot.toFixed(1);
@@ -5139,7 +5150,7 @@ function hyMonthDraw() {
 }
 $("hyMonthLine").onclick = () => { const n = new Date(); logY = n.getFullYear(); logM = n.getMonth(); tab(2); };
 $("hyMonthLine").onkeydown = (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); $("hyMonthLine").click(); } };
-function hyStore() { setTimeout(hyMonthDraw); try { localStorage.setItem(hyKey, JSON.stringify(hyLog)); return true; } catch (e) { return false; } }
+function hyStore() { setTimeout(hyMonthDraw); try { localStorage.setItem(hyKey, JSON.stringify(hyLog)); hyBackupSoon(); return true; } catch (e) { return false; } }
 const hyTitle = (e) => e.name || shortDate(e.date);
 const hyTot = (l) => l.reduce((t, e) => { for (const k of ["miles", "cost", "claim", "profit", "petrolCost", "elecCost"]) t[k] += num(e[k]); return t; }, { miles: 0, cost: 0, claim: 0, profit: 0, petrolCost: 0, elecCost: 0 });
 const hyMonth = () => { const p = logY + "-" + pad2(logM + 1) + "-"; return hyLog.filter((e) => e.date.startsWith(p)).sort((a, b) => a.date.localeCompare(b.date)); };
@@ -5219,6 +5230,8 @@ $("hyOk").onclick = () => {
   [logY, logM] = hyPick.split("-").map((v, i) => +v - i);
   if (editing) { hyRender(); return; }
   hyFor = null;
+  hybrid.total = 0; // ready for the next journey; mpg, petrol price and battery stay as they are
+  renderHybrid();
   $("hySave").classList.add("saved");
   $("hyTag").textContent = "Saved ✓";
   setTimeout(() => { $("hySave").classList.remove("saved"); if (!hyFor) $("hyTag").textContent = ""; }, 1800);
@@ -5305,12 +5318,55 @@ $("hyInOk").onclick = () => {
   hyRender();
   hyAsk("Imported", "<b>" + hyPl(f.add.length + f.change.length) + "</b> brought in.");
 };
-$("hyExp").onclick = () => {
+$("hyExpGo").onclick = () => {
+  $("hyExpDlg").close();
   if (!hyLog.length) return hyAsk("Nothing to export", "Save a journey first.");
   const name = "Hybrid journeys " + dstr(new Date()) + ".csv", text = hyCsvAll();
   if (window.NativeFiles) return window.NativeFiles.save(name, text);
   const a = document.createElement("a");
   a.href = URL.createObjectURL(new Blob([text], { type: "text/csv" })); a.download = name; a.click();
+};
+$("hyExpNo").onclick = () => $("hyExpDlg").close();
+$("hyExp").onclick = () => { hyBkDraw(); $("hyExpDlg").showModal(); $("hyExpDlg").focus(); };
+// ---------- Automatic backup: the phone app rewrites one chosen file after every change to the log ----------
+const hyBkKey = "hybrid-calculator-backup-v1"; // "wait" = a change hasn't reached the file yet, "bad" = the last try failed
+let hyBkTimer = 0;
+const hyBkInfo = () => { try { return JSON.parse(window.NativeBackup.info()); } catch (e) { return {}; } };
+const hyBkFlag = (v) => { try { if (v === undefined) return localStorage.getItem(hyBkKey) || ""; localStorage.setItem(hyBkKey, v); } catch (e) {} return ""; };
+// The log only ever loses one journey at a time, so a much shorter log means it was wiped: never copy that over a good backup
+const hyBkShort = (i) => hyLog.length < i.count - 1;
+function hyBackupSoon() {
+  if (!window.NativeBackup) return;
+  if (hyBkFlag() !== "bad") hyBkFlag("wait");
+  clearTimeout(hyBkTimer);
+  hyBkTimer = setTimeout(hyBackupNow, 300);
+}
+function hyBackupNow() {
+  const i = hyBkInfo();
+  if (i.on && !hyBkShort(i)) window.NativeBackup.write(hyCsvAll(), hyLog.length);
+}
+window.backupDone = (what, err) => {
+  if (err === "cancelled") return;
+  const before = hyBkFlag();
+  hyBkFlag(err ? "bad" : "");
+  if ($("hyExpDlg").open) hyBkDraw();
+  if (what === "started") { $("hyExpDlg").close(); hyAsk(err ? "Backup not turned on" : "Backup is on", err ? "Your phone wouldn't allow that place to be used. Try a different folder.<small>" + esc(err) + "</small>" : "<b>" + hyPl(hyLog.length) + "</b> saved to " + esc(hyBkInfo().where) + ".<small>It updates by itself each time you save a journey.</small>"); }
+  else if (err && before !== "bad" && !document.querySelector("dialog[open]")) hyAsk("Backup didn't work", "Your journey is safe in the log on this phone. It'll try again next time.<small>" + esc(err) + "</small>");
+};
+function hyBkDraw() {
+  $("hyBk").hidden = !window.NativeBackup;
+  if (!window.NativeBackup) return;
+  const i = hyBkInfo(), f = hyBkFlag(), d = new Date(i.when || 0), short = i.on && hyBkShort(i);
+  $("hyBkState").textContent = !i.on ? "Off" : short ? "Paused" : f === "bad" ? "Not working" : "On";
+  $("hyBkState").className = !i.on ? "" : short || f === "bad" ? "bad" : "on";
+  $("hyBkMsg").textContent = !i.on ? "Pick a place once, like Google Drive, and the same file updates every time you save a journey." :
+    short ? "The backup has " + hyPl(i.count) + " but this log only has " + hyLog.length + ", so the backup has been left alone. Use Import to bring them back." :
+    hyPl(i.count) + " in " + i.where + ", updated " + shortDate(dstr(d)) + " at " + pad2(d.getHours()) + ":" + pad2(d.getMinutes()) + (f ? ". The latest change hasn't gone in yet." : ".");
+  $("hyBkGo").textContent = i.on ? "Turn off" : "Turn on";
+}
+$("hyBkGo").onclick = () => {
+  if (hyBkInfo().on) { window.NativeBackup.stop(); hyBkFlag(""); return hyBkDraw(); }
+  window.NativeBackup.start("Hybrid journeys backup.csv", hyCsvAll(), hyLog.length);
 };
 $("hyImp").onclick = () => (window.NativeFiles ? window.NativeFiles.open() : $("hyPickFile").click());
 $("hyPickFile").onchange = () => { const f = $("hyPickFile").files[0]; $("hyPickFile").value = ""; if (f) f.text().then((t) => window.fileOpened(t, ""), () => window.fileOpened("", "read")); };
@@ -5414,6 +5470,7 @@ cfg.hybridMode = location.hash === "#hybrid" || new URLSearchParams(location.sea
 if (cfg.hybridMode === 1) {
   $("logReport").onclick = hyReport;
   hyMonthDraw();
+  if (window.NativeBackup && hyBkFlag()) setTimeout(hyBackupNow, 1500); // something didn't get backed up last time
   document.addEventListener("visibilitychange", () => { if (!document.hidden) hyMonthDraw(); }); // a new month may have started
   $("csvBtn").onclick = hyCopy;
   for (const i of document.querySelectorAll('input[type=range][id^="h-"], #settingsPage .setting:not([data-key="cheapStart"]):not([data-key="cheapEnd"]) input[type=range]')) tapNumber(i);
