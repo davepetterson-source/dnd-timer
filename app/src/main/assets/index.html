@@ -1627,12 +1627,27 @@ body.hy::before {
 #ownDialog p.ownfoot{margin-top:12px;font-size:14px;color:#a9c9c4}
 /* Journey log (Hybrid Calculator) */
 .hybrid-page .journey-hero{position:relative}
-#hySave{position:absolute;top:6px;right:6px;min-width:48px;min-height:36px;padding:2px 7px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;border:1px solid #3b9b78;border-radius:12px;background:linear-gradient(#146c50,#08392e);color:#fff;font:700 11px/1.1 system-ui;z-index:2}
-#hySave.saved{background:#22dda2;color:#04211a}
-#hySave::after{content:"";position:absolute;inset:-6px -6px -4px -8px}
+#hySave{flex:none;width:100%;height:clamp(44px,6.9dvh,58px);padding:0 14px;display:flex;align-items:center;justify-content:center;gap:10px;border:0;border-radius:15px;background:#22dda2;color:#04211a;font:750 19px/1.1 system-ui;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+#hySave:active{background:#55f0bd}
+#hySave svg{width:23px;height:23px;flex:none}
+body:not(.hy) #hySave,body:not(.hy) #hyMonthLine{display:none}
 #hyTag:empty{display:none}
-#hySave:has(#hyTag:not(:empty)) svg{display:none}
-#hyTag{font-size:14px;white-space:nowrap}
+#hySave.saved #hyWord,#hySave.saved svg{display:none}
+#hyMonthLine{cursor:pointer}
+#hyMonthLine b{white-space:nowrap}
+#hyMonthLine small em{font-style:normal;font-weight:700;color:#50f5ad}#hyMonthLine small em.loss{color:#ff707b}
+body.hy .hperf{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:0;padding:clamp(6px,1.1dvh,10px) 6px}
+body.hy .hperf #hFT{display:none}
+body.hy .hperf .r{display:flex;flex-direction:column;align-items:center;gap:2px;padding:0;border:0;margin:0}
+body.hy .hperf .r+.r{border-left:1px solid #28554a}
+body.hy .hperf .r span{font-size:14px;color:#a9c9c4}
+body.hy .hperf .r b{font-size:20px}
+@media (max-height:730px){body.hy .hybrid-page .journey-hero{padding-top:4px;padding-bottom:5px}body.hy .hybrid-page,body.hy #hybridControls{gap:5px}body.hy .hybrid-page .jcontrol.keyrow{padding-top:4px;padding-bottom:4px}body.hy .hybrid-page .hstrip{padding-top:5px;padding-bottom:5px}body.hy .hperf{padding-top:4px;padding-bottom:4px}#hySave{height:42px}}
+@media (max-height:660px){body.hy .hybrid-page .jcontrol.keyrow .adjust button,.hybrid-page .keyrow output.tapnum{height:35px}body.hy .hperf .r b{font-size:18px}body.hy .hybrid-page .hstrip{min-height:0;padding-top:3px;padding-bottom:3px}body.hy #hElec em{margin-top:3px;padding:4px 10px}}
+/* calmer: bright outlines only on what you can tap */
+body.hy .journey-hero{border-color:#2a6b5a99;box-shadow:none}
+body.hy .jcontrol.keyrow,body.hy .hcard:not(.htap),body.hy .hperf{border-color:#ffffff14;background:linear-gradient(#0c2a24b8,#081a18b8)}
+body.hy .htap,body.hy .hstrip{border-color:#2f8f75}
 body.hy .log-grid{grid-auto-rows:clamp(38px,6.4dvh,52px)}
 body.hy .log-day{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;font-size:15px;line-height:1.1;outline:none}
 body.hy .log-day i{display:none}
@@ -2422,7 +2437,6 @@ body.hy .vstats,body.hy #vehiclePanel .settings-hint{display:none}
   </section>
   <section id="hybridPage" class="hybrid-page" hidden>
     <div class="journey-hero">
-      <button type="button" id="hySave" aria-label="Save this journey to the log"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="M5 3h11l4 4v13a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1z"/><path d="M8 3v5h7V3"/><rect x="7" y="13" width="10" height="8"/></svg><span id="hyTag"></span></button>
       <small id="hTitle">Journey summary</small>
       <div class="hsolo" id="hSolo" hidden></div>
       <div class="jline" id="hLine">
@@ -2446,6 +2460,8 @@ body.hy .vstats,body.hy #vehiclePanel .settings-hint{display:none}
       <b>Public charging</b><small id="hT2"></small><i aria-hidden="true">›</i>
       <p id="hT1" hidden></p>
     </div>
+    <div class="htip hstrip" id="hyMonthLine" role="button" tabindex="0"><b></b><small></small><i aria-hidden="true">›</i></div>
+    <button type="button" id="hySave" aria-label="Save this journey to the log"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="M5 3h11l4 4v13a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1z"/><path d="M8 3v5h7V3"/><rect x="7" y="13" width="10" height="8"/></svg><span id="hyWord">Save journey</span><span id="hyTag"></span></button>
   </section>
   <section id="logPage" class="log-page" hidden>
     <div class="log-nav">
@@ -5116,7 +5132,14 @@ function tapNumber(input) {
 const hyKey = "hybrid-calculator-log-v1";
 let hyLog = [], hyFor = null, hyEdit = null, hyPick = "";
 try { const v = JSON.parse(localStorage.getItem(hyKey) || "[]"); if (Array.isArray(v)) hyLog = v.filter((e) => e && typeof e.date === "string"); } catch (e) {}
-function hyStore() { try { localStorage.setItem(hyKey, JSON.stringify(hyLog)); return true; } catch (e) { return false; } }
+function hyMonthDraw() {
+  const now = new Date(), p = dstr(now).slice(0, 8), l = hyLog.filter((e) => e.date.startsWith(p)), t = l.reduce((a, e) => a + num(e.profit), 0), el = $("hyMonthLine");
+  el.querySelector("b").textContent = monthNames[now.getMonth()];
+  el.querySelector("small").innerHTML = l.length ? '<em class="' + (t < 0 ? "loss" : "") + '">' + cash(t) + "</em> profit · " + l.length + (l.length === 1 ? " journey" : " journeys") : "No journeys saved yet";
+}
+$("hyMonthLine").onclick = () => { const n = new Date(); logY = n.getFullYear(); logM = n.getMonth(); tab(2); };
+$("hyMonthLine").onkeydown = (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); $("hyMonthLine").click(); } };
+function hyStore() { setTimeout(hyMonthDraw); try { localStorage.setItem(hyKey, JSON.stringify(hyLog)); return true; } catch (e) { return false; } }
 const hyTitle = (e) => e.name || shortDate(e.date);
 const hyTot = (l) => l.reduce((t, e) => { for (const k of ["miles", "cost", "claim", "profit", "petrolCost", "elecCost"]) t[k] += num(e[k]); return t; }, { miles: 0, cost: 0, claim: 0, profit: 0, petrolCost: 0, elecCost: 0 });
 const hyMonth = () => { const p = logY + "-" + pad2(logM + 1) + "-"; return hyLog.filter((e) => e.date.startsWith(p)).sort((a, b) => a.date.localeCompare(b.date)); };
@@ -5151,7 +5174,7 @@ function hyDay(ds) {
   if (ds <= dstr(new Date())) {
     const add = document.createElement("button");
     add.type = "button"; add.className = "jsave addday"; add.textContent = "Add a journey to this day";
-    add.onclick = () => { hyFor = ds; $("hyTag").textContent = shortDate(ds).replace(/^\w+,? /, ""); $("dayDialog").close(); tab(4); };
+    add.onclick = () => { hyFor = ds; $("hyTag").textContent = "to " + shortDate(ds).replace(/^\w+,? /, ""); $("dayDialog").close(); tab(4); };
     $("dayBody").append(add);
   }
   if (!$("dayDialog").open) $("dayDialog").showModal();
@@ -5197,7 +5220,7 @@ $("hyOk").onclick = () => {
   if (editing) { hyRender(); return; }
   hyFor = null;
   $("hySave").classList.add("saved");
-  $("hyTag").textContent = "Saved";
+  $("hyTag").textContent = "Saved ✓";
   setTimeout(() => { $("hySave").classList.remove("saved"); if (!hyFor) $("hyTag").textContent = ""; }, 1800);
 };
 const hyR = (v, d) => Math.round((num(v) + Number.EPSILON) * 10 ** d) / 10 ** d;
@@ -5390,6 +5413,8 @@ function applyCarType(initial) {
 cfg.hybridMode = location.hash === "#hybrid" || new URLSearchParams(location.search).get("app") === "hybrid" ? 1 : 0;
 if (cfg.hybridMode === 1) {
   $("logReport").onclick = hyReport;
+  hyMonthDraw();
+  document.addEventListener("visibilitychange", () => { if (!document.hidden) hyMonthDraw(); }); // a new month may have started
   $("csvBtn").onclick = hyCopy;
   for (const i of document.querySelectorAll('input[type=range][id^="h-"], #settingsPage .setting:not([data-key="cheapStart"]):not([data-key="cheapEnd"]) input[type=range]')) tapNumber(i);
   for (const k of ["total", "mpg", "ppl"]) { // typed, not slid: name, minus, number, plus
