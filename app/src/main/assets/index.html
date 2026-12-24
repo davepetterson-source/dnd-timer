@@ -4988,10 +4988,10 @@ function hSlider(key, label, min, max, step, get, set, fmt, box = "hybridControl
 cfg.hybMpg = Math.max(20, Math.min(150, cfg.hybMpg));
 hSlider("total", "Total miles", 0, 999.9, 0.1, () => hybrid.total, (v) => (hybrid.total = v), (v) => v + " mi");
 hSlider("mpg", "Dashboard mpg", 20, 150, 0.1, () => cfg.hybMpg, (v) => (cfg.hybMpg = Math.min(150, v)), (v) => v.toFixed(1) + " mpg");
-cfg.hybPetrol = Math.max(120, Math.min(200, cfg.hybPetrol));
+cfg.hybPetrol = Math.max(0, Math.min(250, cfg.hybPetrol));
 cfg.hybFlatMpg = Math.max(30, Math.min(80, cfg.hybFlatMpg));
 cfg.hybPublic = Math.max(30, Math.min(120, cfg.hybPublic));
-hSlider("ppl", "Petrol price", 120, 200, 0.1, () => cfg.hybPetrol, (v) => (cfg.hybPetrol = Math.min(200, v)), (v) => v.toFixed(1) + "p/litre");
+hSlider("ppl", "Petrol price", 0, 250, 0.1, () => cfg.hybPetrol, (v) => (cfg.hybPetrol = Math.max(0, Math.min(250, v))), (v) => v.toFixed(1) + "p/litre");
 hSlider("start", "Start", 0, 100, 1, () => hybrid.start, (v) => { hybrid.start = Math.min(100, v); if (hybrid.end > hybrid.start) hybrid.end = hybrid.start; }, (v) => v + "%", "battControls");
 hSlider("end", "Finish", 0, 100, 1, () => hybrid.end, (v) => (hybrid.end = Math.min(hybrid.start, v)), (v) => v + "%", "battControls");
 $("hElec").onclick = () => $("battDialog").showModal();
