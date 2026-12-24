@@ -1625,6 +1625,75 @@ body.hy::before {
 #ownDialog button{width:100%;min-height:52px;margin-top:10px;border-radius:14px;border:1px solid #2c6b57;background:#0f2e25;color:#fff;font:inherit;font-size:19px;font-weight:700;outline:none}
 #ownDialog #ownHmrc{margin-top:16px;background:#22dda2;border-color:#22dda2;color:#04211a}
 #ownDialog p.ownfoot{margin-top:12px;font-size:14px;color:#a9c9c4}
+/* Journey log (Hybrid Calculator) */
+.hybrid-page .journey-hero{position:relative}
+#hySave{position:absolute;top:6px;right:6px;min-width:48px;min-height:36px;padding:2px 7px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;border:1px solid #3b9b78;border-radius:12px;background:linear-gradient(#146c50,#08392e);color:#fff;font:700 11px/1.1 system-ui;z-index:2}
+#hySave.saved{background:#22dda2;color:#04211a}
+#hySave::after{content:"";position:absolute;inset:-6px -6px -4px -8px}
+#hyTag:empty{display:none}
+#hySave:has(#hyTag:not(:empty)) svg{display:none}
+#hyTag{font-size:14px;white-space:nowrap}
+body.hy .log-grid{grid-auto-rows:clamp(38px,6.4dvh,52px)}
+body.hy .log-day{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;font-size:15px;line-height:1.1;outline:none}
+body.hy .log-day i{display:none}
+body.hy .log-day em{font:750 13px/1.1 system-ui;color:#53f9b5;letter-spacing:-.03em}
+body.hy .log-day.loss em{color:#ff707b}
+body.hy .log-day.has{border-color:#3b9b78}
+body.hy .log-dow{font-size:14px;margin-bottom:-2px}
+body.hy .log-totals{grid-template-columns:repeat(3,minmax(0,1fr))}
+body.hy .log-tile{padding:8px 2px}
+body.hy .log-tile span{font-size:15px}
+body.hy .log-tile b{font-size:clamp(19px,5.6vw,24px)}
+body.hy .log-tile.big{grid-column:1/-1;padding:9px 2px 10px}
+body.hy .log-tile.big b{font-size:clamp(32px,10vw,42px);line-height:1.05;color:#53f9b5}
+body.hy .log-tile.big.loss b{color:#ff707b}
+body.hy .log-tile.co b{color:#ffbc75}body.hy .log-tile.cl b{color:#6cc0ff}
+body.hy #logReport{min-height:50px}
+.hydlg{width:min(370px,calc(100vw - 24px));max-height:calc(100dvh - 24px);overflow:auto;margin:auto;padding:16px;border-radius:22px;border:1px solid #2c8f6c;background:linear-gradient(#0d2b26,#06141b);color:#fff;outline:none}
+.hydlg::backdrop{background:#000b}
+.hydlg h2{margin:0 0 12px;font-size:21px;font-weight:700;text-align:center}
+#hyDlg{margin-top:20px}
+.hylab{display:block;margin:0 0 5px;font-size:15px;color:#a9c9c4}
+.hydate{display:grid;grid-template-columns:54px 1fr 54px;gap:8px;align-items:center;margin-bottom:14px}
+.hydate b{text-align:center;font-size:19px;font-weight:700}
+.hydlg button{min-height:48px;border-radius:14px;border:1px solid #2c6b57;background:#0f2e25;color:#fff;font:inherit;font-size:18px;font-weight:700;outline:none;touch-action:manipulation}
+.hydlg button:disabled{opacity:.35}
+.hydate button{font-size:26px;padding:0}
+#hyName{width:100%;box-sizing:border-box;min-height:52px;padding:8px 14px;border-radius:14px;border:1px solid #2c6b57;background:#03100f;color:#50f5ad;font:inherit;font-size:22px;font-weight:700;outline:none}
+#hyName:focus{border-color:#22dda2}
+#hyName::placeholder{color:#50f5ad80;opacity:1}
+#hyNames{display:flex;flex-wrap:wrap;gap:8px;margin-top:9px}
+#hyNames button{min-height:42px;padding:0 14px;border-radius:21px;font-size:16px;font-weight:600;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#hyNames button.on{background:#22a37a;border-color:#22dda2}
+#hySum{margin:14px 0 0;padding:10px 8px;border-radius:14px;border:1px solid #2c6b57;background:#03100f;text-align:center;font-size:16px;line-height:1.4}
+#hySum b{font-size:20px;color:#50f5ad}#hySum b.loss{color:#ff707b}
+#hySum small{display:block;font-size:14px;color:#ffbc75}
+.hyend{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:14px}
+.hydlg .hygo{background:#22dda2;border-color:#22dda2;color:#04211a}
+body.hy .entry{font-size:16px;padding:11px 12px}
+body.hy .entry h3{font-size:19px;display:flex;justify-content:space-between;gap:10px}
+body.hy .entry h3 span:first-child{overflow-wrap:anywhere}
+body.hy .entry h3 span:last-child{white-space:nowrap;color:#53f9b5}body.hy .entry h3 span.loss{color:#ff707b}
+.hyacts{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:6px}
+body.hy .entry .hyacts button{min-height:44px;font-size:15px}
+body.hy .entry .hyacts [data-ed]{border-color:#2c6b57;background:#0f2e25;color:#fff}
+.hyj{padding:9px 0;border-top:1px solid #28554a}
+.hyj:first-child{border-top:0;padding-top:0}.hyj:last-child{padding-bottom:0}
+.hyj div{display:flex;justify-content:space-between;gap:10px}
+.hyj div:first-child{font-size:17px;font-weight:700}
+.hyj div:first-child span:first-child{overflow-wrap:anywhere}
+.hyj div:first-child span:last-child{color:#53f9b5;white-space:nowrap}.hyj div:first-child span.loss{color:#ff707b}
+.hyj div+div{font-size:14px;color:#b5d0c7}
+#hyFiles{display:contents}
+body:not(.hy) #hyFiles{display:none}
+.logbtns{display:block}
+body.hy .logbtns{display:grid;grid-template-columns:1.5fr 1fr 1fr;gap:8px}
+#hyFiles button{min-width:0}
+#hyIn h2{margin-bottom:6px}
+#hyInMsg{margin:0;text-align:center;font-size:17px;line-height:1.5}
+#hyInMsg b{color:#50f5ad}
+#hyInMsg small{display:block;margin-top:8px;font-size:14px;color:#a9c9c4}
+#hyIn .one{grid-template-columns:1fr}
 /* Tap a number to type it (Hybrid Calculator) */
 output.tapnum{position:relative;z-index:2;cursor:pointer;text-decoration:underline dotted 1.5px #ffffff80;text-underline-offset:4px;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
 output.tapnum::after{content:"";position:absolute;inset:-9px -10px -5px -14px}
@@ -2337,6 +2406,7 @@ body.hy .vstats,body.hy #vehiclePanel .settings-hint{display:none}
   </section>
   <section id="hybridPage" class="hybrid-page" hidden>
     <div class="journey-hero">
+      <button type="button" id="hySave" aria-label="Save this journey to the log"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="M5 3h11l4 4v13a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1z"/><path d="M8 3v5h7V3"/><rect x="7" y="13" width="10" height="8"/></svg><span id="hyTag"></span></button>
       <small id="hTitle">Journey summary</small>
       <div class="hsolo" id="hSolo" hidden></div>
       <div class="jline" id="hLine">
@@ -2370,7 +2440,7 @@ body.hy .vstats,body.hy #vehiclePanel .settings-hint{display:none}
     <div class="log-dow"><span>M</span><span>T</span><span>W</span><span>T</span><span>F</span><span>S</span><span>S</span></div>
     <div class="log-grid" id="logGrid"></div>
     <div class="log-totals" id="logTotals"></div>
-    <button type="button" class="jsave" id="logReport">Month report</button>
+    <div class="logbtns"><button type="button" class="jsave" id="logReport">Month report</button><div id="hyFiles"><button type="button" class="jsave" id="hyExp">Export</button><button type="button" class="jsave" id="hyImp">Import</button></div></div>
   </section>
 <section id="settingsPage" hidden>
   <div class="settings-tabs" role="tablist">
@@ -2468,6 +2538,18 @@ body.hy .vstats,body.hy #vehiclePanel .settings-hint{display:none}
 </dialog>
 <dialog id="rateDialog" aria-labelledby="rateTitle"><h2 id="rateTitle"></h2><div id="rateNums"></div><p id="rateDiff"></p><p id="rateFrom"></p><button type="button" id="rateOk">OK</button></dialog>
 <dialog id="ownDialog" aria-labelledby="ownTitle"><h2 id="ownTitle">You're using your own rate</h2><div id="ownNums"><div><span>Your rate</span><b id="ownMine"></b></div><div><span>HMRC rate</span><b id="ownTheirs"></b></div></div><p id="ownDiff"></p><button type="button" id="ownHmrc"></button><button type="button" id="ownKeep"></button><p class="ownfoot">Keep yours and it won't ask again unless either rate changes.</p></dialog>
+<dialog id="hyDlg" class="hydlg" tabindex="-1" aria-labelledby="hyHead">
+  <h2 id="hyHead">Save journey</h2>
+  <span class="hylab">Date</span>
+  <div class="hydate"><button type="button" id="hyPrev" aria-label="Day before">‹</button><b id="hyDate"></b><button type="button" id="hyNext" aria-label="Day after">›</button></div>
+  <label class="hylab" for="hyName">Name (leave it and it's just the date)</label>
+  <input id="hyName" type="text" maxlength="40" autocomplete="off" autocapitalize="words" spellcheck="false" enterkeyhint="done">
+  <div id="hyNames"></div>
+  <div id="hySum"></div>
+  <div class="hyend"><button type="button" id="hyNo">Cancel</button><button type="button" class="hygo" id="hyOk">Save</button></div>
+</dialog>
+<dialog id="hyIn" class="hydlg" tabindex="-1" aria-labelledby="hyInHead"><h2 id="hyInHead"></h2><p id="hyInMsg"></p><div class="hyend" id="hyInBtns"><button type="button" id="hyInNo">Cancel</button><button type="button" class="hygo" id="hyInOk">Import</button></div></dialog>
+<input type="file" id="hyPickFile" accept=".csv,text/csv,text/plain" hidden>
 <dialog id="battDialog" aria-labelledby="battTitle">
   <div class="settings-head"><h2 id="battTitle">Battery for this journey</h2></div>
   <p class="battnote">Only change this if it wasn't full when you set off, or wasn't empty at the end</p>
@@ -4450,6 +4532,7 @@ const monthList = () => {
   return logData.filter((e) => e.date.startsWith(pre));
 };
 function renderLog() {
+  if (cfg.hybridMode === 1) return hyRender();
   $("logMonth").textContent = monthNames[logM] + " " + logY;
   const list = monthList(),
     byDay = {};
@@ -4505,6 +4588,7 @@ function entryHtml(e) {
   return h + '<button type="button" data-del="' + e.id + '">Delete entry</button></div>';
 }
 function openDay(ds) {
+  if (cfg.hybridMode === 1) return hyDay(ds);
   $("dayTitle").textContent = prettyDate(ds);
   const list = logData.filter((e) => e.date === ds);
   $("dayBody").innerHTML = list.length ? list.map(entryHtml).join("") : '<div class="empty-note">Nothing logged on this day</div>';
@@ -4640,6 +4724,7 @@ $("saveOk").onclick = () => {
 };
 
 // ---------- Hybrid (saved on this device) ----------
+let hyNow = {}; // the figures on the Hybrid page, for saving to the log
 const hybridKey = "tonights-charge-hybrid-v2";
 const hybrid = { total: 500, personal: 0, start: 100, end: 0 };
 try {
@@ -4779,6 +4864,7 @@ function renderHybrid() {
   const elecCost = (cheapKwh * cfg.cheapRate + peakKwh * cfg.peakRate) / 100;
   const cost = petrolCost + elecCost, profit = claim - cost;
   renderAfr();
+  hyNow = { miles: tot, cost, claim, profit, petrolCost, litres, elecCost, kwh, mpg: cfg.hybMpg, ppl: cfg.hybPetrol, rate: afrRate() };
   $("hCost").textContent = cash(cost);
   $("hIncome").textContent = cash(claim);
   $("hProfit").textContent = cash(profit);
@@ -5002,6 +5088,206 @@ function tapNumber(input) {
   });
 }
 
+// ---------- Hybrid Calculator: journey log. Figures are kept as they were when saved, so later price changes don't alter them ----------
+const hyKey = "hybrid-calculator-log-v1";
+let hyLog = [], hyFor = null, hyEdit = null, hyPick = "";
+try { const v = JSON.parse(localStorage.getItem(hyKey) || "[]"); if (Array.isArray(v)) hyLog = v.filter((e) => e && typeof e.date === "string"); } catch (e) {}
+function hyStore() { try { localStorage.setItem(hyKey, JSON.stringify(hyLog)); return true; } catch (e) { return false; } }
+const hyTitle = (e) => e.name || shortDate(e.date);
+const hyTot = (l) => l.reduce((t, e) => { for (const k of ["miles", "cost", "claim", "profit", "petrolCost", "elecCost"]) t[k] += num(e[k]); return t; }, { miles: 0, cost: 0, claim: 0, profit: 0, petrolCost: 0, elecCost: 0 });
+const hyMonth = () => { const p = logY + "-" + pad2(logM + 1) + "-"; return hyLog.filter((e) => e.date.startsWith(p)).sort((a, b) => a.date.localeCompare(b.date)); };
+const hyMi = (v) => num(v).toFixed(1).replace(/\.0$/, "") + " mi";
+const hyCls = (v) => (v < 0 ? "loss" : "");
+function hyRender() {
+  $("logMonth").textContent = monthNames[logM] + " " + logY;
+  const list = hyMonth(), t = hyTot(list), grid = $("logGrid"), today = dstr(new Date());
+  grid.replaceChildren();
+  for (let i = (new Date(logY, logM, 1).getDay() + 6) % 7; i > 0; i--) { const b = document.createElement("div"); b.className = "log-day blank"; grid.append(b); }
+  for (let d = 1; d <= new Date(logY, logM + 1, 0).getDate(); d++) {
+    const ds = logY + "-" + pad2(logM + 1) + "-" + pad2(d), es = list.filter((e) => e.date === ds), p = hyTot(es).profit, b = document.createElement("button");
+    b.type = "button";
+    b.className = "log-day" + (es.length ? " has " + hyCls(p) : "") + (ds === today ? " today" : "");
+    b.innerHTML = "<span>" + d + "</span>" + (es.length ? "<em>" + (p < 0 ? "-" : "") + "£" + Math.abs(p).toFixed(0) + "</em>" : "");
+    b.onclick = () => hyDay(ds);
+    grid.append(b);
+  }
+  $("logTotals").innerHTML = '<div class="log-tile big ' + hyCls(t.profit) + '"><span>Profit this month</span><b>' + cash(t.profit) + '</b></div><div class="log-tile"><span>Miles</span><b>' + t.miles.toFixed(0) + '</b></div><div class="log-tile co"><span>Cost</span><b>' + cash(t.cost) + '</b></div><div class="log-tile cl"><span>Claim</span><b>' + cash(t.claim) + "</b></div>";
+}
+function hyDay(ds) {
+  $("dayTitle").textContent = prettyDate(ds);
+  const list = hyLog.filter((e) => e.date === ds), row = (a, b) => '<div class="row"><span>' + a + "</span><span>" + b + "</span></div>";
+  $("dayBody").innerHTML = list.length ? list.map((e) => '<div class="entry"><h3><span>' + esc(hyTitle(e)) + '</span><span class="' + hyCls(e.profit) + '">' + cash(num(e.profit)) + "</span></h3>" +
+    row("Miles", hyMi(e.miles) + " at " + num(e.mpg).toFixed(1) + " mpg") + row("Claim", num(e.rate) + "p a mile · " + cash(num(e.claim))) + row("Petrol", num(e.litres).toFixed(1) + " litres · " + cash(num(e.petrolCost))) + row("Electric", num(e.kwh).toFixed(1) + " kWh · " + cash(num(e.elecCost))) +
+    '<div class="hyacts"><button type="button" data-ed="' + e.id + '">Change name or date</button><button type="button" data-del="' + e.id + '">Delete</button></div></div>').join("") : '<div class="empty-note">Nothing saved on this day</div>';
+  for (const b of $("dayBody").querySelectorAll("[data-ed]")) b.onclick = () => { $("dayDialog").close(); hyOpen(hyLog.find((e) => e.id === b.dataset.ed)); };
+  for (const b of $("dayBody").querySelectorAll("[data-del]")) b.onclick = () => {
+    if (!b.dataset.sure) { b.dataset.sure = 1; b.textContent = "Tap again to delete"; return; }
+    hyLog = hyLog.filter((e) => e.id !== b.dataset.del); hyStore(); hyRender(); hyDay(ds);
+  };
+  if (ds <= dstr(new Date())) {
+    const add = document.createElement("button");
+    add.type = "button"; add.className = "jsave addday"; add.textContent = "Add a journey to this day";
+    add.onclick = () => { hyFor = ds; $("hyTag").textContent = shortDate(ds).replace(/^\w+,? /, ""); $("dayDialog").close(); tab(4); };
+    $("dayBody").append(add);
+  }
+  if (!$("dayDialog").open) $("dayDialog").showModal();
+}
+// Save window: also used to change the name or date of a saved journey
+function hyOpen(entry) {
+  hyEdit = entry || null;
+  hyPick = entry ? entry.date : hyFor || dstr(new Date());
+  $("hyName").value = entry ? entry.name || "" : "";
+  $("hyHead").textContent = entry ? "Change journey" : "Save journey";
+  const names = [];
+  for (const e of hyLog.slice().reverse()) if (e.name && !names.some((n) => n.toLowerCase() === e.name.toLowerCase())) names.push(e.name);
+  $("hyNames").replaceChildren(...names.slice(0, 6).map((n) => { const b = document.createElement("button"); b.type = "button"; b.textContent = n; b.onclick = () => { $("hyName").value = $("hyName").value === n ? "" : n; hyDraw(); }; return b; }));
+  hyDraw();
+  $("hyDlg").showModal();
+  $("hyDlg").focus(); // so the phone's keyboard stays away until the name is tapped
+}
+function hyDraw() {
+  const e = hyEdit || hyNow, n = hyLog.filter((x) => x.date === hyPick && x !== hyEdit).length;
+  $("hyDate").textContent = shortDate(hyPick);
+  $("hyName").placeholder = shortDate(hyPick);
+  $("hyNext").disabled = hyPick >= dstr(new Date());
+  for (const b of $("hyNames").children) b.classList.toggle("on", b.textContent === $("hyName").value.trim());
+  $("hySum").innerHTML = hyMi(e.miles) + " · Cost " + cash(num(e.cost)) + " · Claim " + cash(num(e.claim)) + '<br>Profit <b class="' + hyCls(e.profit) + '">' + cash(num(e.profit)) + "</b>" + (n && !hyEdit ? "<small>" + (n === 1 ? "1 journey is" : n + " journeys are") + " already saved for this day. This adds another.</small>" : "") + (e.miles ? "" : "<small>Set the miles first</small>");
+  $("hyOk").disabled = !e.miles;
+}
+const hyStep = (n) => { const [y, m, d] = hyPick.split("-").map(Number), v = dstr(new Date(y, m - 1, d + n)); if (v <= dstr(new Date())) hyPick = v; hyDraw(); };
+$("hyPrev").onclick = () => hyStep(-1);
+$("hyNext").onclick = () => hyStep(1);
+$("hyName").oninput = hyDraw;
+$("hyName").onkeydown = (e) => { if (e.key === "Enter") { e.preventDefault(); $("hyName").blur(); } };
+$("hyNo").onclick = () => $("hyDlg").close();
+$("hySave").onclick = () => hyOpen();
+$("hyOk").onclick = () => {
+  const name = $("hyName").value.trim().replace(/\s+/g, " "), editing = hyEdit;
+  if (editing) Object.assign(editing, { name, date: hyPick });
+  else hyLog.push({ id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6), date: hyPick, name, ...hyPennies(hyNow) });
+  const ok = hyStore();
+  if (!ok && !editing) hyLog.pop();
+  if (!ok) { $("hySum").innerHTML = "<small>Couldn't save it on this phone</small>"; return; }
+  $("hyDlg").close();
+  [logY, logM] = hyPick.split("-").map((v, i) => +v - i);
+  if (editing) { hyRender(); return; }
+  hyFor = null;
+  $("hySave").classList.add("saved");
+  $("hyTag").textContent = "Saved";
+  setTimeout(() => { $("hySave").classList.remove("saved"); if (!hyFor) $("hyTag").textContent = ""; }, 1800);
+};
+const hyR = (v, d) => Math.round((num(v) + Number.EPSILON) * 10 ** d) / 10 ** d;
+// Whole pennies, so the app and an exported file always add up to the same
+const hyPennies = (e) => { const cost = hyR(e.cost, 2), elecCost = hyR(e.elecCost, 2), claim = hyR(e.claim, 2); return { miles: hyR(e.miles, 1), mpg: hyR(e.mpg, 1), ppl: hyR(e.ppl, 1), litres: hyR(e.litres, 2), petrolCost: hyR(cost - elecCost, 2), kwh: hyR(e.kwh, 2), elecCost, rate: hyR(e.rate, 2), claim, cost, profit: hyR(claim - cost, 2) }; };
+// ---------- Export and import every month as a CSV file ----------
+const hyCols = [["Date", "date"], ["Name", "name"], ["Miles", "miles", 1], ["MPG", "mpg", 1], ["Petrol p/litre", "ppl", 1], ["Litres", "litres", 2], ["Petrol GBP", "petrolCost", 2], ["Electric kWh", "kwh", 2], ["Electric GBP", "elecCost", 2], ["Claim p/mile", "rate", 2], ["Claim GBP", "claim", 2], ["Cost GBP", "cost", 2], ["Profit GBP", "profit", 2], ["ID", "id"]];
+function hyCsvAll() {
+  const rows = hyLog.slice().sort((a, b) => a.date.localeCompare(b.date)).map((e) => hyCols.map(([, k, d]) => (d ? num(e[k]).toFixed(d) : k === "name" ? csvq(e.name || "") : e[k])).join(","));
+  return "\ufeff" + hyCols.map((c) => c[0]).join(",") + "\r\n" + rows.join("\r\n") + "\r\n";
+}
+function hySplit(text) { // copes with quotes, commas or semicolons or tabs, and Excel's line endings
+  text = text.replace(/^\ufeff/, "");
+  const first = text.split(/\r?\n/)[0], sep = [",", ";", "\t"].sort((a, b) => first.split(b).length - first.split(a).length)[0], rows = [[""]];
+  let q = false;
+  for (let i = 0; i < text.length; i++) {
+    const c = text[i], r = rows[rows.length - 1];
+    if (q) { if (c === '"') { if (text[i + 1] === '"') { r[r.length - 1] += '"'; i++; } else q = false; } else r[r.length - 1] += c; }
+    else if (c === '"') q = true;
+    else if (c === sep) r.push("");
+    else if (c === "\n") rows.push([""]);
+    else if (c !== "\r") r[r.length - 1] += c;
+  }
+  return rows.filter((r) => r.some((c) => c.trim()));
+}
+function hyDateIn(t) { // 2026-12-24, or 24/12/2026 after Excel has been at it
+  let m = /^(\d{4})-(\d{1,2})-(\d{1,2})/.exec(t.trim()), y, mo, d;
+  if (m) [, y, mo, d] = m; else if ((m = /^(\d{1,2})[\/.-](\d{1,2})[\/.-](\d{4}|\d{2})$/.exec(t.trim()))) { [, d, mo, y] = m; if (y.length === 2) y = "20" + y; } else return "";
+  const v = new Date(+y, mo - 1, +d);
+  return v.getMonth() === mo - 1 && v.getDate() === +d ? dstr(v) : "";
+}
+function hyRead(text) {
+  const rows = hySplit(text), head = (rows.shift() || []).map((h) => h.trim().toLowerCase()), at = {};
+  for (const [h, k] of hyCols) at[k] = head.indexOf(h.toLowerCase());
+  if (at.date < 0 || at.miles < 0 || at.claim < 0 || (at.cost < 0 && at.petrolCost < 0)) return null;
+  const out = { add: [], change: [], same: 0, bad: 0 }, used = new Set();
+  for (const r of rows) {
+    const get = (k) => (at[k] < 0 ? "" : (r[at[k]] || "").trim()), n = (k) => { const v = parseFloat(get(k).replace(/[£,\s]/g, "").replace("−", "-")); return Number.isFinite(v) ? v : 0; };
+    const date = hyDateIn(get("date"));
+    if (!date || !(n("miles") > 0)) { out.bad++; continue; }
+    const e = { date, name: get("name").slice(0, 40) };
+    for (const [, k, d] of hyCols) if (d) e[k] = n(k);
+    if (get("petrolCost") || get("elecCost")) e.cost = e.petrolCost + e.elecCost;
+    else e.petrolCost = e.cost;
+    Object.assign(e, hyPennies(e));
+    const id = /^[a-z0-9]{4,24}$/i.test(get("id")) ? get("id") : "";
+    const is = (x) => !used.has(x.id) && x.date === date && (x.name || "") === e.name && Math.abs(x.miles - e.miles) < 0.05;
+    const old = hyLog.find((x) => id && x.id === id && !used.has(id)) || (id ? null : hyLog.find(is));
+    if (!old) { e.id = id && !used.has(id) ? id : Date.now().toString(36) + Math.random().toString(36).slice(2, 8); used.add(e.id); out.add.push(e); continue; }
+    used.add(old.id);
+    const diff = (old.name || "") !== e.name || old.date !== date || hyCols.some(([, k, d]) => d && at[k] >= 0 && num(old[k]).toFixed(d) !== num(e[k]).toFixed(d));
+    if (diff) out.change.push([old, e]); else out.same++;
+  }
+  return out;
+}
+let hyFound = null;
+const hyPl = (n) => n + (n === 1 ? " journey" : " journeys");
+function hyAsk(head, msg, ok) {
+  $("hyInHead").textContent = head; $("hyInMsg").innerHTML = msg;
+  $("hyInOk").hidden = !ok; $("hyInNo").textContent = ok ? "Cancel" : "OK"; $("hyInBtns").classList.toggle("one", !ok);
+  if (!$("hyIn").open) { $("hyIn").showModal(); $("hyIn").focus(); }
+}
+window.fileSaved = (t, err) => { if (err === "cancelled") return; hyAsk(err ? "Couldn't save the file" : "Exported", err ? "Nothing was saved. Try a different folder." : "<b>" + hyPl(hyLog.length) + "</b> saved to the file."); };
+window.fileOpened = (text, err) => {
+  if (err === "cancelled") return;
+  const f = err ? null : hyRead(text);
+  if (!f) return hyAsk("Couldn't read that file", "Pick a file that was exported from this app. Your log hasn't been changed.");
+  const line = (n, t) => (n ? "<b>" + n + "</b> " + t + "<br>" : ""), some = f.add.length + f.change.length;
+  hyFound = f;
+  hyAsk(some ? "Import journeys?" : "Nothing new to import", line(f.add.length, "new") + line(f.change.length, "changed in the file") + line(f.same, "already in your log") + line(f.bad, "couldn't be read") + (some ? "<small>Nothing in your log gets deleted.</small>" : ""), some > 0);
+};
+$("hyInNo").onclick = () => { hyFound = null; $("hyIn").close(); };
+$("hyInOk").onclick = () => {
+  const f = hyFound, was = JSON.stringify(hyLog);
+  hyFound = null;
+  if (!f) return;
+  hyLog.push(...f.add);
+  for (const [old, e] of f.change) Object.assign(old, e);
+  if (!hyStore()) { hyLog = JSON.parse(was); return hyAsk("Couldn't save them", "Your log hasn't been changed."); }
+  const last = [...f.add, ...f.change.map((c) => c[1])].map((e) => e.date).sort().pop();
+  [logY, logM] = last.split("-").map((v, i) => +v - i);
+  hyRender();
+  hyAsk("Imported", "<b>" + hyPl(f.add.length + f.change.length) + "</b> brought in.");
+};
+$("hyExp").onclick = () => {
+  if (!hyLog.length) return hyAsk("Nothing to export", "Save a journey first.");
+  const name = "Hybrid journeys " + dstr(new Date()) + ".csv", text = hyCsvAll();
+  if (window.NativeFiles) return window.NativeFiles.save(name, text);
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(new Blob([text], { type: "text/csv" })); a.download = name; a.click();
+};
+$("hyImp").onclick = () => (window.NativeFiles ? window.NativeFiles.open() : $("hyPickFile").click());
+$("hyPickFile").onchange = () => { const f = $("hyPickFile").files[0]; $("hyPickFile").value = ""; if (f) f.text().then((t) => window.fileOpened(t, ""), () => window.fileOpened("", "read")); };
+function hyReport() {
+  const list = hyMonth(), t = hyTot(list), row = (a, b) => '<div class="row"><span>' + a + "</span><span>" + b + "</span></div>";
+  $("reportTitle").textContent = monthNames[logM] + " " + logY;
+  $("reportBody").innerHTML = '<div class="entry"><h3><span>Profit</span><span class="' + hyCls(t.profit) + '">' + cash(t.profit) + "</span></h3>" + row("Journeys", list.length) + row("Miles", t.miles.toFixed(1)) + row("Claim", cash(t.claim)) + row("Petrol", cash(t.petrolCost)) + row("Electric", cash(t.elecCost)) + row("Total cost", cash(t.cost)) + "</div>" +
+    (list.length ? '<div class="entry">' + list.map((e) => '<div class="hyj"><div><span>' + esc(hyTitle(e)) + '</span><span class="' + hyCls(e.profit) + '">' + cash(num(e.profit)) + "</span></div><div><span>" + (e.name ? shortDate(e.date) + " · " : "") + hyMi(e.miles) + "</span><span>Claim " + cash(num(e.claim)) + "</span></div></div>").join("") + "</div>" : '<div class="empty-note">Nothing saved this month</div>');
+  $("csvBox").hidden = true;
+  $("csvBtn").textContent = "Copy for a spreadsheet";
+  $("csvBtn").disabled = !list.length;
+  $("reportDialog").showModal();
+}
+function hyCopy() {
+  const f = (v, d) => num(v).toFixed(d);
+  $("csvBox").value = "Date,Name,Miles,MPG,Rate p/mile,Claim GBP,Petrol GBP,Electric GBP,Cost GBP,Profit GBP\n" + hyMonth().map((e) => [e.date, csvq(e.name || ""), f(e.miles, 1), f(e.mpg, 1), num(e.rate), f(e.claim, 2), f(e.petrolCost, 2), f(e.elecCost, 2), f(e.cost, 2), f(e.profit, 2)].join(",")).join("\n") + "\n";
+  $("csvBox").hidden = false;
+  $("csvBox").select();
+  let ok = false;
+  try { ok = document.execCommand("copy"); } catch (e) {}
+  if (ok) $("csvBox").hidden = true;
+  $("csvBtn").textContent = ok ? "Copied ✓" : "Select the text below and copy";
+}
+
 let curTab = 0;
 function tab(n) {
   const leaving = curTab === 3 && n !== 3;
@@ -5065,7 +5351,7 @@ $("settingsTab").addEventListener("click", () => { setScreen(false); });
 function applyCarType(initial) {
   const hy = cfg.hybridMode === 1;
   document.body.classList.toggle("hy", hy);
-  for (const id of ["chargeTab", "journeyTab", "logTab"]) $(id).hidden = hy;
+  for (const id of ["chargeTab", "journeyTab"]) $(id).hidden = hy;
   $("hybridTab").hidden = !hy;
   const heads = { vehicle: "Car & charger", tariff: "Electricity prices", hours: "Cheap-rate hours", mileage: "Mileage claim", hybrid: "Mileage claim" };
   for (const b of document.querySelectorAll(".settings-tabs button")) {
@@ -5074,11 +5360,13 @@ function applyCarType(initial) {
     if (!panel.querySelector(".sec-head")) panel.insertAdjacentHTML("afterbegin", '<h3 class="sec-head">' + heads[pg] + "</h3>");
   }
   setScreen(false);
-  if (hy && (initial || curTab === 0 || curTab === 1 || curTab === 2)) tab(initial ? 4 : 3);
+  if (hy && (initial || curTab === 0 || curTab === 1)) tab(initial ? 4 : 3);
   if (!hy && (curTab === 4)) tab(initial ? 0 : 3);
 }
 cfg.hybridMode = location.hash === "#hybrid" || new URLSearchParams(location.search).get("app") === "hybrid" ? 1 : 0;
 if (cfg.hybridMode === 1) {
+  $("logReport").onclick = hyReport;
+  $("csvBtn").onclick = hyCopy;
   for (const i of document.querySelectorAll('input[type=range][id^="h-"], #settingsPage .setting:not([data-key="cheapStart"]):not([data-key="cheapEnd"]) input[type=range]')) tapNumber(i);
   for (const i of document.querySelectorAll('input[type=range][id^="h-"], #settingsPage .setting:not([data-key="cheapStart"]):not([data-key="cheapEnd"]) input[type=range]')) fineSlide(i);
   new ResizeObserver(fitSummary).observe($("hLine"));
