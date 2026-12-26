@@ -60,9 +60,17 @@ public class MainActivity extends Activity {
         web.loadUrl("file:///android_asset/kipquiet.html");
         setContentView(web);
 
+        java.util.ArrayList<String> need = new java.util.ArrayList<>();
         if (Build.VERSION.SDK_INT >= 33
                 && checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
-            requestPermissions(new String[]{Manifest.permission.POST_NOTIFICATIONS}, 1);
+            need.add(Manifest.permission.POST_NOTIFICATIONS);
+        }
+        if (Build.VERSION.SDK_INT >= 31
+                && checkSelfPermission(Manifest.permission.BLUETOOTH_CONNECT) != PackageManager.PERMISSION_GRANTED) {
+            need.add(Manifest.permission.BLUETOOTH_CONNECT);   // lets a timer switch Bluetooth off when Music is off
+        }
+        if (!need.isEmpty()) {
+            requestPermissions(need.toArray(new String[0]), 1);
         }
     }
 
@@ -163,20 +171,6 @@ public class MainActivity extends Activity {
             } catch (Exception e) {
                 return "{\"ok\":false}";
             }
-        }
-
-        @JavascriptInterface
-        public void setBtOff(boolean on) {
-            Dnd.prefs(MainActivity.this).edit().putBoolean(Dnd.KEY_BT_SET, on).apply();
-            if (on && Build.VERSION.SDK_INT >= 31
-                    && checkSelfPermission(Manifest.permission.BLUETOOTH_CONNECT) != PackageManager.PERMISSION_GRANTED) {
-                runOnUiThread(() -> requestPermissions(new String[]{Manifest.permission.BLUETOOTH_CONNECT}, 2));
-            }
-        }
-
-        @JavascriptInterface
-        public boolean btOff() {
-            return Dnd.prefs(MainActivity.this).getBoolean(Dnd.KEY_BT_SET, false);
         }
 
         @JavascriptInterface

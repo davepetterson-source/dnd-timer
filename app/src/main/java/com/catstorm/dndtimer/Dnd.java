@@ -34,7 +34,6 @@ final class Dnd {
     static final String ACTION_BEGIN = "com.catstorm.dndtimer.BEGIN";
 
     static final String KEY_ACTIVE = "active";
-    static final String KEY_BT_SET = "btOffSetting";   // user option: switch Bluetooth off while a timer runs
     private static final String KEY_BT_WE_OFF = "btWeOff"; // we switched it off, so we switch it back on
     static final String KEY_START = "start";
     static final String KEY_END = "end";          // 0 = no automatic end
@@ -240,8 +239,8 @@ final class Dnd {
         e.putBoolean(KEY_ACTIVE, true).putBoolean(KEY_MUSIC, music).putLong(KEY_START, now).putLong(KEY_END, end).putInt(KEY_MODE, mode).putString(KEY_LABEL, label).putInt(KEY_RUN_CALLS, calls).putInt(KEY_RUN_ALARMS, alarms);
         e.apply();
 
-        if (!wasActive) {
-            btOff(c);
+        if (!wasActive && !music) {
+            btOff(c);   // Music not allowed through = Bluetooth off too
         }
 
         if (end != 0) {
@@ -290,6 +289,11 @@ final class Dnd {
         }
         p.edit().putBoolean(KEY_POLICY_CHANGED, true).putBoolean(KEY_MUSIC, music).putInt(KEY_MODE, mode)
                 .putInt(KEY_RUN_CALLS, calls).putInt(KEY_RUN_ALARMS, alarms).apply();
+        if (music) {
+            btRestore(c);
+        } else {
+            btOff(c);
+        }
         showNotification(c);
         return true;
     }
@@ -393,14 +397,11 @@ final class Dnd {
         return now + 86_400_000L;
     }
 
-    /** Optional: Bluetooth off while a run is active (stops a paired watch buzzing for blocked calls). */
+    /** Music not allowed = Bluetooth off while a run is active (stops a paired watch buzzing for blocked calls). */
     @SuppressWarnings("deprecation")
     private static void btOff(Context c) {
         try {
             SharedPreferences p = prefs(c);
-            if (!p.getBoolean(KEY_BT_SET, false)) {
-                return;
-            }
             if (Build.VERSION.SDK_INT >= 31
                     && c.checkSelfPermission(android.Manifest.permission.BLUETOOTH_CONNECT)
                     != android.content.pm.PackageManager.PERMISSION_GRANTED) {
