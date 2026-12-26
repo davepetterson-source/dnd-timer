@@ -242,7 +242,7 @@ const dial=document.querySelector('.clock'), ring=mk('canvas');ring.id='clockRin
 function scheduleTick(now){if(now-lastScheduleCheck>1500){let previous=lastScheduleCheck;lastScheduleCheck=now;if(!ends){for(let i=0;i<schedules.length;i++){let s=schedules[i],t=nextOccurrence(s,previous+1);if(t&&+t<=now&&lastRun[i]!==+t){lastRun[i]=+t;if(s.repeat==='once'){s.enabled=false;saveSchedules()}selected=-1;preset=s.name;mainToggles.forEach((b,j)=>press(b,(s.flags||[true,true,true])[j]));window.kqCalls&&kqCalls((s.flags||[true,true,true])[0]);duration=s.duration;delay=0;quickFinishTarget=0;set('duration',duration-1);set('delay',0);set('finish',duration-1);begins=+t;ends=begins+duration*60000;button();renderPresets();break}}}renderNext()}}
 function drawClock(){let now=Date.now();scheduleTick(now);let rect=ring.getBoundingClientRect(),dpr=Math.min(3,devicePixelRatio||1),size=Math.max(1,Math.round(rect.width*dpr));if(ring.width!==size||ring.height!==size){ring.width=ring.height=size}let r=size/2;cx.clearRect(0,0,size,size);let n=new Date(now),running=ends>now,waiting=running&&now<begins;let progress=running?Math.max(0,Math.min(1,(ends-Math.max(now,begins))/(ends-begins))):(n.getSeconds()+n.getMilliseconds()/1000)/60;let count=running?Math.ceil(progress*60):Math.floor(progress*60);cx.lineCap='round';for(let i=0;i<60;i++){let a=(i*6-90)*Math.PI/180,lit=i<count,major=i%5===0;cx.beginPath();cx.moveTo(r+Math.cos(a)*r*(.865),r+Math.sin(a)*r*(.865));cx.lineTo(r+Math.cos(a)*r*.95,r+Math.sin(a)*r*.95);cx.lineWidth=Math.max(1,r*.025);const blend=i/59;const mix=(a,b)=>'rgb('+a.map((v,j)=>Math.round(v+(b[j]-v)*blend)).join(',')+')';cx.strokeStyle=lit?mix([221,156,255],[80,223,255]):'#294064';cx.shadowColor=lit?mix([168,74,255],[0,143,255]):'transparent';cx.shadowBlur=lit?r*.055:0;cx.stroke()}cx.shadowBlur=0;dial.classList.toggle('counting',running);if(running){let sec=Math.max(0,Math.ceil(((waiting?begins:ends)-now)/1000));$('clock').textContent=(sec>=3600?Math.floor(sec/3600)+':':'')+pad(Math.floor(sec/60)%60)+':'+pad(sec%60)}requestAnimationFrame(drawClock)}requestAnimationFrame(drawClock);
 // Keep the original timer interaction; store the current sound choice with the selected preset only.
-const oldInfo=$('info').onclick;$('info').onclick=()=>alert('Allow Through controls ⭐ Contacts, Alarms and Music. With none ticked, the phone is fully silent. Device audio and calls are simulated in this HTML prototype.');renderPresets();
+const oldInfo=$('info').onclick;$('info').onclick=()=>alert('Allow Through controls ⭐ Contacts, Alarms and Music. With none ticked, the phone is fully silent. Bluetooth stays on only while Music is ticked; with Music off it is switched off until the timer ends. Device audio and calls are simulated in this HTML prototype.');renderPresets();
 {
   const dlg=document.createElement('dialog');dlg.className='kqsetup';dlg.id='iconPicker';
   dlg.innerHTML='<h2>Choose icon</h2><div class="setup-section"><div id="setupArtRow" class="choice-row art-row"></div></div><div class="setup-actions"><button class="setup-action" id="iconPickBack">Back</button></div>';
@@ -746,4 +746,33 @@ const SV='<svg viewBox="0 0 24 24" fill="none" stroke="#7fd0ff" stroke-width="2.
 function mark(){document.querySelectorAll('.toggle,.setup-toggles button,#scFlags button').forEach(b=>{if(b.querySelector('.kqBtBadge'))return;const t=(b.textContent||'').replace(/[^A-Za-z]/g,'');if(t!=='Music'&&!/^Music/.test(t))return;const s=document.createElement('span');s.className='kqBtBadge';s.innerHTML=SV;b.appendChild(s)})}
 mark();new MutationObserver(mark).observe(document.body,{childList:true,subtree:true});
 })();</script>
+<style>
+.app.active .hero .clock .activeIcons>span:nth-child(3){flex-direction:row!important;align-items:flex-end!important;gap:7px!important}
+.activeIcons .kqBtRun{display:block;width:30px;height:30px;flex:none;pointer-events:none;filter:drop-shadow(0 0 3px #3aa0ffcc) drop-shadow(0 0 7px #1f6fe0aa)}
+.activeIcons .kqBtRun svg{width:100%;height:100%;display:block}
+.activeIcons>span.blocked .kqBtRun{filter:grayscale(1) brightness(.6)}
+</style>
+<script>(function(){
+const SV='<svg viewBox="0 0 24 24" fill="none" stroke="#7fd0ff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5.5 7.5l13 9-6.5 5.5V2l6.5 5.5-13 9"/></svg>';
+function fix(){document.querySelectorAll('.activeIcons>span:nth-child(3)').forEach(m=>{if(!m.querySelector('.kqBtRun')){const b=document.createElement('i');b.className='kqBtRun';b.innerHTML=SV;m.append(b)}})}
+fix();new MutationObserver(fix).observe(document.body,{childList:true,subtree:true});
+})();</script>
+<style>
+.app.active .hero .clock .activeIcons{gap:12px!important;bottom:21%!important}
+.app.active .hero .clock .activeIcons>span:nth-child(3){gap:3px!important}
+.app.active .hero .clock .activeIcons img,.activeIcons .kqBtRun{width:28px!important;height:28px!important}
+</style>
+<style>
+.kqBtMini{display:inline-block;flex:none;pointer-events:none;filter:drop-shadow(0 0 3px #3aa0ffcc) drop-shadow(0 0 6px #1f6fe0aa)}
+.kqBtMini svg{width:100%;height:100%;display:block}
+.kqBtMini.off{filter:grayscale(1) brightness(.6);opacity:.4}
+</style>
+<script>(function(){
+const SV='<svg viewBox="0 0 24 24" fill="none" stroke="#7fd0ff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5.5 7.5l13 9-6.5 5.5V2l6.5 5.5-13 9"/></svg>';
+function fix(){document.querySelectorAll('.next-flags,.schedule-flags,.tileicons').forEach(r=>{const im=[...r.children].filter(c=>c.tagName==='IMG');if(im.length<3)return;const m=im[2];const w=m.offsetWidth||m.getBoundingClientRect().width;if(!w)return;let b=r.querySelector('.kqBtMini');if(!b){b=document.createElement('i');b.className='kqBtMini';b.innerHTML=SV;m.after(b)}else if(b.previousElementSibling!==m){m.after(b)}if(b.style.width!==w+'px'){b.style.width=w+'px';b.style.height=w+'px'}const off=m.classList.contains('blocked');if(b.classList.contains('off')!==off)b.classList.toggle('off',off)})}
+fix();new MutationObserver(fix).observe(document.body,{childList:true,subtree:true,attributes:true,attributeFilter:['class']});
+})();</script>
+<style>#next.mobilebar .next-flags{top:14px!important;bottom:auto!important;transform:none!important;right:36px!important;left:auto!important;gap:5px!important}
+#next.mobilebar .next-flags img,#next.mobilebar .next-flags .kqBtMini{width:17px!important;height:17px!important}
+#next.mobilebar b{display:block;max-width:132px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}</style>
 </html>

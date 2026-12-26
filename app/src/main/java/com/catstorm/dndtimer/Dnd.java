@@ -401,37 +401,65 @@ final class Dnd {
     @SuppressWarnings("deprecation")
     private static void btOff(Context c) {
         try {
-            SharedPreferences p = prefs(c);
             if (Build.VERSION.SDK_INT >= 31
                     && c.checkSelfPermission(android.Manifest.permission.BLUETOOTH_CONNECT)
                     != android.content.pm.PackageManager.PERMISSION_GRANTED) {
                 return;
             }
             android.bluetooth.BluetoothAdapter ad = android.bluetooth.BluetoothAdapter.getDefaultAdapter();
-            if (ad != null && ad.isEnabled() && ad.disable()) {
-                p.edit().putBoolean(KEY_BT_WE_OFF, true).apply();
+            if (ad == null) {
+                return;
+            }
+            int st = ad.getState();
+            boolean on = st == android.bluetooth.BluetoothAdapter.STATE_ON
+                    || st == android.bluetooth.BluetoothAdapter.STATE_TURNING_ON;
+            if (on && ad.disable()) {
+                prefs(c).edit().putBoolean(KEY_BT_WE_OFF, true).apply();
             }
         } catch (Throwable ignored) {
         }
     }
 
+    /** Switch Bluetooth back on, but only if this app switched it off. Retries once if the radio was still turning off. */
     @SuppressWarnings("deprecation")
-    private static void btRestore(Context c) {
+    private static void btRestore(final Context c) {
         try {
             SharedPreferences p = prefs(c);
             if (!p.getBoolean(KEY_BT_WE_OFF, false)) {
                 return;
             }
-            p.edit().remove(KEY_BT_WE_OFF).apply();
             if (Build.VERSION.SDK_INT >= 31
                     && c.checkSelfPermission(android.Manifest.permission.BLUETOOTH_CONNECT)
                     != android.content.pm.PackageManager.PERMISSION_GRANTED) {
                 return;
             }
             android.bluetooth.BluetoothAdapter ad = android.bluetooth.BluetoothAdapter.getDefaultAdapter();
-            if (ad != null && !ad.isEnabled()) {
-                ad.enable();
+            if (ad == null) {
+                return;
             }
+            int st = ad.getState();
+            if (st == android.bluetooth.BluetoothAdapter.STATE_ON
+                    || st == android.bluetooth.BluetoothAdapter.STATE_TURNING_ON
+                    || ad.enable()) {
+                p.edit().remove(KEY_BT_WE_OFF).apply();
+                return;
+            }
+            // still switching off: try again shortly (flag stays set)
+            new android.os.Handler(android.os.Looper.getMainLooper()).postDelayed(new Runnable() {
+                @Override
+                public void run() {
+                    try {
+                        SharedPreferences q = prefs(c);
+                        if (q.getBoolean(KEY_BT_WE_OFF, false) && !q.getBoolean(KEY_ACTIVE, false)) {
+                            android.bluetooth.BluetoothAdapter a2 = android.bluetooth.BluetoothAdapter.getDefaultAdapter();
+                            if (a2 != null && (a2.isEnabled() || a2.enable())) {
+                                q.edit().remove(KEY_BT_WE_OFF).apply();
+                            }
+                        }
+                    } catch (Throwable ignored) {
+                    }
+                }
+            }, 2500);
         } catch (Throwable ignored) {
         }
     }
