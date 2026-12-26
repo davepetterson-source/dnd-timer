@@ -730,13 +730,20 @@ dialog.kqask .kqaskrow .kqdanger{border-color:#ff9db8;background:radial-gradient
 </style>
 <script>window.kqAsk=function(msg,okLabel,onOk){const d=document.createElement('dialog');d.className='kqsetup kqask';d.innerHTML='<h2></h2><div class="kqaskrow"><button class="setup-action" data-r="0">Cancel</button><button class="setup-action kqdanger" data-r="1"></button></div>';d.querySelector('h2').textContent=msg;d.querySelector('.kqdanger').textContent=okLabel||'OK';let ok=false;d.addEventListener('click',e=>{const b=e.target.closest('button');if(b){ok=b.dataset.r==='1';d.close()}});d.addEventListener('close',()=>{d.remove();if(ok)onOk()});document.body.append(d);d.showModal()};</script>
 <style>
-.kqBtBadge{position:absolute;left:7px;top:7px;width:19px;height:19px;border-radius:50%;display:grid;place-items:center;background:radial-gradient(circle at 50% 30%,#3f8cff,#0a3f9c);border:1px solid #9fd0ff;box-shadow:0 0 6px #3aa0ffaa,inset 0 1px 1px #d8ecff;pointer-events:none}
-.kqBtBadge svg{width:11px;height:11px;display:block}
+.kqBtBadge{position:absolute;display:block;pointer-events:none;transition:filter .2s,opacity .2s;filter:drop-shadow(0 0 3px #3aa0ffcc) drop-shadow(0 0 7px #1f6fe0aa)}
+.kqBtBadge svg{width:100%;height:100%;display:block}
+[aria-pressed=false]>.kqBtBadge{filter:grayscale(1) brightness(.55);opacity:.55}
 .toggle:has(.kqBtBadge),.setup-toggles>*:has(.kqBtBadge){position:relative}
+/* Quick Timer + home-size tiles: icon 44px -> pair of 38px */
+.mobile-timer .toggle:has(.kqBtBadge) .familyicon{width:38px;height:38px;margin-top:3px;transform:translateX(-22px)}
+.mobile-timer .kqBtBadge{width:38px;height:38px;top:12px;left:calc(50% + 3px)}
+/* Preset Setup / schedule editor tiles: icon 26px */
+.setup-toggles>*:has(.kqBtBadge) img,.setup-toggles>*:has(.kqBtBadge) .familyicon{width:21px!important;height:21px!important;transform:translateX(-25px);margin-top:3px}
+.setup-toggles .kqBtBadge{width:21px;height:21px;top:7px;left:32px}
 </style>
 <script>(function(){
-const SV='<svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M6 7.5l12 9-6 5V2.5l6 5-12 9"/></svg>';
-function mark(){document.querySelectorAll('.toggle,.setup-toggles button,#scFlags button').forEach(b=>{if(b.querySelector('.kqBtBadge'))return;const t=(b.textContent||'').replace(/[^A-Za-z]/g,'');if(t!=='Music'&&!/^Music/.test(t))return;const s=document.createElement('span');s.className='kqBtBadge';s.innerHTML=SV;s.title='Bluetooth stays on when Music is allowed';b.appendChild(s)})}
+const SV='<svg viewBox="0 0 24 24" fill="none" stroke="#7fd0ff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5.5 7.5l13 9-6.5 5.5V2l6.5 5.5-13 9"/></svg>';
+function mark(){document.querySelectorAll('.toggle,.setup-toggles button,#scFlags button').forEach(b=>{if(b.querySelector('.kqBtBadge'))return;const t=(b.textContent||'').replace(/[^A-Za-z]/g,'');if(t!=='Music'&&!/^Music/.test(t))return;const s=document.createElement('span');s.className='kqBtBadge';s.innerHTML=SV;b.appendChild(s)})}
 mark();new MutationObserver(mark).observe(document.body,{childList:true,subtree:true});
 })();</script>
 </html>
