@@ -729,4 +729,20 @@ dialog.kqask .kqaskrow .setup-action{flex:1;margin:0;min-height:52px}
 dialog.kqask .kqaskrow .kqdanger{border-color:#ff9db8;background:radial-gradient(ellipse at 50% 0%,#ffd0dcaa,transparent 45%),linear-gradient(#e0507c,#8e1639 30%,#5c0b26 65%,#b0284f);box-shadow:inset 0 1px 2px #ffd7e3,inset 0 -2px 3px #ff86a8,0 0 10px #ff3c6e66}
 </style>
 <script>window.kqAsk=function(msg,okLabel,onOk){const d=document.createElement('dialog');d.className='kqsetup kqask';d.innerHTML='<h2></h2><div class="kqaskrow"><button class="setup-action" data-r="0">Cancel</button><button class="setup-action kqdanger" data-r="1"></button></div>';d.querySelector('h2').textContent=msg;d.querySelector('.kqdanger').textContent=okLabel||'OK';let ok=false;d.addEventListener('click',e=>{const b=e.target.closest('button');if(b){ok=b.dataset.r==='1';d.close()}});d.addEventListener('close',()=>{d.remove();if(ok)onOk()});document.body.append(d);d.showModal()};</script>
+<style>
+.kqBtRow{display:flex;align-items:center;justify-content:space-between;gap:10px;width:100%;padding:6px 4px 6px 10px;border:0;background:none;color:#f1f7ff;font:inherit;text-align:left;cursor:pointer}
+.kqBtRow .kqBtTxt{font-size:17px;font-weight:700;line-height:1.2}
+.kqBtRow .kqBtTxt small{display:block;margin-top:3px;font-size:12.5px;font-weight:400;color:#b9d2f2}
+.kqBtRow .schedule-switch{margin:0!important;border-left:0!important;pointer-events:none;flex:none}
+</style>
+<script>(function(){
+const pe=document.getElementById('presetEditor');if(!pe||pe.querySelector('.kqBt'))return;
+let on=false;try{on=localStorage.getItem('kipBtOff')==='1'}catch(_){}
+const sec=document.createElement('div');sec.className='setup-section kqBt';
+sec.innerHTML='<h3>Bluetooth</h3><button type="button" class="kqBtRow" aria-pressed="'+on+'"><span class="kqBtTxt">Turn Bluetooth off while a timer runs<small>Stops your watch buzzing for blocked calls. Back on when the timer ends.</small></span><span class="schedule-switch" aria-pressed="'+on+'"></span></button>';
+const row=sec.querySelector('.kqBtRow'),sw=sec.querySelector('.schedule-switch');
+function push(){try{window.KipNative&&KipNative.setBtOff&&KipNative.setBtOff(on)}catch(_){}}
+row.onclick=()=>{on=!on;row.setAttribute('aria-pressed',on);sw.setAttribute('aria-pressed',on);try{localStorage.setItem('kipBtOff',on?'1':'0')}catch(_){}push()};
+const act=pe.querySelector('.setup-actions');pe.insertBefore(sec,act);push();
+})();</script>
 </html>

@@ -166,6 +166,20 @@ public class MainActivity extends Activity {
         }
 
         @JavascriptInterface
+        public void setBtOff(boolean on) {
+            Dnd.prefs(MainActivity.this).edit().putBoolean(Dnd.KEY_BT_SET, on).apply();
+            if (on && Build.VERSION.SDK_INT >= 31
+                    && checkSelfPermission(Manifest.permission.BLUETOOTH_CONNECT) != PackageManager.PERMISSION_GRANTED) {
+                runOnUiThread(() -> requestPermissions(new String[]{Manifest.permission.BLUETOOTH_CONNECT}, 2));
+            }
+        }
+
+        @JavascriptInterface
+        public boolean btOff() {
+            return Dnd.prefs(MainActivity.this).getBoolean(Dnd.KEY_BT_SET, false);
+        }
+
+        @JavascriptInterface
         public void clearHistory() {
             Dnd.prefs(MainActivity.this).edit().remove(Dnd.KEY_HISTORY).apply();
         }

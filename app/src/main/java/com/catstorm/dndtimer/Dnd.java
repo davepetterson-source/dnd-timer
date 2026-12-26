@@ -34,6 +34,8 @@ final class Dnd {
     static final String ACTION_BEGIN = "com.catstorm.dndtimer.BEGIN";
 
     static final String KEY_ACTIVE = "active";
+    static final String KEY_BT_SET = "btOffSetting";   // user option: switch Bluetooth off while a timer runs
+    private static final String KEY_BT_WE_OFF = "btWeOff"; // we switched it off, so we switch it back on
     static final String KEY_START = "start";
     static final String KEY_END = "end";          // 0 = no automatic end
     static final String KEY_MODE = "mode";
@@ -178,6 +180,7 @@ final class Dnd {
         SharedPreferences p = prefs(c);
         SharedPreferences.Editor e = p.edit();
         NotificationManager.Policy pol = nm.getNotificationPolicy();
+        final boolean wasActive = p.getBoolean(KEY_ACTIVE, false);
 
         if (!p.getBoolean(KEY_ACTIVE, false)) {
             int prev = nm.getCurrentInterruptionFilter();
@@ -236,6 +239,10 @@ final class Dnd {
         long end = minutes < 0 ? 0 : (endAt > 0 ? endAt : (now - now % 60_000L) + minutes * 60_000L);
         e.putBoolean(KEY_ACTIVE, true).putBoolean(KEY_MUSIC, music).putLong(KEY_START, now).putLong(KEY_END, end).putInt(KEY_MODE, mode).putString(KEY_LABEL, label).putInt(KEY_RUN_CALLS, calls).putInt(KEY_RUN_ALARMS, alarms);
         e.apply();
+
+        if (!wasActive) {
+            btOff(c);
+        }
 
         if (end != 0) {
             schedule(c, end, pending(c));
@@ -386,6 +393,48 @@ final class Dnd {
         return now + 86_400_000L;
     }
 
+    /** Optional: Bluetooth off while a run is active (stops a paired watch buzzing for blocked calls). */
+    @SuppressWarnings("deprecation")
+    private static void btOff(Context c) {
+        try {
+            SharedPreferences p = prefs(c);
+            if (!p.getBoolean(KEY_BT_SET, false)) {
+                return;
+            }
+            if (Build.VERSION.SDK_INT >= 31
+                    && c.checkSelfPermission(android.Manifest.permission.BLUETOOTH_CONNECT)
+                    != android.content.pm.PackageManager.PERMISSION_GRANTED) {
+                return;
+            }
+            android.bluetooth.BluetoothAdapter ad = android.bluetooth.BluetoothAdapter.getDefaultAdapter();
+            if (ad != null && ad.isEnabled() && ad.disable()) {
+                p.edit().putBoolean(KEY_BT_WE_OFF, true).apply();
+            }
+        } catch (Throwable ignored) {
+        }
+    }
+
+    @SuppressWarnings("deprecation")
+    private static void btRestore(Context c) {
+        try {
+            SharedPreferences p = prefs(c);
+            if (!p.getBoolean(KEY_BT_WE_OFF, false)) {
+                return;
+            }
+            p.edit().remove(KEY_BT_WE_OFF).apply();
+            if (Build.VERSION.SDK_INT >= 31
+                    && c.checkSelfPermission(android.Manifest.permission.BLUETOOTH_CONNECT)
+                    != android.content.pm.PackageManager.PERMISSION_GRANTED) {
+                return;
+            }
+            android.bluetooth.BluetoothAdapter ad = android.bluetooth.BluetoothAdapter.getDefaultAdapter();
+            if (ad != null && !ad.isEnabled()) {
+                ad.enable();
+            }
+        } catch (Throwable ignored) {
+        }
+    }
+
     private static void stopCore(Context c) {
         clearScheduled(c);
         SharedPreferences p = prefs(c);
@@ -405,6 +454,7 @@ final class Dnd {
         if (p.getBoolean(KEY_ACTIVE, false)) {
             recordRun(p);
         }
+        btRestore(c);
         c.getSystemService(AlarmManager.class).cancel(pending(c));
         nm.cancel(NOTE_ID);
         p.edit().remove(KEY_LABEL).remove(KEY_RUN_CALLS).remove(KEY_RUN_ALARMS).remove(KEY_ACTIVE).remove(KEY_START).remove(KEY_END).remove(KEY_MODE).remove(KEY_MUSIC).remove(KEY_POLICY_CHANGED).apply();
