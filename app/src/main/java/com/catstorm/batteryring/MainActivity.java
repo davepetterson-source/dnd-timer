@@ -1,6 +1,5 @@
 package com.catstorm.batteryring;
 
-import android.annotation.SuppressLint;
 import android.app.Activity;
 import android.appwidget.AppWidgetManager;
 import android.content.BroadcastReceiver;
@@ -85,6 +84,7 @@ public class MainActivity extends Activity {
 
     private void showState() {
         style(add, RingWidget.isOnHomeScreen(this), "Add to home screen", "On your home screen");
+        add.setEnabled(!RingWidget.isOnHomeScreen(this));
         style(keep, unrestricted(), "Keep it running", "Allowed to keep running");
     }
 
@@ -100,9 +100,10 @@ public class MainActivity extends Activity {
         return getSystemService(PowerManager.class).isIgnoringBatteryOptimizations(getPackageName());
     }
 
-    @SuppressLint("BatteryLife")
+    /** Opens this app's own App info page, where Battery > Unrestricted is set by hand. */
     private void keepRunning() {
-        startActivity(new Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS, Uri.parse("package:" + getPackageName())));
+        startActivity(new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:" + getPackageName())));
+        Toast.makeText(this, "Tap Battery, then Unrestricted", Toast.LENGTH_LONG).show();
     }
 
     private Button button(LinearLayout page) {
@@ -124,7 +125,6 @@ public class MainActivity extends Activity {
         b.setBackground(shape);
         b.setTextColor(done ? 0xFFFFFFFF : 0xFF000000);
         b.setText(done ? "✓  " + finished : todo);
-        b.setEnabled(!done);
     }
 
     private int dp(int v) {

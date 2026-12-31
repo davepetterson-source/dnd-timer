@@ -41,7 +41,10 @@ def level(n):
     print(dump())
     sys.exit(f"FAIL: widget does not show {n}")
 
+# The update must install over the version already on the phone.
+subprocess.run(["adb", "install", "previous.apk"], check=True)
 subprocess.run(["adb", "install", "-r", sys.argv[1]], check=True)
+print("ok: installs over the previous version")
 sh("dumpsys", "battery", "unplug")
 sh("dumpsys", "battery", "set", "level", "76")
 sh("am", "start", "-W", "-n", f"{PKG}/.MainActivity")
@@ -50,11 +53,27 @@ tap('text="Add to home screen"')
 time.sleep(4); shot("add-dialog")
 tap(r'text="(Add to home screen|Add automatically|Add)"')
 time.sleep(4)
+def in_app_info():
+    return "InstalledAppDetails" in sh("dumpsys", "activity", "activities") or "AppInfo" in sh("dumpsys", "activity", "activities")
+
 tap('text="Keep it running"')
-time.sleep(3)
-tap('text="Allow"')
-time.sleep(3); shot("app-set-up")
+time.sleep(1); shot("keep-1-app-info")
+time.sleep(4)
+assert in_app_info(), "button did not open App info"
+sh("input", "swipe", "540", "1700", "540", "900", "300"); time.sleep(2)
+tap('text="(App battery usage|Battery)"')
+time.sleep(4); shot("keep-2-battery")
+if 'text="Unrestricted"' not in dump():
+    tap('text="Allow background usage"'); time.sleep(3)
+tap('text="Unrestricted"')
+time.sleep(2); shot("keep-3-unrestricted")
+sh("am", "start", "-W", "-n", f"{PKG}/.MainActivity", "--activity-clear-top"); time.sleep(3)
+shot("app-set-up")
 assert "On your home screen" in (d := dump()) and "Allowed to keep running" in d, d
+tap("Allowed to keep running"); time.sleep(4)
+top = [l for l in sh("dumpsys", "activity", "activities").splitlines() if "topResumedActivity" in l]
+assert "settings" in top[0].lower(), f"ticked button does nothing: {top}"
+print("ok: keep running button opens App info before and after it is ticked")
 sh("input", "keyevent", "HOME"); time.sleep(3)
 for n in (76, 100, 31, 30, 16, 15, 9, 1, 0, 88):
     level(n); shot(f"home-{n:03}")
