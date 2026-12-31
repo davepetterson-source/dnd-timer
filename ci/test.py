@@ -1,14 +1,24 @@
 """Runs the real widget on an emulator's home screen and checks that it follows the battery."""
-import re, subprocess, sys, time, os
+import io, re, subprocess, sys, time, os
 PKG = "com.catstorm.batteryring"
 os.makedirs("shots", exist_ok=True)
 
 def sh(*a):
     return subprocess.run(["adb", "shell", *a], capture_output=True, text=True).stdout
 
+ring_bounds = None
+
 def dump():
+    global ring_bounds
+    sh("rm", "-f", "/sdcard/u.xml")
     sh("uiautomator", "dump", "/sdcard/u.xml")
     seen = sh("cat", "/sdcard/u.xml")
+    where = re.search(r'content-desc="Battery \d+ percent[^"]*"[^>]*bounds="([^"]+)"', seen)
+    if where: ring_bounds = where.group(1)
+    if "<node" not in seen and ring_bounds:
+        # The pulsing bolt can keep uiautomator waiting. Use what the widget says it last drew.
+        said = [l.split("BatteryRing: ")[1] for l in sh("logcat", "-d", "-s", "BatteryRing:I").splitlines() if "BatteryRing: " in l]
+        seen = f'<node content-desc="{said[-1]}" bounds="{ring_bounds}" />'
     return seen
 
 def shot(name):
@@ -104,9 +114,31 @@ else:
 level(64)
 print("ok: came back after being killed")
 
+def bolt_shades():
+    """How yellow the middle of the bolt is, over a few seconds."""
+    from PIL import Image
+    x1, y1, x2, y2 = map(int, re.findall(r"\d+", ring_bounds))
+    size = min(x2 - x1, y2 - y1)
+    x, y = (x1 + x2) / 2, (y1 + y2) / 2 + size * (632 - 450) / 900
+    out = []
+    for i in range(14):
+        raw = subprocess.run(["adb", "exec-out", "screencap", "-p"], capture_output=True).stdout
+        r, g, b = Image.open(io.BytesIO(raw)).convert("RGB").getpixel((int(x), int(y)))
+        out.append(max(0, min(r, g) - b))
+        time.sleep(.13)
+    return out
+
+def bolt(expect, name):
+    time.sleep(2)
+    shades = bolt_shades(); shot(name)
+    print("bolt", name, shades)
+    if expect and not (max(shades) > 150 and max(shades) - min(shades) > 60): sys.exit("FAIL: bolt is not pulsing")
+    if not expect and max(shades) > 20: sys.exit("FAIL: bolt should not be showing")
+    print("ok: bolt", "pulsing" if expect else "gone", name)
+
 def ring_at():
     for node in re.findall(r"<node [^>]*>", dump()):
-        if re.search(r'content-desc="Battery \d+ percent"', node):
+        if re.search(r'content-desc="Battery \d+ percent(, charging)?"', node):
             x1, y1, x2, y2 = map(int, re.search(r'bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"', node).groups())
             return str((x1 + x2) // 2), str((y1 + y2) // 2)
     sys.exit("FAIL: percentage ring not on the home screen")
@@ -135,12 +167,20 @@ print("ok: second tap opens the battery page")
 sh("input", "keyevent", "HOME"); time.sleep(3)
 
 sh("dumpsys", "battery", "set", "ac", "1"); sh("dumpsys", "battery", "set", "status", "2"); time.sleep(2)
+bolt(True, "charging")
 tap_time("just-plugged-in", r"no estimate yet|to full")
 for n in (62, 63, 64, 65): level(n)
 tap_time("time-to-full", r"\d+ hours \d+ minutes to full")
+bolt(True, "charging-after-tap")
+sh("dumpsys", "battery", "set", "status", "4"); bolt(False, "held-not-charging")
+sh("dumpsys", "battery", "set", "status", "2"); bolt(True, "charging-again")
+sh("am", "start", "-W", "-n", f"{PKG}/.MainActivity"); time.sleep(3); shot("app-charging")
+sh("input", "keyevent", "HOME"); time.sleep(3)
 level(100); sh("dumpsys", "battery", "set", "status", "5"); time.sleep(2)
+bolt(False, "bolt-gone-when-full")
 tap_time("full", r", full")
-sh("dumpsys", "battery", "unplug"); sh("dumpsys", "battery", "set", "status", "3"); time.sleep(2)
+level(70); sh("dumpsys", "battery", "set", "status", "2"); bolt(True, "charging-70")
+sh("dumpsys", "battery", "unplug"); sh("dumpsys", "battery", "set", "status", "3"); bolt(False, "unplugged")
 
 subprocess.run(["adb", "install", "samples.apk"], check=True)
 sh("am", "start", "-W", "-n", f"{PKG}.samples/{PKG}.SamplesActivity"); 

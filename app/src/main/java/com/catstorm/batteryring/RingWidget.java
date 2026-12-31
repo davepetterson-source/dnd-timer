@@ -9,6 +9,8 @@ import android.content.Intent;
 import android.content.IntentFilter;
 import android.os.BatteryManager;
 import android.os.SystemClock;
+import android.util.Log;
+import android.view.View;
 import android.widget.RemoteViews;
 
 public class RingWidget extends AppWidgetProvider {
@@ -54,11 +56,14 @@ public class RingWidget extends AppWidgetProvider {
     static void refresh(Context context, Intent battery) {
         int level = level(battery);
         if (level < 0) return;
-        RemoteViews views = new RemoteViews(context.getPackageName(), R.layout.ring_widget);
+        boolean charging = Estimate.charging(battery), showTime = SystemClock.elapsedRealtime() < timeUntil;
+        RemoteViews views = new RemoteViews(context.getPackageName(),
+            charging ? R.layout.ring_widget_charging : R.layout.ring_widget);
         String says = "Battery " + level + " percent";
         PendingIntent tap;
         int flags = PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT;
-        if (SystemClock.elapsedRealtime() < timeUntil) {
+        if (charging) views.setViewVisibility(R.id.bolt, showTime ? View.GONE : View.VISIBLE);
+        if (showTime) {
             boolean plugged = Estimate.pluggedIn(battery), full = Estimate.full(battery);
             int minutes = full ? 0 : Estimate.minutes(context, battery);
             views.setImageViewBitmap(R.id.ring, Ring.drawTime(level, 480, minutes, plugged, full));
@@ -68,10 +73,12 @@ public class RingWidget extends AppWidgetProvider {
             tap = PendingIntent.getActivity(context, 0,
                 new Intent(context, TapActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK), flags);
         } else {
-            views.setImageViewBitmap(R.id.ring, Ring.draw(level, 480));
+            views.setImageViewBitmap(R.id.ring, Ring.draw(level, 480, charging));
+            if (charging) says += ", charging";
             tap = PendingIntent.getBroadcast(context, 0,
                 new Intent(context, TapReceiver.class).addFlags(Intent.FLAG_RECEIVER_FOREGROUND), flags);
         }
+        Log.i("BatteryRing", says);
         views.setContentDescription(R.id.ring, says);
         views.setOnClickPendingIntent(R.id.ring, tap);
         AppWidgetManager.getInstance(context).updateAppWidget(new ComponentName(context, RingWidget.class), views);

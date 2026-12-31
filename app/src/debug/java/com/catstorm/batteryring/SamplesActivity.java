@@ -3,6 +3,7 @@ package com.catstorm.batteryring;
 import android.app.Activity;
 import android.os.Bundle;
 import android.util.Log;
+import android.widget.FrameLayout;
 import android.widget.GridLayout;
 import android.widget.ImageView;
 
@@ -12,10 +13,10 @@ public class SamplesActivity extends Activity {
     protected void onCreate(Bundle state) {
         super.onCreate(state);
         GridLayout grid = new GridLayout(this);
-        grid.setColumnCount(2);
+        grid.setColumnCount(3);
         grid.setPadding(0, 80, 0, 0);
         grid.setBackgroundColor(0xFF2C2B30);
-        int size = getResources().getDisplayMetrics().widthPixels / 2;
+        int size = getResources().getDisplayMetrics().widthPixels / 3;
         int[][] samples = {{76, 860, 0, 0}, {28, 245, 0, 0}, {60, 70, 1, 0}, {76, 45, 1, 0},
             {12, 8, 0, 0}, {50, -1, 0, 0}, {100, 0, 1, 1}, {88, 2908, 0, 0}};
         for (int[] s : samples) {
@@ -23,6 +24,16 @@ public class SamplesActivity extends Activity {
             view.setPadding(20, 20, 20, 20);
             view.setImageBitmap(Ring.drawTime(s[0], 480, s[1], s[2] == 1, s[3] == 1));
             grid.addView(view, size, size);
+        }
+        for (int level : new int[] {76, 28, 9, 99}) {
+            FrameLayout cell = new FrameLayout(this);
+            cell.setPadding(20, 20, 20, 20);
+            ImageView ring = new ImageView(this), bolt = new ImageView(this);
+            ring.setImageBitmap(Ring.draw(level, 480, true));
+            bolt.setImageResource(R.drawable.bolt);
+            cell.addView(ring);
+            cell.addView(bolt);
+            grid.addView(cell, size, size);
         }
         setContentView(grid);
         checkEveryTime();

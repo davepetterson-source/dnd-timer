@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- On the same 900 x 900 grid as the ring, so it lands under the number at any size. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="160dp"
+    android:height="160dp"
+    android:viewportWidth="900"
+    android:viewportHeight="900">
+    <path
+        android:fillAlpha="1"
+        android:fillColor="#FFD600"
+        android:pathData="M468.6,512 L371.9,657 L438.8,657 L420.2,762 L528.1,607 L457.4,607 Z" />
+</vector>

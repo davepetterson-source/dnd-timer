@@ -22,6 +22,12 @@ final class Estimate {
         return battery != null && battery.getIntExtra(BatteryManager.EXTRA_PLUGGED, 0) != 0;
     }
 
+    /** Really taking charge: not full, and not being held at 80% by battery protection. */
+    static boolean charging(Intent battery) {
+        return pluggedIn(battery) && !full(battery)
+            && battery.getIntExtra(BatteryManager.EXTRA_STATUS, 0) == BatteryManager.BATTERY_STATUS_CHARGING;
+    }
+
     static boolean full(Intent battery) {
         return pluggedIn(battery) && (RingWidget.level(battery) >= 100
             || battery.getIntExtra(BatteryManager.EXTRA_STATUS, 0) == BatteryManager.BATTERY_STATUS_FULL);

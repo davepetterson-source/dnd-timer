@@ -23,6 +23,11 @@ final class Ring {
     private Ring() {}
 
     static Bitmap draw(int level, int px) {
+        return draw(level, px, false);
+    }
+
+    /** While charging the number is smaller and higher, leaving room for the bolt underneath. */
+    static Bitmap draw(int level, int px, boolean charging) {
         Bitmap bmp = Bitmap.createBitmap(px, px, Bitmap.Config.ARGB_8888);
         Canvas c = new Canvas(bmp);
         c.scale(px / 900f, px / 900f);
@@ -53,6 +58,10 @@ final class Ring {
         c.drawCircle(C, C, INNER, p);
 
         p.setColor(Color.WHITE);
+        if (charging) {
+            c.translate(0, -106);
+            c.scale(.74f, .74f, C, C);
+        }
         drawNumber(c, p, String.valueOf(level));
         return bmp;
     }

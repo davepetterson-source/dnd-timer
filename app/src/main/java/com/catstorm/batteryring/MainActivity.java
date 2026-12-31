@@ -1,5 +1,6 @@
 package com.catstorm.batteryring;
 
+import android.animation.ObjectAnimator;
 import android.annotation.SuppressLint;
 import android.app.Activity;
 import android.app.AlertDialog;
@@ -17,7 +18,9 @@ import android.os.PowerManager;
 import android.provider.Settings;
 import android.util.TypedValue;
 import android.view.Gravity;
+import android.view.View;
 import android.widget.Button;
+import android.widget.FrameLayout;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.TextView;
@@ -25,14 +28,19 @@ import android.widget.Toast;
 
 /** One screen: the live ring and the two set-up buttons. */
 public class MainActivity extends Activity {
-    private ImageView ring;
+    private ImageView ring, bolt;
+    private ObjectAnimator pulse;
     private Button add, keep;
 
     private final BroadcastReceiver battery = new BroadcastReceiver() {
         @Override
         public void onReceive(Context context, Intent intent) {
             int level = RingWidget.level(intent);
-            if (level >= 0) ring.setImageBitmap(Ring.draw(level, dp(240)));
+            boolean charging = Estimate.charging(intent);
+            if (level >= 0) ring.setImageBitmap(Ring.draw(level, dp(240), charging));
+            bolt.setVisibility(charging ? View.VISIBLE : View.GONE);
+            if (charging && !pulse.isStarted()) pulse.start();
+            if (!charging) pulse.cancel();
         }
     };
 
@@ -48,7 +56,16 @@ public class MainActivity extends Activity {
         page.setBackgroundColor(0xFF2C2B30);
 
         ring = new ImageView(this);
-        page.addView(ring, new LinearLayout.LayoutParams(dp(240), dp(240)));
+        bolt = new ImageView(this);
+        bolt.setImageResource(R.drawable.bolt);
+        bolt.setVisibility(View.GONE);
+        pulse = ObjectAnimator.ofFloat(bolt, View.ALPHA, 1f, .2f).setDuration(900);
+        pulse.setRepeatCount(ObjectAnimator.INFINITE);
+        pulse.setRepeatMode(ObjectAnimator.REVERSE);
+        FrameLayout dial = new FrameLayout(this);
+        dial.addView(ring);
+        dial.addView(bolt);
+        page.addView(dial, new LinearLayout.LayoutParams(dp(240), dp(240)));
 
         add = button(page);
         add.setOnClickListener(v -> addWidget());
@@ -77,6 +94,7 @@ public class MainActivity extends Activity {
     @Override
     protected void onPause() {
         unregisterReceiver(battery);
+        pulse.cancel();
         super.onPause();
     }
 
