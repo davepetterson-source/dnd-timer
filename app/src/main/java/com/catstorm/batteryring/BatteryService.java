@@ -16,6 +16,7 @@ import android.os.IBinder;
 public class BatteryService extends Service {
     private static final String CHANNEL = "ring";
     private int shown = -1;
+    private int toFull = Estimate.UNKNOWN;
     private boolean pluggedIn, charging;
     private boolean listening;
 
@@ -25,7 +26,10 @@ public class BatteryService extends Service {
             int level = RingWidget.level(intent);
             boolean plugged = Estimate.pluggedIn(intent);
             boolean filling = Estimate.charging(intent);
-            if (level == shown && plugged == pluggedIn && filling == charging) return;
+            // Android reports often while charging, so the time to full keeps counting down between percentages.
+            int minutes = Estimate.toFull(BatteryService.this, intent);
+            if (level == shown && plugged == pluggedIn && filling == charging && minutes == toFull) return;
+            toFull = minutes;
             charging = filling;
             shown = level;
             pluggedIn = plugged;

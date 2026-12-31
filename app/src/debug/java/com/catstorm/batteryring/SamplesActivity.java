@@ -25,12 +25,12 @@ public class SamplesActivity extends Activity {
             view.setImageBitmap(Ring.drawTime(s[0], 480, s[1], s[2] == 1, s[3] == 1));
             grid.addView(view, size, size);
         }
-        for (int level : new int[] {76, 28, 9, 99}) {
+        for (int[] s : new int[][] {{76, 45}, {28, 245}, {9, 648}, {99, -1}, {88, 5999}, {12, 8}}) {
             FrameLayout cell = new FrameLayout(this);
             cell.setPadding(20, 20, 20, 20);
             ImageView ring = new ImageView(this), bolt = new ImageView(this);
-            ring.setImageBitmap(Ring.draw(level, 480, true));
-            bolt.setImageResource(R.drawable.bolt);
+            ring.setImageBitmap(Ring.draw(s[0], 480, true, s[1]));
+            bolt.setImageResource(s[1] < 0 ? R.drawable.bolt : R.drawable.bolt_small);
             cell.addView(ring);
             cell.addView(bolt);
             grid.addView(cell, size, size);
@@ -48,6 +48,7 @@ public class SamplesActivity extends Activity {
             for (int m = 1; m <= 99 * 60 + 59; m++) {
                 c.check(m, false, false);
                 c.check(m, true, false);
+                c.checkCharging(m);
             }
             c.check(-1, false, false);
             c.check(-1, true, false);

@@ -121,7 +121,7 @@ def bolt_shades():
     from PIL import Image
     x1, y1, x2, y2 = map(int, re.findall(r"\d+", ring_bounds))
     size = min(x2 - x1, y2 - y1)
-    x, y = (x1 + x2) / 2, (y1 + y2) / 2 + size * (632 - 450) / 900
+    x, y = (x1 + x2) / 2, (y1 + y2) / 2 + size * (670 - 450) / 900
     out = []
     for i in range(14):
         raw = subprocess.run(["adb", "exec-out", "screencap", "-p"], capture_output=True).stdout
@@ -140,7 +140,7 @@ def bolt(expect, name):
 
 def ring_at():
     for node in re.findall(r"<node [^>]*>", dump()):
-        if re.search(r'content-desc="Battery \d+ percent(, charging)?"', node):
+        if re.search(r'content-desc="Battery \d+ percent(, charging[^"]*)?"', node):
             x1, y1, x2, y2 = map(int, re.search(r'bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"', node).groups())
             return str((x1 + x2) // 2), str((y1 + y2) // 2)
     sys.exit("FAIL: percentage ring not on the home screen")
@@ -172,11 +172,14 @@ sh("dumpsys", "battery", "set", "ac", "1"); sh("dumpsys", "battery", "set", "sta
 bolt(True, "charging")
 tap_time("just-plugged-in", r"no estimate yet|to full")
 for n in (62, 63, 64, 65): level(n)
+said = last_drawn(); print("widget says:", said)
+if not re.search(r"65 percent, charging, \d+ hours \d+ minutes to full", said): sys.exit("FAIL: no time to full without a tap")
+print("ok: time to full shows without a tap")
 tap_time("time-to-full", r"\d+ hours \d+ minutes to full")
 bolt(True, "charging-after-tap")
 sh("dumpsys", "battery", "set", "status", "4"); bolt(False, "held-not-charging")
 sh("dumpsys", "battery", "set", "status", "2"); bolt(True, "charging-again")
-sh("am", "start", "-W", "-n", f"{PKG}/.MainActivity"); time.sleep(3); shot("app-charging")
+sh("am", "start", "-W", "-f", "0x10008000", "-n", f"{PKG}/.MainActivity"); time.sleep(3); shot("app-charging")
 sh("input", "keyevent", "HOME"); time.sleep(3)
 level(100); sh("dumpsys", "battery", "set", "status", "5"); time.sleep(2)
 bolt(False, "bolt-gone-when-full")

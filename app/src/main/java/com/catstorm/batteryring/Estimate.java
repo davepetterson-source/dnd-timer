@@ -28,6 +28,11 @@ final class Estimate {
             && battery.getIntExtra(BatteryManager.EXTRA_STATUS, 0) == BatteryManager.BATTERY_STATUS_CHARGING;
     }
 
+    /** Minutes to full while charging, otherwise UNKNOWN. */
+    static int toFull(Context context, Intent battery) {
+        return charging(battery) ? minutes(context, battery) : UNKNOWN;
+    }
+
     static boolean full(Intent battery) {
         return pluggedIn(battery) && (RingWidget.level(battery) >= 100
             || battery.getIntExtra(BatteryManager.EXTRA_STATUS, 0) == BatteryManager.BATTERY_STATUS_FULL);

@@ -23,6 +23,7 @@
         android:outAnimation="@anim/fade_out">
 
         <ImageView
+            android:id="@+id/bolt_on"
             android:layout_width="match_parent"
             android:layout_height="match_parent"
             android:importantForAccessibility="no"
@@ -30,6 +31,7 @@
             android:src="@drawable/bolt" />
 
         <ImageView
+            android:id="@+id/bolt_off"
             android:layout_width="match_parent"
             android:layout_height="match_parent"
             android:importantForAccessibility="no"

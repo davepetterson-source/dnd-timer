@@ -38,10 +38,24 @@ class ClashCheck extends Canvas {
 
     private String now;
 
+    /** The charging layout: the number above and the bolt below are drawn shapes at fixed places. */
+    void checkCharging(int minutes) {
+        now = Ring.family + " charging " + minutes / 60 + "h" + minutes % 60 + "m";
+        boxes.clear();
+        boxes.add(new RectF(315, 158, 585, 369));
+        boxes.add(new RectF(390, 588, 510, 778));
+        Ring.writeCharging(this, minutes);
+        measure();
+    }
+
     void check(int minutes, boolean toFull, boolean full) {
         now = Ring.family + " " + minutes / 60 + "h" + minutes % 60 + "m" + (toFull ? " to full" : " left");
         boxes.clear();
         Ring.writeTime(this, 0xFFFFFFFF, minutes, toFull, full);
+        measure();
+    }
+
+    private void measure() {
         for (int a = 0; a < boxes.size(); a++) {
             for (int b = a + 1; b < boxes.size(); b++) {
                 RectF p = boxes.get(a), q = boxes.get(b);

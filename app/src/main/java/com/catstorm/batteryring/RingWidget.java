@@ -63,6 +63,11 @@ public class RingWidget extends AppWidgetProvider {
         PendingIntent tap;
         int flags = PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT;
         if (charging) views.setViewVisibility(R.id.bolt, showTime ? View.GONE : View.VISIBLE);
+        int toFull = Estimate.toFull(context, battery);
+        if (charging) {
+            views.setImageViewResource(R.id.bolt_on, toFull < 0 ? R.drawable.bolt : R.drawable.bolt_small);
+            views.setImageViewResource(R.id.bolt_off, toFull < 0 ? R.drawable.bolt_dim : R.drawable.bolt_dim_small);
+        }
         if (showTime) {
             boolean plugged = Estimate.pluggedIn(battery), full = Estimate.full(battery);
             int minutes = full ? 0 : Estimate.minutes(context, battery);
@@ -73,8 +78,9 @@ public class RingWidget extends AppWidgetProvider {
             tap = PendingIntent.getActivity(context, 0,
                 new Intent(context, TapActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK), flags);
         } else {
-            views.setImageViewBitmap(R.id.ring, Ring.draw(level, 480, charging));
+            views.setImageViewBitmap(R.id.ring, Ring.draw(level, 480, charging, toFull));
             if (charging) says += ", charging";
+            if (toFull >= 0) says += ", " + toFull / 60 + " hours " + toFull % 60 + " minutes to full";
             tap = PendingIntent.getBroadcast(context, 0,
                 new Intent(context, TapReceiver.class).addFlags(Intent.FLAG_RECEIVER_FOREGROUND), flags);
         }

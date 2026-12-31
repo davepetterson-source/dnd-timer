@@ -37,7 +37,9 @@ public class MainActivity extends Activity {
         public void onReceive(Context context, Intent intent) {
             int level = RingWidget.level(intent);
             boolean charging = Estimate.charging(intent);
-            if (level >= 0) ring.setImageBitmap(Ring.draw(level, dp(240), charging));
+            int toFull = Estimate.toFull(context, intent);
+            if (level >= 0) ring.setImageBitmap(Ring.draw(level, dp(240), charging, toFull));
+            bolt.setImageResource(toFull < 0 ? R.drawable.bolt : R.drawable.bolt_small);
             bolt.setVisibility(charging ? View.VISIBLE : View.GONE);
             if (charging && !pulse.isStarted()) pulse.start();
             if (!charging) pulse.cancel();
@@ -57,7 +59,6 @@ public class MainActivity extends Activity {
 
         ring = new ImageView(this);
         bolt = new ImageView(this);
-        bolt.setImageResource(R.drawable.bolt);
         bolt.setVisibility(View.GONE);
         pulse = ObjectAnimator.ofFloat(bolt, View.ALPHA, 1f, .2f).setDuration(900);
         pulse.setRepeatCount(ObjectAnimator.INFINITE);

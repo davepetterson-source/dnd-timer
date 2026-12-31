@@ -8,6 +8,7 @@ import android.graphics.Path;
 import android.graphics.Rect;
 import android.graphics.RectF;
 import android.graphics.Typeface;
+import java.util.Locale;
 
 /** Draws the ring. Everything is laid out on a 900 x 900 grid and scaled to the size asked for. */
 final class Ring {
@@ -23,11 +24,11 @@ final class Ring {
     private Ring() {}
 
     static Bitmap draw(int level, int px) {
-        return draw(level, px, false);
+        return draw(level, px, false, -1);
     }
 
-    /** While charging the number is smaller and higher, leaving room for the bolt underneath. */
-    static Bitmap draw(int level, int px, boolean charging) {
+    /** While charging the number is smaller and higher, leaving room for the time to full (if known) and the bolt. */
+    static Bitmap draw(int level, int px, boolean charging, int minutes) {
         Bitmap bmp = Bitmap.createBitmap(px, px, Bitmap.Config.ARGB_8888);
         Canvas c = new Canvas(bmp);
         c.scale(px / 900f, px / 900f);
@@ -58,7 +59,11 @@ final class Ring {
         c.drawCircle(C, C, INNER, p);
 
         p.setColor(Color.WHITE);
-        if (charging) {
+        if (charging && minutes >= 0) {
+            writeCharging(c, minutes);
+            c.translate(0, -187);
+            c.scale(.56f, .56f, C, C);
+        } else if (charging) {
             c.translate(0, -106);
             c.scale(.74f, .74f, C, C);
         }
@@ -109,6 +114,17 @@ final class Ring {
             row(c, big, small, x, 580, digit, gap, minutes, "m");
         }
         c.restore();
+    }
+
+    /** The time to full on one line, between the number and the bolt. As big as will fit. */
+    static void writeCharging(Canvas c, int minutes) {
+        String time = minutes >= 60 ? String.format(Locale.UK, "%dh %02dm", minutes / 60, minutes % 60) : minutes + "m";
+        Paint p = text(182);
+        Rect tall = new Rect();
+        p.getTextBounds("0h", 0, 2, tall);
+        p.setTextSize(182 * Math.min(1, Math.min(625 / p.measureText(time), 142f / tall.height())));
+        p.setTextAlign(Paint.Align.CENTER);
+        c.drawText(time, C, 553, p);
     }
 
     private static void row(Canvas c, Paint big, Paint small, float x, float y, float digit, float gap, int n, String unit) {

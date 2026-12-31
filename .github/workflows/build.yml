@@ -45,9 +45,9 @@ jobs:
       - name: Fetch the version already on the phone
         run: |
           pip install -q --break-system-packages pillow
-          curl -fsSL -o previous.apk https://github.com/${{ github.repository }}/releases/download/battery-ring-v10/BatteryRing-v10.apk
+          curl -fsSL -o previous.apk https://github.com/${{ github.repository }}/releases/download/battery-ring-v12/BatteryRing-v12.apk
       - name: Try it on a real Android home screen
-        timeout-minutes: 20
+        timeout-minutes: 28
         uses: reactivecircus/android-emulator-runner@v2
         with:
           api-level: 34
