@@ -1,0 +1,133 @@
+package com.catstorm.batteryring;
+
+import android.annotation.SuppressLint;
+import android.app.Activity;
+import android.appwidget.AppWidgetManager;
+import android.content.BroadcastReceiver;
+import android.content.ComponentName;
+import android.content.Context;
+import android.content.Intent;
+import android.content.IntentFilter;
+import android.graphics.drawable.GradientDrawable;
+import android.net.Uri;
+import android.os.Bundle;
+import android.os.PowerManager;
+import android.provider.Settings;
+import android.view.Gravity;
+import android.widget.Button;
+import android.widget.ImageView;
+import android.widget.LinearLayout;
+import android.widget.TextView;
+import android.widget.Toast;
+
+/** One screen: the live ring and the two set-up buttons. */
+public class MainActivity extends Activity {
+    private ImageView ring;
+    private Button add, keep;
+
+    private final BroadcastReceiver battery = new BroadcastReceiver() {
+        @Override
+        public void onReceive(Context context, Intent intent) {
+            int level = RingWidget.level(intent);
+            if (level >= 0) ring.setImageBitmap(Ring.draw(level, dp(240)));
+        }
+    };
+
+    @Override
+    protected void onCreate(Bundle state) {
+        super.onCreate(state);
+        getWindow().setStatusBarColor(0xFF2C2B30);
+        getWindow().setNavigationBarColor(0xFF2C2B30);
+        LinearLayout page = new LinearLayout(this);
+        page.setOrientation(LinearLayout.VERTICAL);
+        page.setGravity(Gravity.CENTER);
+        page.setPadding(dp(24), dp(24), dp(24), dp(24));
+        page.setBackgroundColor(0xFF2C2B30);
+
+        ring = new ImageView(this);
+        page.addView(ring, new LinearLayout.LayoutParams(dp(240), dp(240)));
+
+        add = button(page);
+        add.setOnClickListener(v -> addWidget());
+        keep = button(page);
+        keep.setOnClickListener(v -> keepRunning());
+
+        TextView note = new TextView(this);
+        note.setText("No adverts, no tracking, no internet access.");
+        note.setTextSize(14);
+        note.setTextColor(0xFFB9B8BE);
+        note.setGravity(Gravity.CENTER);
+        note.setPadding(0, dp(28), 0, 0);
+        page.addView(note);
+        setContentView(page);
+    }
+
+    @Override
+    protected void onResume() {
+        super.onResume();
+        registerReceiver(battery, new IntentFilter(Intent.ACTION_BATTERY_CHANGED));
+        RingWidget.refresh(this, RingWidget.level(this));
+        BatteryService.start(this);
+        showState();
+    }
+
+    @Override
+    protected void onPause() {
+        unregisterReceiver(battery);
+        super.onPause();
+    }
+
+    @Override
+    public void onWindowFocusChanged(boolean focused) {
+        super.onWindowFocusChanged(focused);
+        if (focused) showState();
+    }
+
+    private void showState() {
+        style(add, RingWidget.isOnHomeScreen(this), "Add to home screen", "On your home screen");
+        style(keep, unrestricted(), "Keep it running", "Allowed to keep running");
+    }
+
+    private void addWidget() {
+        AppWidgetManager manager = getSystemService(AppWidgetManager.class);
+        if (!manager.isRequestPinAppWidgetSupported()
+            || !manager.requestPinAppWidget(new ComponentName(this, RingWidget.class), null, null)) {
+            Toast.makeText(this, "Hold a blank part of your home screen, tap Widgets, then Battery Ring", Toast.LENGTH_LONG).show();
+        }
+    }
+
+    private boolean unrestricted() {
+        return getSystemService(PowerManager.class).isIgnoringBatteryOptimizations(getPackageName());
+    }
+
+    @SuppressLint("BatteryLife")
+    private void keepRunning() {
+        startActivity(new Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS, Uri.parse("package:" + getPackageName())));
+    }
+
+    private Button button(LinearLayout page) {
+        Button b = new Button(this);
+        b.setAllCaps(false);
+        b.setTextSize(18);
+        b.setStateListAnimator(null);
+        LinearLayout.LayoutParams size = new LinearLayout.LayoutParams(dp(280), dp(56));
+        size.topMargin = page.getChildCount() == 1 ? dp(40) : dp(14);
+        page.addView(b, size);
+        return b;
+    }
+
+    /** Green while there is something to do, quiet with a tick once it is done. */
+    private void style(Button b, boolean done, String todo, String finished) {
+        GradientDrawable shape = new GradientDrawable();
+        shape.setCornerRadius(dp(28));
+        shape.setColor(done ? 0xFF3A393F : 0xFF7EEC16);
+        b.setBackground(shape);
+        b.setTextColor(done ? 0xFFFFFFFF : 0xFF000000);
+        b.setText(done ? "✓  " + finished : todo);
+        b.setEnabled(!done);
+    }
+
+    private int dp(int v) {
+        return Math.round(v * getResources().getDisplayMetrics().density);
+    }
+}

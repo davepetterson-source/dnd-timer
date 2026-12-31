@@ -1,0 +1,38 @@
+plugins {
+    id 'com.android.application'
+}
+
+android {
+    namespace 'com.catstorm.batteryring'
+    compileSdk 34
+
+    defaultConfig {
+        applicationId 'com.catstorm.batteryring'
+        minSdk 28
+        targetSdk 34
+        // Goes up with every commit on this branch, so each build installs as an update.
+        def buildNo = (System.getenv('BUILD_NUMBER') ?: '1').toInteger()
+        versionCode buildNo
+        versionName "1.${buildNo}"
+    }
+
+    // One fixed key, so every build installs over the last one.
+    signingConfigs {
+        stable {
+            storeFile file('batteryring.keystore')
+            storePassword 'batteryring'
+            keyAlias 'br'
+            keyPassword 'batteryring'
+        }
+    }
+    buildTypes {
+        release {
+            signingConfig signingConfigs.stable
+        }
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+}

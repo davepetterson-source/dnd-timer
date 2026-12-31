@@ -1,0 +1,4 @@
+<resources>
+    <string name="app_name">Battery Ring</string>
+    <color name="icon_bg">#2C2B30</color>
+</resources>
