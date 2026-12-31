@@ -49,11 +49,11 @@ jobs:
           arch: x86_64
           profile: pixel_6
           script: python3 -u ci/test.py "$APK"
-      - uses: actions/upload-artifact@v4
+      - name: Screenshots
         if: always()
-        with:
-          name: shots
-          path: shots
+        run: |
+          pip install -q --break-system-packages pillow
+          python3 ci/sheet.py
       - name: Publish release with the APK
         uses: softprops/action-gh-release@v2
         with:

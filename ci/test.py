@@ -30,7 +30,11 @@ def level(n):
     sh("dumpsys", "battery", "set", "level", str(n))
     for _ in range(10):
         time.sleep(1)
-        if f"Battery {n} percent" in dump():
+        seen = dump()
+        if "Battery Saver" in seen and "alertTitle" in seen:
+            sh("input", "keyevent", "BACK")  # Android's own low battery pop-up, over the home screen
+            continue
+        if f"Battery {n} percent" in seen:
             print("ok: widget shows", n)
             return
     shot("failed")
