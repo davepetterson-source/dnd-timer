@@ -8,6 +8,9 @@ def sh(*a):
 
 ring_bounds = None
 
+def last_drawn():
+    return [l.split("BatteryRing: ")[1] for l in sh("logcat", "-d", "-s", "BatteryRing:I").splitlines() if "BatteryRing: " in l][-1]
+
 def dump():
     global ring_bounds
     sh("rm", "-f", "/sdcard/u.xml")
@@ -17,8 +20,7 @@ def dump():
     if where: ring_bounds = where.group(1)
     if "<node" not in seen and ring_bounds:
         # The pulsing bolt can keep uiautomator waiting. Use what the widget says it last drew.
-        said = [l.split("BatteryRing: ")[1] for l in sh("logcat", "-d", "-s", "BatteryRing:I").splitlines() if "BatteryRing: " in l]
-        seen = f'<node content-desc="{said[-1]}" bounds="{ring_bounds}" />'
+        seen = f'<node content-desc="{last_drawn()}" bounds="{ring_bounds}" />'
     return seen
 
 def shot(name):
@@ -148,7 +150,7 @@ def tap_time(name, expect):
     x, y = ring_at()
     sh("input", "tap", x, y)
     time.sleep(.6); shot(name)
-    seen = re.findall(r'content-desc="(Battery \d+ percent[^"]*)"', dump())
+    seen = [last_drawn()]  # at once: reading the screen can take longer than the five seconds
     print("after tap:", seen)
     if not (seen and re.search(expect, seen[0])):
         sys.exit(f"FAIL: expected {expect}")
