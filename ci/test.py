@@ -8,7 +8,15 @@ def sh(*a):
 
 def dump():
     sh("uiautomator", "dump", "/sdcard/u.xml")
-    return sh("cat", "/sdcard/u.xml")
+    seen = sh("cat", "/sdcard/u.xml")
+    # The test phone's own home screen can be slow to start. Never excuse Battery Ring itself.
+    if re.search(r"(Launcher|System UI|Process system) isn.t responding", seen):
+        print("test phone was slow: pressing Wait")
+        wait = re.search(r'text="Wait"[^>]*bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"', seen)
+        x1, y1, x2, y2 = map(int, wait.groups())
+        sh("input", "tap", str((x1 + x2) // 2), str((y1 + y2) // 2)); time.sleep(5)
+        return dump()
+    return seen
 
 def shot(name):
     with open(f"shots/{name}.png", "wb") as f:
@@ -41,6 +49,7 @@ def level(n):
     print(dump())
     sys.exit(f"FAIL: widget does not show {n}")
 
+time.sleep(40)  # let the test phone finish starting up
 # The update must install over the version already on the phone.
 subprocess.run(["adb", "install", "previous.apk"], check=True)
 subprocess.run(["adb", "install", "-r", sys.argv[1]], check=True)
