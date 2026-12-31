@@ -1,7 +1,10 @@
 package com.catstorm.batteryring;
 
+import android.annotation.SuppressLint;
 import android.app.Activity;
+import android.app.AlertDialog;
 import android.appwidget.AppWidgetManager;
+import android.content.ActivityNotFoundException;
 import android.content.BroadcastReceiver;
 import android.content.ComponentName;
 import android.content.Context;
@@ -12,6 +15,7 @@ import android.net.Uri;
 import android.os.Bundle;
 import android.os.PowerManager;
 import android.provider.Settings;
+import android.util.TypedValue;
 import android.view.Gravity;
 import android.widget.Button;
 import android.widget.ImageView;
@@ -52,7 +56,7 @@ public class MainActivity extends Activity {
         keep.setOnClickListener(v -> keepRunning());
 
         TextView note = new TextView(this);
-        note.setText("No adverts, no tracking, no internet access.");
+        note.setText("No adverts, no tracking,\nno internet access.");
         note.setTextSize(14);
         note.setTextColor(0xFFB9B8BE);
         note.setGravity(Gravity.CENTER);
@@ -100,16 +104,41 @@ public class MainActivity extends Activity {
         return getSystemService(PowerManager.class).isIgnoringBatteryOptimizations(getPackageName());
     }
 
-    /** Opens this app's own App info page, where Battery > Unrestricted is set by hand. */
+    /** Not allowed yet: the phone asks one yes/no question. Already allowed: say so, and offer the phone's list of apps. */
+    @SuppressLint("BatteryLife")
     private void keepRunning() {
-        startActivity(new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:" + getPackageName())));
-        Toast.makeText(this, "Tap Battery, then Unrestricted", Toast.LENGTH_LONG).show();
+        if (unrestricted()) {
+            new AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert)
+                .setTitle("All done")
+                .setMessage("Your phone already lets Battery Ring keep running. There is nothing else to set.")
+                .setPositiveButton("OK", null)
+                .setNeutralButton("Show the list", (dialog, which) -> openList())
+                .show();
+            return;
+        }
+        try {
+            startActivity(new Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS, Uri.parse("package:" + getPackageName())));
+        } catch (ActivityNotFoundException e) {
+            openList();
+        }
+    }
+
+    /** The phone's list of every app and whether battery saving may stop it. */
+    private void openList() {
+        try {
+            startActivity(new Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS));
+        } catch (ActivityNotFoundException e) {
+            startActivity(new Intent(Settings.ACTION_SETTINGS));
+        }
     }
 
     private Button button(LinearLayout page) {
         Button b = new Button(this);
         b.setAllCaps(false);
-        b.setTextSize(18);
+        // One line that shrinks to fit, whatever text size the phone is set to.
+        b.setMaxLines(1);
+        b.setPadding(dp(16), 0, dp(16), 0);
+        b.setAutoSizeTextTypeUniformWithConfiguration(8, 18, 1, TypedValue.COMPLEX_UNIT_SP);
         b.setStateListAnimator(null);
         LinearLayout.LayoutParams size = new LinearLayout.LayoutParams(dp(280), dp(56));
         size.topMargin = page.getChildCount() == 1 ? dp(40) : dp(14);

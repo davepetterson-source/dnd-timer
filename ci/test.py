@@ -53,27 +53,28 @@ tap('text="Add to home screen"')
 time.sleep(4); shot("add-dialog")
 tap(r'text="(Add to home screen|Add automatically|Add)"')
 time.sleep(4)
-def in_app_info():
-    return "InstalledAppDetails" in sh("dumpsys", "activity", "activities") or "AppInfo" in sh("dumpsys", "activity", "activities")
-
 tap('text="Keep it running"')
-time.sleep(1); shot("keep-1-app-info")
-time.sleep(4)
-assert in_app_info(), "button did not open App info"
-sh("input", "swipe", "540", "1700", "540", "900", "300"); time.sleep(2)
-tap('text="(App battery usage|Battery)"')
-time.sleep(4); shot("keep-2-battery")
-if 'text="Unrestricted"' not in dump():
-    tap('text="Allow background usage"'); time.sleep(3)
-tap('text="Unrestricted"')
-time.sleep(2); shot("keep-3-unrestricted")
-sh("am", "start", "-W", "-n", f"{PKG}/.MainActivity", "--activity-clear-top"); time.sleep(3)
-shot("app-set-up")
-assert "On your home screen" in (d := dump()) and "Allowed to keep running" in d, d
-tap("Allowed to keep running"); time.sleep(4)
-top = [l for l in sh("dumpsys", "activity", "activities").splitlines() if "topResumedActivity" in l]
-assert "settings" in top[0].lower(), f"ticked button does nothing: {top}"
-print("ok: keep running button opens App info before and after it is ticked")
+time.sleep(3); shot("keep-1-question")
+tap('text="Allow"')
+time.sleep(3); shot("app-set-up")
+d = dump()
+assert "On your home screen" in d and "Allowed to keep running" in d, d
+print("ok: one question, then ticked")
+tap("Allowed to keep running"); time.sleep(2); shot("keep-2-all-done")
+assert "All done" in dump(), "ticked button says nothing"
+tap('text="Show the list"'); time.sleep(4); shot("keep-3-list")
+assert any("settings" in l.lower() for l in sh("dumpsys", "activity", "activities").splitlines() if "topResumedActivity" in l), "list did not open"
+print("ok: ticked button says all done and opens the list")
+
+# The same width and larger text as a Samsung phone, then the largest text Android allows.
+sh("wm", "density", "480")
+for scale in ("1.3", "2.0"):
+    sh("settings", "put", "system", "font_scale", scale); time.sleep(2)
+    sh("am", "force-stop", PKG)
+    sh("am", "start", "-W", "-n", f"{PKG}/.MainActivity"); time.sleep(3)
+    shot(f"text-size-{scale}")
+sh("settings", "put", "system", "font_scale", "1.0"); sh("wm", "density", "reset"); time.sleep(3)
+sh("am", "start", "-W", "-n", f"{PKG}/.MainActivity"); time.sleep(3)
 sh("input", "keyevent", "HOME"); time.sleep(3)
 for n in (76, 100, 31, 30, 16, 15, 9, 1, 0, 88):
     level(n); shot(f"home-{n:03}")
