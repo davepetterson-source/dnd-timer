@@ -85,6 +85,8 @@ for _ in range(90):
     time.sleep(2)
 time.sleep(45)
 sh("input", "keyevent", "82"); sh("input", "keyevent", "HOME"); time.sleep(5)
+sh("input", "swipe", "900", "1000", "150", "1000", "200"); time.sleep(3)  # the widget is on the second page
+assert "isForeground=true" in sh("dumpsys", "activity", "services", PKG), "service did not start after restart"
 sh("dumpsys", "battery", "unplug")
 level(47); shot("after-restart")
 print("ALL PASSED")
