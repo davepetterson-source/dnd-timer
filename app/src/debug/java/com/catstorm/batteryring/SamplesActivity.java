@@ -2,6 +2,7 @@ package com.catstorm.batteryring;
 
 import android.app.Activity;
 import android.os.Bundle;
+import android.util.Log;
 import android.widget.GridLayout;
 import android.widget.ImageView;
 
@@ -16,7 +17,7 @@ public class SamplesActivity extends Activity {
         grid.setBackgroundColor(0xFF2C2B30);
         int size = getResources().getDisplayMetrics().widthPixels / 2;
         int[][] samples = {{76, 860, 0, 0}, {28, 245, 0, 0}, {60, 70, 1, 0}, {76, 45, 1, 0},
-            {12, 5, 0, 0}, {50, -1, 0, 0}, {100, 0, 1, 1}, {88, 1268, 0, 0}};
+            {12, 8, 0, 0}, {50, -1, 0, 0}, {100, 0, 1, 1}, {88, 2908, 0, 0}};
         for (int[] s : samples) {
             ImageView view = new ImageView(this);
             view.setPadding(20, 20, 20, 20);
@@ -24,5 +25,27 @@ public class SamplesActivity extends Activity {
             grid.addView(view, size, size);
         }
         setContentView(grid);
+        checkEveryTime();
+    }
+
+    /** Every time from 1 minute to 99h 59m, both labels, in the phone's font and some wider and narrower ones. */
+    private void checkEveryTime() {
+        String usual = Ring.family;
+        for (String family : new String[] {usual, "sans-serif-condensed", "serif", "monospace", "casual"}) {
+            Ring.family = family;
+            ClashCheck c = new ClashCheck();
+            for (int m = 1; m <= 99 * 60 + 59; m++) {
+                c.check(m, false, false);
+                c.check(m, true, false);
+            }
+            c.check(-1, false, false);
+            c.check(-1, true, false);
+            c.check(0, true, true);
+            boolean ok = c.leastGap >= 6 && c.leastEdge >= 12;
+            Log.i("RingCheck", (ok ? "CLEAR " : "CLASH ") + family + " smallest gap " + c.leastGap + " at " + c.gapAt
+                + ", nearest to ring " + c.leastEdge + " at " + c.edgeAt);
+        }
+        Ring.family = usual;
+        Log.i("RingCheck", "DONE");
     }
 }

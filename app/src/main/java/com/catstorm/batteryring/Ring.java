@@ -5,6 +5,7 @@ import android.graphics.Canvas;
 import android.graphics.Color;
 import android.graphics.Paint;
 import android.graphics.Path;
+import android.graphics.Rect;
 import android.graphics.RectF;
 import android.graphics.Typeface;
 
@@ -13,7 +14,8 @@ final class Ring {
     static final int ORANGE_AT = 30;
     static final int RED_AT = 15;
 
-    private static final float C = 450, OUTER = 440, INNER = 354;
+    private static final float C = 450, OUTER = 440;
+    static final float INNER = 354;
     /** Which segments (a to g) are lit for 0 to 9. */
     private static final String[] DIGITS = {
         "abcdef", "bc", "abged", "abgcd", "fgbc", "afgcd", "afgedc", "abcf", "abcdefg", "abcdfg"};
@@ -63,36 +65,41 @@ final class Ring {
         Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
         p.setColor(Color.BLACK);
         c.drawCircle(C, C, INNER, p);
+        writeTime(c, litColor(level), minutes, toFull, full);
+        return bmp;
+    }
 
-        Paint big = text(210, true), small = text(92, false), label = text(72, true);
-        big.setColor(Color.WHITE);
-        small.setColor(Color.WHITE);
-        label.setColor(litColor(level));
-        big.setTextAlign(Paint.Align.CENTER);
-        label.setTextAlign(Paint.Align.CENTER);
+    /** The words and figures only. The automatic test measures every gap that this leaves. */
+    static void writeTime(Canvas c, int color, int minutes, boolean toFull, boolean full) {
         if (full) {
-            c.drawText("FULL", C, C + 74, big);
-            return bmp;
+            line(c, "FULL", 210, 524, 560, Color.WHITE);
+            return;
         }
-        c.drawText(toFull ? "TO FULL" : "LEFT", C, 264, label);
+        line(c, toFull ? "TO FULL" : "LEFT", 74, 205, 330, color);
         if (minutes < 0) {
-            c.drawText("--", C, 560, big);
-            return bmp;
+            line(c, "--", 280, 580, 560, Color.WHITE);
+            return;
         }
+        boolean hours = minutes >= 60;
+        Paint big = text(hours ? 280 : 320), small = text(hours ? 200 : 230);
         float digit = 0;
         for (char n = '0'; n <= '9'; n++) digit = Math.max(digit, big.measureText(String.valueOf(n)));
-        float gap = 20, wide = 2 * digit + gap + small.measureText("min");
-        // Some phones have a wider font: shrink the block evenly rather than touch the ring.
-        float fit = Math.min(1, 540 / wide);
-        c.scale(fit, fit, C, 520);
+        big.setTextAlign(Paint.Align.CENTER);
+        float gap = 14, wide = 2 * digit + gap + small.measureText("m");
+        Rect figure = new Rect();
+        big.getTextBounds("0", 0, 1, figure);
+        // Some phones have a wider or taller font: shrink it all evenly so that nothing touches.
+        float fit = Math.min(1, Math.min((hours ? 520 : 610) / wide, (hours ? 206f : 236f) / figure.height()));
+        c.save();
+        c.scale(fit, fit, C, hours ? 453 : 466);
         float x = C - wide / 2;
-        if (minutes < 60) {
-            row(c, big, small, x, 560, digit, gap, minutes, "min");
+        if (hours) {
+            row(c, big, small, x, 436, digit, gap, minutes / 60, "h");
+            row(c, big, small, x, 670, digit, gap, minutes % 60, "m");
         } else {
-            row(c, big, small, x, 470, digit, gap, minutes / 60, "hr");
-            row(c, big, small, x, 678, digit, gap, minutes % 60, "min");
+            row(c, big, small, x, 580, digit, gap, minutes, "m");
         }
-        return bmp;
+        c.restore();
     }
 
     private static void row(Canvas c, Paint big, Paint small, float x, float y, float digit, float gap, int n, String unit) {
@@ -101,10 +108,22 @@ final class Ring {
         c.drawText(unit, x + 2 * digit + gap, y, small);
     }
 
-    private static Paint text(float size, boolean bold) {
+    /** One centred line, no wider than 'most'. */
+    private static void line(Canvas c, String words, float size, float y, float most, int color) {
+        Paint p = text(size);
+        p.setTextSize(size * Math.min(1, most / p.measureText(words)));
+        p.setTextAlign(Paint.Align.CENTER);
+        p.setColor(color);
+        c.drawText(words, C, y, p);
+    }
+
+    static String family = "sans-serif";
+
+    private static Paint text(float size) {
         Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
-        p.setTypeface(bold ? Typeface.create("sans-serif", Typeface.BOLD) : Typeface.create("sans-serif-medium", Typeface.NORMAL));
+        p.setTypeface(Typeface.create(family, Typeface.BOLD));
         p.setTextSize(size);
+        p.setColor(Color.WHITE);
         return p;
     }
 

@@ -43,7 +43,7 @@ jobs:
           sudo udevadm control --reload-rules
           sudo udevadm trigger --name-match=kvm
       - name: Fetch the version already on the phone
-        run: curl -fsSL -o previous.apk https://github.com/${{ github.repository }}/releases/download/battery-ring-v5/BatteryRing-v5.apk
+        run: curl -fsSL -o previous.apk https://github.com/${{ github.repository }}/releases/download/battery-ring-v9/BatteryRing-v9.apk
       - name: Try it on a real Android home screen
         timeout-minutes: 20
         uses: reactivecircus/android-emulator-runner@v2

@@ -143,7 +143,14 @@ tap_time("full", r", full")
 sh("dumpsys", "battery", "unplug"); sh("dumpsys", "battery", "set", "status", "3"); time.sleep(2)
 
 subprocess.run(["adb", "install", "samples.apk"], check=True)
-sh("am", "start", "-W", "-n", f"{PKG}.samples/{PKG}.SamplesActivity"); time.sleep(3); shot("samples")
+sh("am", "start", "-W", "-n", f"{PKG}.samples/{PKG}.SamplesActivity"); 
+for _ in range(60):
+    time.sleep(2)
+    clash = [l.split("RingCheck: ")[1] for l in sh("logcat", "-d", "-s", "RingCheck:I").splitlines() if "RingCheck: " in l]
+    if "DONE" in clash: break
+print("\n".join("ok: gaps " + l for l in clash))
+if "DONE" not in clash or len(clash) != 6 or any(l.startswith("CLASH") for l in clash): sys.exit(f"FAIL: figures clash {clash}")
+time.sleep(3); shot("samples")
 sh("input", "keyevent", "HOME"); time.sleep(3)
 
 # Phone restarts: the ring must start again without opening the app.
