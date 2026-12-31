@@ -9,13 +9,6 @@ def sh(*a):
 def dump():
     sh("uiautomator", "dump", "/sdcard/u.xml")
     seen = sh("cat", "/sdcard/u.xml")
-    # The test phone's own home screen can be slow to start. Never excuse Battery Ring itself.
-    if re.search(r"(Launcher|System UI|Process system) isn.t responding", seen):
-        print("test phone was slow: pressing Wait")
-        wait = re.search(r'text="Wait"[^>]*bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"', seen)
-        x1, y1, x2, y2 = map(int, wait.groups())
-        sh("input", "tap", str((x1 + x2) // 2), str((y1 + y2) // 2)); time.sleep(5)
-        return dump()
     return seen
 
 def shot(name):
@@ -32,6 +25,7 @@ def tap(pattern, tries=10):
         time.sleep(2)
     shot("failed")
     print(dump())
+    print("stalls:", stalls())
     sys.exit(f"FAIL: nothing to tap for {pattern}")
 
 def level(n):
@@ -49,7 +43,25 @@ def level(n):
     print(dump())
     sys.exit(f"FAIL: widget does not show {n}")
 
-time.sleep(40)  # let the test phone finish starting up
+def stalls():
+    return [l for l in sh("logcat", "-d", "-b", "events,system").splitlines() if "am_anr" in l or "ANR in" in l or "Reason:" in l]
+
+def settle():
+    """The bare test phone must have a working home screen before Battery Ring goes anywhere near it."""
+    time.sleep(30)
+    for attempt in range(6):
+        sh("input", "keyevent", "HOME"); time.sleep(5)
+        seen = dump()
+        if "responding" not in seen and "launcher" in seen:
+            print("ok: home screen working before Battery Ring is installed, attempt", attempt + 1)
+            return
+        print("home screen stuck BEFORE Battery Ring is installed:", stalls()[-4:])
+        sh("am", "force-stop", "com.google.android.apps.nexuslauncher")
+        sh("am", "force-stop", "com.android.launcher3")
+        time.sleep(20)
+    sys.exit("FAIL: the bare test phone never got a working home screen")
+
+settle()
 # The update must install over the version already on the phone.
 subprocess.run(["adb", "install", "previous.apk"], check=True)
 subprocess.run(["adb", "install", "-r", sys.argv[1]], check=True)
