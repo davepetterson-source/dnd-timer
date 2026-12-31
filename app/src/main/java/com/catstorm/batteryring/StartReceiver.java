@@ -8,7 +8,7 @@ import android.content.Intent;
 public class StartReceiver extends BroadcastReceiver {
     @Override
     public void onReceive(Context context, Intent intent) {
-        RingWidget.refresh(context, RingWidget.level(context));
+        RingWidget.refresh(context);
         BatteryService.start(context);
     }
 }

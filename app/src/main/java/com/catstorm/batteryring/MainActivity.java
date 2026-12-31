@@ -65,7 +65,7 @@ public class MainActivity extends Activity {
     protected void onResume() {
         super.onResume();
         registerReceiver(battery, new IntentFilter(Intent.ACTION_BATTERY_CHANGED));
-        RingWidget.refresh(this, RingWidget.level(this));
+        RingWidget.refresh(this);
         BatteryService.start(this);
         showState();
     }

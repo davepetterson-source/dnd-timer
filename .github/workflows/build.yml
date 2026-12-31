@@ -29,7 +29,8 @@ jobs:
           gradle-version: '8.7'
       - name: Build APK
         run: |
-          gradle assembleRelease
+          gradle assembleRelease assembleDebug
+          cp app/build/outputs/apk/debug/app-debug.apk samples.apk
           cp app/build/outputs/apk/release/app-release.apk "$APK"
       - name: Check it has no internet permission
         run: |
@@ -42,7 +43,7 @@ jobs:
           sudo udevadm control --reload-rules
           sudo udevadm trigger --name-match=kvm
       - name: Fetch the version already on the phone
-        run: curl -fsSL -o previous.apk https://github.com/${{ github.repository }}/releases/download/battery-ring-v3/BatteryRing-v3.apk
+        run: curl -fsSL -o previous.apk https://github.com/${{ github.repository }}/releases/download/battery-ring-v4/BatteryRing-v4.apk
       - name: Try it on a real Android home screen
         uses: reactivecircus/android-emulator-runner@v2
         with:

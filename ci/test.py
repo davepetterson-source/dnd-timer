@@ -91,10 +91,47 @@ else:
 level(64)
 print("ok: came back after being killed")
 
-tap('Battery 64 percent'); time.sleep(4); shot("after-tap")
-top = [l for l in sh("dumpsys", "activity", "activities").splitlines() if "ResumedActivity" in l]
-print(top)
-assert any("settings" in l.lower() for l in top), "tap did not open battery settings"
+def ring_at():
+    for node in re.findall(r"<node [^>]*>", dump()):
+        if re.search(r'content-desc="Battery \d+ percent"', node):
+            x1, y1, x2, y2 = map(int, re.search(r'bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"', node).groups())
+            return str((x1 + x2) // 2), str((y1 + y2) // 2)
+    sys.exit("FAIL: percentage ring not on the home screen")
+
+def tap_time(name, expect):
+    """One tap shows the time, and about five seconds later the percentage is back."""
+    x, y = ring_at()
+    sh("input", "tap", x, y)
+    time.sleep(.6); shot(name)
+    seen = re.findall(r'content-desc="(Battery \d+ percent[^"]*)"', dump())
+    print("after tap:", seen)
+    if not (seen and re.search(expect, seen[0])):
+        sys.exit(f"FAIL: expected {expect}")
+    time.sleep(6)
+    ring_at()
+    print("ok:", name, "and back to the percentage")
+
+for n in (63, 62, 61): level(n)
+tap_time("time-left", r"\d+ hours \d+ minutes left")
+
+x, y = ring_at()
+sh("input", "tap", x, y); time.sleep(1.5); sh("input", "tap", x, y); time.sleep(4); shot("after-second-tap")
+top = [l for l in sh("dumpsys", "activity", "activities").splitlines() if "topResumedActivity" in l]
+assert "settings" in top[0].lower(), f"second tap did not open battery settings: {top}"
+print("ok: second tap opens the battery page")
+sh("input", "keyevent", "HOME"); time.sleep(3)
+
+sh("dumpsys", "battery", "set", "ac", "1"); sh("dumpsys", "battery", "set", "status", "2"); time.sleep(2)
+tap_time("just-plugged-in", r"no estimate yet|to full")
+for n in (62, 63, 64, 65): level(n)
+tap_time("time-to-full", r"\d+ hours \d+ minutes to full")
+level(100); sh("dumpsys", "battery", "set", "status", "5"); time.sleep(2)
+tap_time("full", r", full")
+sh("dumpsys", "battery", "unplug"); sh("dumpsys", "battery", "set", "status", "3"); time.sleep(2)
+
+subprocess.run(["adb", "install", "samples.apk"], check=True)
+sh("am", "start", "-W", "-n", f"{PKG}.samples/{PKG}.SamplesActivity"); time.sleep(3); shot("samples")
+sh("input", "keyevent", "HOME"); time.sleep(3)
 
 # Phone restarts: the ring must start again without opening the app.
 subprocess.run(["adb", "reboot"]); time.sleep(15)
@@ -108,4 +145,5 @@ sh("input", "swipe", "900", "1000", "150", "1000", "200"); time.sleep(3)  # the 
 assert "isForeground=true" in sh("dumpsys", "activity", "services", PKG), "service did not start after restart"
 sh("dumpsys", "battery", "unplug")
 level(47); shot("after-restart")
+tap_time("time-after-restart", r"left|no estimate yet")
 print("ALL PASSED")

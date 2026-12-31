@@ -16,15 +16,19 @@ import android.os.IBinder;
 public class BatteryService extends Service {
     private static final String CHANNEL = "ring";
     private int shown = -1;
+    private boolean pluggedIn;
     private boolean listening;
 
     private final BroadcastReceiver battery = new BroadcastReceiver() {
         @Override
         public void onReceive(Context context, Intent intent) {
             int level = RingWidget.level(intent);
-            if (level == shown) return;
+            boolean plugged = Estimate.pluggedIn(intent);
+            if (level == shown && plugged == pluggedIn) return;
             shown = level;
-            RingWidget.refresh(BatteryService.this, level);
+            pluggedIn = plugged;
+            Estimate.record(BatteryService.this, intent);
+            RingWidget.refresh(BatteryService.this, intent);
         }
     };
 

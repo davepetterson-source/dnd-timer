@@ -42,6 +42,10 @@
         </receiver>
 
         <receiver
+            android:name=".TapReceiver"
+            android:exported="false" />
+
+        <receiver
             android:name=".StartReceiver"
             android:exported="false">
             <intent-filter>

@@ -6,12 +6,13 @@ import android.content.Intent;
 import android.os.Bundle;
 import android.provider.Settings;
 
-/** Tapping the widget: refresh it, make sure it is running, then open the phone's battery page. */
+/** Second tap on the widget: put the percentage back, make sure it is running, then open the phone's battery page. */
 public class TapActivity extends Activity {
     @Override
     protected void onCreate(Bundle state) {
         super.onCreate(state);
-        RingWidget.refresh(this, RingWidget.level(this));
+        RingWidget.showTime(false);
+        RingWidget.refresh(this);
         BatteryService.start(this);
         try {
             startActivity(new Intent(Intent.ACTION_POWER_USAGE_SUMMARY).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));

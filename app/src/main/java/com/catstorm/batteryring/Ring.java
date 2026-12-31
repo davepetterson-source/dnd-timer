@@ -6,6 +6,7 @@ import android.graphics.Color;
 import android.graphics.Paint;
 import android.graphics.Path;
 import android.graphics.RectF;
+import android.graphics.Typeface;
 
 /** Draws the ring. Everything is laid out on a 900 x 900 grid and scaled to the size asked for. */
 final class Ring {
@@ -25,7 +26,7 @@ final class Ring {
         c.scale(px / 900f, px / 900f);
         Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
 
-        int lit = level > ORANGE_AT ? 0xFF7EEC16 : level > RED_AT ? 0xFFFF9600 : 0xFFFF2D23;
+        int lit = litColor(level);
         int unlit = level > ORANGE_AT ? 0xFF254606 : level > RED_AT ? 0xFF502E00 : 0xFF520C08;
 
         p.setColor(Color.BLACK);
@@ -52,6 +53,63 @@ final class Ring {
         p.setColor(Color.WHITE);
         drawNumber(c, p, String.valueOf(level));
         return bmp;
+    }
+
+    /** The same ring with a time in the middle: two digits always, so the columns never move. */
+    static Bitmap drawTime(int level, int px, int minutes, boolean toFull, boolean full) {
+        Bitmap bmp = draw(level, px);
+        Canvas c = new Canvas(bmp);
+        c.scale(px / 900f, px / 900f);
+        Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
+        p.setColor(Color.BLACK);
+        c.drawCircle(C, C, INNER, p);
+
+        Paint big = text(210, true), small = text(92, false), label = text(72, true);
+        big.setColor(Color.WHITE);
+        small.setColor(Color.WHITE);
+        label.setColor(litColor(level));
+        big.setTextAlign(Paint.Align.CENTER);
+        label.setTextAlign(Paint.Align.CENTER);
+        if (full) {
+            c.drawText("FULL", C, C + 74, big);
+            return bmp;
+        }
+        c.drawText(toFull ? "TO FULL" : "LEFT", C, 264, label);
+        if (minutes < 0) {
+            c.drawText("--", C, 560, big);
+            return bmp;
+        }
+        float digit = 0;
+        for (char n = '0'; n <= '9'; n++) digit = Math.max(digit, big.measureText(String.valueOf(n)));
+        float gap = 20, wide = 2 * digit + gap + small.measureText("min");
+        // Some phones have a wider font: shrink the block evenly rather than touch the ring.
+        float fit = Math.min(1, 540 / wide);
+        c.scale(fit, fit, C, 520);
+        float x = C - wide / 2;
+        if (minutes < 60) {
+            row(c, big, small, x, 560, digit, gap, minutes, "min");
+        } else {
+            row(c, big, small, x, 470, digit, gap, minutes / 60, "hr");
+            row(c, big, small, x, 678, digit, gap, minutes % 60, "min");
+        }
+        return bmp;
+    }
+
+    private static void row(Canvas c, Paint big, Paint small, float x, float y, float digit, float gap, int n, String unit) {
+        c.drawText(String.valueOf(n / 10), x + digit / 2, y, big);
+        c.drawText(String.valueOf(n % 10), x + digit * 1.5f, y, big);
+        c.drawText(unit, x + 2 * digit + gap, y, small);
+    }
+
+    private static Paint text(float size, boolean bold) {
+        Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
+        p.setTypeface(bold ? Typeface.create("sans-serif", Typeface.BOLD) : Typeface.create("sans-serif-medium", Typeface.NORMAL));
+        p.setTextSize(size);
+        return p;
+    }
+
+    private static int litColor(int level) {
+        return level > ORANGE_AT ? 0xFF7EEC16 : level > RED_AT ? 0xFFFF9600 : 0xFFFF2D23;
     }
 
     private static int shade(int color) {
