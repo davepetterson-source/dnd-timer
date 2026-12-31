@@ -66,15 +66,6 @@ tap('text="Show the list"'); time.sleep(4); shot("keep-3-list")
 assert any("settings" in l.lower() for l in sh("dumpsys", "activity", "activities").splitlines() if "topResumedActivity" in l), "list did not open"
 print("ok: ticked button says all done and opens the list")
 
-# The same width and larger text as a Samsung phone, then the largest text Android allows.
-sh("wm", "density", "480")
-for scale in ("1.3", "2.0"):
-    sh("settings", "put", "system", "font_scale", scale); time.sleep(2)
-    sh("am", "force-stop", PKG)
-    sh("am", "start", "-W", "-n", f"{PKG}/.MainActivity"); time.sleep(3)
-    shot(f"text-size-{scale}")
-sh("settings", "put", "system", "font_scale", "1.0"); sh("wm", "density", "reset"); time.sleep(3)
-sh("am", "start", "-W", "-n", f"{PKG}/.MainActivity"); time.sleep(3)
 sh("input", "keyevent", "HOME"); time.sleep(3)
 for n in (76, 100, 31, 30, 16, 15, 9, 1, 0, 88):
     level(n); shot(f"home-{n:03}")
@@ -147,4 +138,13 @@ assert "isForeground=true" in sh("dumpsys", "activity", "services", PKG), "servi
 sh("dumpsys", "battery", "unplug")
 level(47); shot("after-restart")
 tap_time("time-after-restart", r"left|no estimate yet")
+# Last, because changing the screen size clears the test phone's home screen.
+# The same width and larger text as a Samsung phone, then the largest text Android allows.
+sh("wm", "density", "480")
+for scale in ("1.0", "1.3", "2.0"):
+    sh("settings", "put", "system", "font_scale", scale); time.sleep(3)
+    sh("am", "force-stop", "com.android.settings"); sh("am", "force-stop", PKG)
+    sh("am", "start", "-W", "-n", f"{PKG}/.MainActivity"); time.sleep(3)
+    shot(f"text-size-{scale}")
+    assert "Allowed to keep running" in dump()
 print("ALL PASSED")
