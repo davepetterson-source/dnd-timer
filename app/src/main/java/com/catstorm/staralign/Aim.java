@@ -24,7 +24,7 @@ final class Aim {
     /** Measured twice, turned half way round between: the table cancels out, leaving the phone's own error. */
     static double ownError(double first, double second) { return (first + second) / 2; }
 
-    /** How far round the window a mark sits, in degrees clockwise from the bubble. The dial turns 2.4 degrees per degree of tilt. */
+    /** How far round the window a mark sits, in degrees clockwise from the red arrow. The dial turns 2.4 degrees per degree of tilt. */
     static double dialAngle(double mark, double altitude) { return (mark - altitude) * 2.4; }
 
     static String compassPoint(double b) {

@@ -172,12 +172,11 @@ final class Screen extends View {
         }
         c.restore();
 
-        // Arch: a fixed window. The bubble stays at the top and the numbered dial turns behind it.
+        // Arch: a fixed window. The numbered dial turns behind it.
         float u = R / 900;
         box.set(cx - 630 * u, cy - 630 * u, cx + 630 * u, cy - 108 * u);
         p.setStyle(Paint.Style.FILL); p.setColor(0xFFFFFFFF);
         c.drawBitmap(arch, null, box, p);
-        picture(c, bTube, cx, cy - R * .628f, R * .2f);
         c.save();
         c.clipPath(window(cx, cy, R));
         for (int d = -90; d <= 90; d++) {
@@ -192,9 +191,13 @@ final class Screen extends View {
             c.restore();
         }
         c.restore();
-        // Fixed red line under the bubble: read the angle here
-        p.setStyle(Paint.Style.STROKE); p.setColor(0xFFD01F2E); p.setStrokeWidth(5);
-        c.drawLine(cx, cy - R * .486f, cx, cy - R * .54f, p);
+        // Fixed red arrow: read the angle here
+        p.setStyle(Paint.Style.STROKE); p.setColor(0xFFE0202C); p.setStrokeWidth(R * .013f);
+        c.drawLine(cx, cy - R * .465f, cx, cy - R * .55f, p);
+        Path a = new Path();
+        a.moveTo(cx, cy - R * .468f); a.lineTo(cx - R * .062f, cy - R * .375f); a.lineTo(cx + R * .062f, cy - R * .375f); a.close();
+        p.setStyle(Paint.Style.FILL); p.setColor(0xFFFF4646);
+        c.drawPath(a, p);
         float at = (float) Aim.dialAngle(target, altitude);
         if (hasPlace && Math.abs(at) <= 64.8f) {  // green arrow at your latitude, turning with the dial
             c.save();
