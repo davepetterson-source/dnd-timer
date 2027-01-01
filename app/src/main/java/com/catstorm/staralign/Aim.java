@@ -24,8 +24,8 @@ final class Aim {
     /** Measured twice, turned half way round between: the table cancels out, leaving the phone's own error. */
     static double ownError(double first, double second) { return (first + second) / 2; }
 
-    /** Where 0-90 falls on the arch, in degrees clockwise from its top. 90 covers 129.6 degrees, as in the artwork. */
-    static double archAngle(double altitude) { return (Math.max(0, Math.min(90, altitude)) - 45) * 1.44; }
+    /** How far round the window a mark sits, in degrees clockwise from the bubble. The dial turns 2.4 degrees per degree of tilt. */
+    static double dialAngle(double mark, double altitude) { return (mark - altitude) * 2.4; }
 
     static String compassPoint(double b) {
         String[] p = {"N", "NE", "E", "SE", "S", "SW", "W", "NW"};

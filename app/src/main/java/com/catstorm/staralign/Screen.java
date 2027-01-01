@@ -29,6 +29,8 @@ final class Screen extends View {
     private final Bitmap arch, round, tube, bRound, bTube;
     private final RectF rHeader = new RectF(), rHeading = new RectF(), rCal = new RectF(), rZero = new RectF(), rLock = new RectF(),
             rA = new RectF(), rB = new RectF(), box = new RectF();
+    private Path opening;
+    private float openR, openY;
     private float scale = 1, offX, offY;
 
     Screen(Context c, Taps t) {
@@ -170,33 +172,33 @@ final class Screen extends View {
         }
         c.restore();
 
-        // Arch: 0 to 90 degrees. Bubble underneath, then the scale on top so the numbers stay readable.
+        // Arch: a fixed window. The bubble stays at the top and the numbered dial turns behind it.
         float u = R / 900;
         box.set(cx - 630 * u, cy - 630 * u, cx + 630 * u, cy - 108 * u);
         p.setStyle(Paint.Style.FILL); p.setColor(0xFFFFFFFF);
         c.drawBitmap(arch, null, box, p);
-        c.save();
-        c.rotate((float) Aim.archAngle(altitude), cx, cy);
         picture(c, bTube, cx, cy - R * .628f, R * .2f);
-        c.restore();
-        for (int d = 0; d <= 90; d++) {
+        c.save();
+        c.clipPath(window(cx, cy, R));
+        for (int d = -90; d <= 90; d++) {
+            float a = (float) Aim.dialAngle(d, altitude);
+            if (Math.abs(a) > 82) continue;
             c.save();
-            c.rotate((float) Aim.archAngle(d), cx, cy);
+            c.rotate(a, cx, cy);
             p.setStyle(Paint.Style.STROKE); p.setColor(0xFF12222E);
-            p.setStrokeWidth(d % 10 == 0 ? 3.4f : 1.7f);
-            c.drawLine(cx, cy - R * .486f, cx, cy - R * (d % 10 == 0 ? .545f : d % 5 == 0 ? .528f : .51f), p);
-            if (d % 10 == 0) text(c, "" + d, cx, cy - R * .562f, R * .088f, 0xFF12222E, medium, 0, 0);
+            p.setStrokeWidth(d % 10 == 0 ? 4f : 2.2f);
+            c.drawLine(cx, cy - R * .48f, cx, cy - R * (d % 10 == 0 ? .545f : d % 5 == 0 ? .531f : .512f), p);
+            if (d % 10 == 0) text(c, (d < 0 ? "\u2212" : "") + Math.abs(d), cx, cy - R * .562f, R * .088f, 0xFF12222E, medium, 0, 0);
             c.restore();
         }
-        // Hairline through the bubble, for reading the scale
-        c.save();
-        c.rotate((float) Aim.archAngle(altitude), cx, cy);
-        p.setColor(0xFFD01F2E); p.setStrokeWidth(3);
-        c.drawLine(cx, cy - R * .486f, cx, cy - R * .535f, p);
         c.restore();
-        if (hasPlace) {  // green mark at your latitude
+        // Fixed red line under the bubble: read the angle here
+        p.setStyle(Paint.Style.STROKE); p.setColor(0xFFD01F2E); p.setStrokeWidth(5);
+        c.drawLine(cx, cy - R * .486f, cx, cy - R * .54f, p);
+        float at = (float) Aim.dialAngle(target, altitude);
+        if (hasPlace && Math.abs(at) <= 64.8f) {  // green arrow at your latitude, turning with the dial
             c.save();
-            c.rotate((float) Aim.archAngle(target), cx, cy);
+            c.rotate(at, cx, cy);
             Path m = new Path();
             float q = R * .698f;
             m.moveTo(cx, cy - q); m.lineTo(cx - 11, cy - q - 17); m.lineTo(cx + 11, cy - q - 17); m.close();
@@ -213,6 +215,19 @@ final class Screen extends View {
         picture(c, bRound, cx + (float) px, ry + (float) py, (float) (236 * f));
         boolean level = Math.hypot(sideTilt, altitude) < .35;
         text(c, "FLAT LEVEL", cx, ry + rr + R * .085f, R * .068f, level ? GREEN : SOFT, medium, .04f, 0);
+    }
+
+    /** The see-through part of the arch, inside its rim. Worked out once per size. */
+    private Path window(float cx, float cy, float R) {
+        if (opening == null || openR != R || openY != cy) {
+            Path line = new Path();
+            line.addArc(new RectF(cx - .575f * R, cy - .575f * R, cx + .575f * R, cy + .575f * R), -90 - 64.8f, 129.6f);
+            Paint w = new Paint(Paint.ANTI_ALIAS_FLAG);
+            w.setStyle(Paint.Style.STROKE); w.setStrokeCap(Paint.Cap.ROUND); w.setStrokeWidth(.184f * R);
+            opening = new Path(); w.getFillPath(line, opening);
+            openR = R; openY = cy;
+        }
+        return opening;
     }
 
     private void button(Canvas c, RectF r, float x, float y, float w, String s, int colour, boolean filled) {

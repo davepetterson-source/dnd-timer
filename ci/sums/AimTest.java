@@ -12,7 +12,7 @@ public class AimTest {
       eq(Aim.tilt(y[2]*9.81,x[2]*9.81,y[2]*9.81,z[2]*9.81),a,.001,"alt");
     }
     eq(Aim.turn(5,0),-5,0,"left"); eq(Aim.turn(355,0),5,0,"right"); eq(Aim.turn(0,180),-180,0,"half");
-    eq(Aim.archAngle(45),0,0,"arch"); eq(Aim.archAngle(0),-64.8,1e-9,"arch0"); eq(Aim.archAngle(99),64.8,1e-9,"arch99");
+    eq(Aim.dialAngle(54,54),0,0,"dial at bubble"); eq(Aim.dialAngle(60,54),14.4,1e-9,"higher marks right"); eq(Aim.dialAngle(0,10),-24,1e-9,"lower marks left");
     eq(Aim.ownError(1.5+.6,-1.5+.6),.6,1e-9,"zero"); eq(Aim.whole(359.7),0,0,"whole");
     if(!Aim.compassPoint(359).equals("N")||!Aim.compassPoint(184.6).equals("S")||!Aim.compassPoint(45).equals("NE")) throw new RuntimeException("points");
     System.out.println(n+" sums right");
