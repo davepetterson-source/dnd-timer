@@ -82,6 +82,7 @@ r = read(); need(abs(float(r["altitude"]) + .8) < .15 and abs(float(r["side"]) +
 restart(); need(read()["zero"] == r["zero"], "zero remembered")
 tap("zerobtn"); tap("b"); need(read()["zero"] == "0.00,0.00", "zero can be cleared")
 
+pose(3, 2.4, 1); time.sleep(3); restart(); shot("2-on-nearly-flat")
 pose(3, 52.5, .6)
 for size, dens in (("1080x2340", 450), ("1080x2109", 450), ("720x1280", 320), ("1440x3200", 560)):
     sh("wm", "size", size); sh("wm", "density", str(dens)); sh("settings", "put", "system", "font_scale", "1.3"); time.sleep(3); restart(); shot(f"7-{size}"); read()

@@ -201,9 +201,9 @@ final class Screen extends View {
         // Round level, for the tripod: inner ring 2 degrees, outer ring 4
         float rr = R * .35f, ry = cy + R * .14f;
         picture(c, round, cx, ry, 2 * rr);
-        double f = rr / 512, px = sideTilt * 71 * f, py = -altitude * 71 * f, far = Math.hypot(px, py), lim = 350 * f;
+        double f = rr / 512, px = sideTilt * 71 * f, py = -altitude * 71 * f, far = Math.hypot(px, py), lim = 328 * f;
         if (far > lim) { px *= lim / far; py *= lim / far; }
-        picture(c, bRound, cx + (float) px, ry + (float) py, (float) (173 * f));
+        picture(c, bRound, cx + (float) px, ry + (float) py, (float) (236 * f));
         boolean level = Math.hypot(sideTilt, altitude) < .35;
         text(c, "FLAT LEVEL", cx, ry + rr + R * .085f, R * .068f, level ? GREEN : SOFT, medium, .04f, 0);
     }
