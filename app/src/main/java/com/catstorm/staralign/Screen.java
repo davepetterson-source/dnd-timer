@@ -87,12 +87,13 @@ final class Screen extends View {
         boolean trueNorth = hasPlace && !showMagnetic;
         double shown = shown();
         rHeading.set(0, y, 1080, y + 262);
-        double pole = Aim.poleBearing(latitude), turn = Aim.turn(heading, pole);
-        boolean onPole = trueNorth && hasHeading && Math.abs(turn) < 1;
+        double pole = Aim.poleBearing(latitude), turn = Aim.turn(shown, pole);
+        boolean onPole = hasPlace && hasHeading && Math.abs(turn) < 1;
         text(c, !hasPlace ? "MAGNETIC HEADING" : trueNorth ? "TRUE HEADING  \u2022  TAP FOR MAGNETIC" : "MAGNETIC HEADING  \u2022  TAP FOR TRUE", cx, y + 62, 36, trueNorth ? SOFT : AMBER, medium, .08f, 0);
         text(c, hasHeading ? Aim.whole(shown) + "\u00B0 " + Aim.compassPoint(shown) : "\u2013", cx, y + 180, 124,
                 onPole ? GREEN : trueNorth ? CYAN : AMBER, medium, 0, 16);
         String hint = !hasHeading ? "No compass reading" : !hasPlace ? "Needs your position for true north"
+                : !trueNorth && onPole ? "On magnetic " + (pole == 0 ? "north" : "south")
                 : !trueNorth ? "True " + (pole == 0 ? "north" : "south") + " is at " + Aim.whole(pole - declination) + "\u00B0 magnetic"
                 : onPole ? "On " + (pole == 0 ? "true north" : "true south")
                 : "Turn " + (turn < 0 ? "left " : "right ") + Math.max(1, Math.round(Math.abs(turn))) + "\u00B0";
@@ -164,7 +165,7 @@ final class Screen extends View {
             p.setColor(big ? WHITE : 0xFF6C7E8C); p.setStrokeWidth(big ? 5 : 3);
             c.drawLine(cx, cy - R * .965f, cx, cy - R * (big ? .895f : .925f), p);
             if (d % 90 == 0) text(c, "NESW".substring(d / 90, d / 90 + 1), cx, cy - R * .77f, R * .125f,
-                    d == (int) pole && hasPlace && !showMagnetic ? GREEN : WHITE, medium, 0, 0);
+                    d == (int) pole && hasPlace && (onPole || !showMagnetic) ? GREEN : WHITE, medium, 0, 0);
             c.rotate(5, cx, cy);
         }
         c.restore();
