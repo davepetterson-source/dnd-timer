@@ -29,7 +29,7 @@ final class Screen extends View {
     private final Bitmap arch, round, tube, bRound, bTube;
     private final RectF rHeader = new RectF(), rHeading = new RectF(), rCal = new RectF(), rZero = new RectF(), rLock = new RectF(),
             rA = new RectF(), rB = new RectF(), box = new RectF();
-    private Path opening;
+    private Path opening, rim;
     private float openR, openY;
     private float scale = 1, offX, offY;
 
@@ -177,6 +177,13 @@ final class Screen extends View {
         box.set(cx - 630 * u, cy - 630 * u, cx + 630 * u, cy - 108 * u);
         p.setStyle(Paint.Style.FILL); p.setColor(0xFFFFFFFF);
         c.drawBitmap(arch, null, box, p);
+        window(cx, cy, R);
+        if (onAlt) {  // on your latitude: the rim lights up like the compass ring
+            p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(6); p.setColor(GREEN);
+            p.setShadowLayer(14, 0, 0, 0x996BF178);
+            c.drawPath(rim, p);
+            p.clearShadowLayer();
+        }
         c.save();
         c.clipPath(window(cx, cy, R));
         for (int d = -90; d <= 90; d++) {
@@ -228,6 +235,8 @@ final class Screen extends View {
             Paint w = new Paint(Paint.ANTI_ALIAS_FLAG);
             w.setStyle(Paint.Style.STROKE); w.setStrokeCap(Paint.Cap.ROUND); w.setStrokeWidth(.184f * R);
             opening = new Path(); w.getFillPath(line, opening);
+            w.setStrokeWidth(.226f * R);
+            rim = new Path(); w.getFillPath(line, rim);
             openR = R; openY = cy;
         }
         return opening;
