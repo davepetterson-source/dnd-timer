@@ -72,7 +72,7 @@ final class Screen extends View {
 
         float extra = Math.min(h - 1900, 320);
         float top = (h - 1900 - extra) / 2;           // very tall screens: keep it together in the middle
-        float R = 345 + Math.min(extra, 150) / 2;     // the dial takes the spare room first
+        float R = 345 + Math.min(extra, 240) / 2;     // the dial takes the spare room first
         float gap = (extra - 2 * (R - 345)) / 6;
         float cx = 540, y = top;
 

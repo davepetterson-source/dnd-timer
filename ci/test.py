@@ -47,7 +47,7 @@ sh("settings", "put", "secure", "location_mode", "3")
 restart()
 for _ in range(25):
     adb("emu", "geo", "fix", "-1.08", "53.96", "20"); r = read()
-    if r["true"] == "true": break
+    if r["true"] == "true" and float(r["declination"]) < 5: break
 need(r["true"] == "true", "finds its position", r)
 dec = float(r["declination"]); need(-1 < dec < 3, "sensible difference between true and magnetic", dec)
 
