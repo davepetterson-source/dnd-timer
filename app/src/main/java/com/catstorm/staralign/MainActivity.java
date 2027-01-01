@@ -136,6 +136,14 @@ public class MainActivity extends Activity implements SensorEventListener, Locat
         } else if (!places.isLocationEnabled()) startActivity(new Intent(Settings.ACTION_LOCATION_SOURCE_SETTINGS));
     }
 
+    /** Tap the heading: true or magnetic. Always opens on true, the one the mount needs. */
+    @Override public void headingTap() {
+        if (!screen.hasPlace) { headerTap(); return; }
+        screen.showMagnetic = !screen.showMagnetic;
+        screen.performHapticFeedback(HapticFeedbackConstants.VIRTUAL_KEY);
+        screen.invalidate();
+    }
+
     // ---- Sensors ----
 
     private static double weight(long now, long before, double seconds) {
@@ -197,9 +205,9 @@ public class MainActivity extends Activity implements SensorEventListener, Locat
         screen.invalidate();
         if (now - logged > 1000) {
             logged = now;  // local phone log, no position in it
-            Log.i("StarAlign", String.format(Locale.UK, "heading=%.1f true=%b declination=%.2f altitude=%.2f side=%.2f field=%.1f metal=%b locked=%b zero=%.2f,%.2f step=%d cal=%s zerobtn=%s lock=%s a=%s b=%s",
+            Log.i("StarAlign", String.format(Locale.UK, "heading=%.1f true=%b declination=%.2f altitude=%.2f side=%.2f field=%.1f metal=%b locked=%b zero=%.2f,%.2f step=%d cal=%s zerobtn=%s lock=%s a=%s b=%s shown=%.1f magnetic=%b head=%s",
                     screen.heading, screen.hasPlace, screen.declination, screen.altitude, screen.sideTilt, screen.field, screen.metalNear(), screen.locked,
-                    zeroX, zeroY, step, screen.where("cal"), screen.where("zero"), screen.where("lock"), screen.where("a"), screen.where("b")));
+                    zeroX, zeroY, step, screen.where("cal"), screen.where("zero"), screen.where("lock"), screen.where("a"), screen.where("b"), screen.shown(), screen.showMagnetic, screen.where("head")));
         }
     }
 

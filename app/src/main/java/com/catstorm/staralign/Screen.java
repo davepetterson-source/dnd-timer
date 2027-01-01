@@ -12,11 +12,11 @@ final class Screen extends View {
     static final int CYAN = 0xFF5CDFFF, GREEN = 0xFF6BF178, RED = 0xFFFF5A52, AMBER = 0xFFFFB84D;
     static final int SOFT = 0xFFB4C2CE, WHITE = 0xFFF2F7FA, NIGHT = 0xFF08101A, LINE = 0xFF3A4C5C;
 
-    interface Taps { void headerTap(); void calibrate(); void zero(); void lock(); void panel(int button); }
+    interface Taps { void headerTap(); void headingTap(); void calibrate(); void zero(); void lock(); void panel(int button); }
 
     // What to show. The activity fills these in.
     double heading, altitude, sideTilt, field, fieldExpected, latitude, longitude, declination;
-    boolean hasHeading, hasPlace, hasField, locked, compassPoor, zeroed;
+    boolean hasHeading, hasPlace, hasField, locked, compassPoor, zeroed, showMagnetic;
     String header = "";
     String panelTitle, panelText, panelA, panelB;
     int panelColour = WHITE;
@@ -27,7 +27,7 @@ final class Screen extends View {
     private final Typeface medium = Typeface.create("sans-serif-medium", Typeface.NORMAL);
     private final Typeface regular = Typeface.create("sans-serif", Typeface.NORMAL);
     private final Bitmap arch, round, tube, bRound, bTube;
-    private final RectF rHeader = new RectF(), rCal = new RectF(), rZero = new RectF(), rLock = new RectF(),
+    private final RectF rHeader = new RectF(), rHeading = new RectF(), rCal = new RectF(), rZero = new RectF(), rLock = new RectF(),
             rA = new RectF(), rB = new RectF(), box = new RectF();
     private float scale = 1, offX, offY;
 
@@ -84,13 +84,16 @@ final class Screen extends View {
         y += 86 + gap;
 
         // Heading
-        boolean trueNorth = hasPlace;
+        boolean trueNorth = hasPlace && !showMagnetic;
+        double shown = shown();
+        rHeading.set(0, y, 1080, y + 262);
         double pole = Aim.poleBearing(latitude), turn = Aim.turn(heading, pole);
         boolean onPole = trueNorth && hasHeading && Math.abs(turn) < 1;
-        text(c, trueNorth ? "TRUE HEADING" : "MAGNETIC HEADING", cx, y + 62, 36, trueNorth ? SOFT : AMBER, medium, .08f, 0);
-        text(c, hasHeading ? Aim.whole(heading) + "\u00B0 " + Aim.compassPoint(heading) : "\u2013", cx, y + 180, 124,
-                onPole ? GREEN : CYAN, medium, 0, 16);
-        String hint = !hasHeading ? "No compass reading" : !trueNorth ? "Needs your position for true north"
+        text(c, !hasPlace ? "MAGNETIC HEADING" : trueNorth ? "TRUE HEADING  \u2022  TAP FOR MAGNETIC" : "MAGNETIC HEADING  \u2022  TAP FOR TRUE", cx, y + 62, 36, trueNorth ? SOFT : AMBER, medium, .08f, 0);
+        text(c, hasHeading ? Aim.whole(shown) + "\u00B0 " + Aim.compassPoint(shown) : "\u2013", cx, y + 180, 124,
+                onPole ? GREEN : trueNorth ? CYAN : AMBER, medium, 0, 16);
+        String hint = !hasHeading ? "No compass reading" : !hasPlace ? "Needs your position for true north"
+                : !trueNorth ? "True " + (pole == 0 ? "north" : "south") + " is at " + Aim.whole(pole - declination) + "\u00B0 magnetic"
                 : onPole ? "On " + (pole == 0 ? "true north" : "true south")
                 : "Turn " + (turn < 0 ? "left " : "right ") + Math.max(1, Math.round(Math.abs(turn))) + "\u00B0";
         text(c, hint, cx, y + 236, 38, onPole ? GREEN : WHITE, medium, 0, 0);
@@ -136,6 +139,9 @@ final class Screen extends View {
         c.restore();
     }
 
+    /** The heading on show: true, or magnetic when he has tapped to switch (or there is no position yet). */
+    double shown() { return Aim.norm360(hasPlace && showMagnetic ? heading - declination : heading); }
+
     boolean metalNear() { return hasField && hasPlace && Math.abs(field - fieldExpected) > 10; }
 
     private void dial(Canvas c, float cx, float cy, float R, boolean onPole, double pole, boolean onAlt, double target) {
@@ -145,20 +151,20 @@ final class Screen extends View {
         p.setStyle(Paint.Style.FILL); p.setColor(onPole ? GREEN : WHITE);
         c.drawPath(t, p);
 
-        p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(6); p.setColor(onPole ? GREEN : CYAN);
-        p.setShadowLayer(14, 0, 0, onPole ? 0x996BF178 : 0x995CDFFF);
+        p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(6); p.setColor(onPole ? GREEN : hasPlace && showMagnetic ? AMBER : CYAN);
+        p.setShadowLayer(14, 0, 0, onPole ? 0x996BF178 : hasPlace && showMagnetic ? 0x99FFB84D : 0x995CDFFF);
         c.drawCircle(cx, cy, R, p);
         p.clearShadowLayer();
 
         // The card turns so that N always lies towards north
         c.save();
-        c.rotate((float) -(hasHeading ? heading : 0), cx, cy);
+        c.rotate((float) -(hasHeading ? shown() : 0), cx, cy);
         for (int d = 0; d < 360; d += 5) {
             boolean big = d % 30 == 0;
             p.setColor(big ? WHITE : 0xFF6C7E8C); p.setStrokeWidth(big ? 5 : 3);
             c.drawLine(cx, cy - R * .965f, cx, cy - R * (big ? .895f : .925f), p);
             if (d % 90 == 0) text(c, "NESW".substring(d / 90, d / 90 + 1), cx, cy - R * .77f, R * .125f,
-                    d == (int) pole && hasPlace ? GREEN : WHITE, medium, 0, 0);
+                    d == (int) pole && hasPlace && !showMagnetic ? GREEN : WHITE, medium, 0, 0);
             c.rotate(5, cx, cy);
         }
         c.restore();
@@ -246,6 +252,7 @@ final class Screen extends View {
         } else if (rCal.contains(x, y)) { performClick(); taps.calibrate(); }
         else if (rZero.contains(x, y)) { performClick(); taps.zero(); }
         else if (rLock.contains(x, y)) { performClick(); taps.lock(); }
+        else if (rHeading.contains(x, y)) { performClick(); taps.headingTap(); }
         else if (rHeader.contains(x, y)) { performClick(); taps.headerTap(); }
         return true;
     }
@@ -253,7 +260,7 @@ final class Screen extends View {
     @Override public boolean performClick() { return super.performClick(); }
 
     String where(String b) {  // for the automatic test: where to tap
-        RectF r = b.equals("cal") ? rCal : b.equals("zero") ? rZero : b.equals("lock") ? rLock : b.equals("a") ? rA : rB;
+        RectF r = b.equals("cal") ? rCal : b.equals("zero") ? rZero : b.equals("lock") ? rLock : b.equals("a") ? rA : b.equals("head") ? rHeading : rB;
         int[] o = new int[2]; getLocationOnScreen(o);
         return Math.round(o[0] + offX + r.centerX() * scale) + "," + Math.round(o[1] + offY + r.centerY() * scale);
     }

@@ -60,6 +60,13 @@ for h, alt, side in ((0, 54, 0), (359, 53.9, 0), (4, 51, 1.5), (90, 0, 0), (184,
 pose(-dec, 53.96); restart(); time.sleep(4); r = read(); shot("2-on-target")
 need(off(float(r["heading"]), 0) < 1, "on true north", r["heading"])
 
+pose(3, 51); time.sleep(1); restart(); time.sleep(4); r = read()
+need(r["magnetic"] == "false" and off(float(r["shown"]), 3 + dec) < .7, "opens on true north", r["shown"]); t = float(r["shown"])
+tap("head"); time.sleep(1); r = read(); shot("8-magnetic")
+need(r["magnetic"] == "true" and abs(off(t, float(r["shown"])) - dec) < .3, "tap shows magnetic", r["shown"])
+tap("lock"); tap("head"); r = read(); need(r["magnetic"] == "false" and off(float(r["shown"]), t) < .3, "switches while locked", r["shown"])
+tap("lock"); tap("head"); need(read()["magnetic"] == "true", "magnetic again")
+restart(); need(read()["magnetic"] == "false", "back to true north when reopened")
 pose(0, 54, 0, 1.35); time.sleep(3); r = read(); need(r["metal"] == "true", "warns about metal", r["field"]); shot("3-metal"); pose(0, 54)
 time.sleep(3); tap("lock"); pose(0, 30); time.sleep(4); r = read()
 need(r["locked"] == "true" and abs(float(r["altitude"]) - 54) < .2, "lock holds the reading", r["altitude"]); shot("4-locked")
