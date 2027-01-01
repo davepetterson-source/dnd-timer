@@ -1,0 +1,70 @@
+name: Build Star Align
+
+on:
+  push:
+    branches: [star-align]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Number this build (commits on this branch)
+        run: |
+          echo "BUILD_NUMBER=$(git rev-list --count HEAD)" >> $GITHUB_ENV
+          echo "APK=StarAlign-v$(git rev-list --count HEAD).apk" >> $GITHUB_ENV
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.7'
+      - name: Build APK
+        run: |
+          javac -d /tmp/sums ci/sums/AimTest.java app/src/main/java/com/catstorm/staralign/Aim.java
+          java -cp /tmp/sums com.catstorm.staralign.AimTest
+          gradle assembleRelease
+          cp app/build/outputs/apk/release/app-release.apk "$APK"
+      - name: Check it has no internet permission
+        run: |
+          AAPT=$(ls -d $ANDROID_HOME/build-tools/*/aapt2 | tail -1)
+          $AAPT dump permissions "$APK" | tee perms.txt
+          ! grep -q -E 'INTERNET|NETWORK' perms.txt
+      - name: Allow the emulator to run fast
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - run: pip install -q --break-system-packages pillow
+      - name: Try it on a simulated phone
+        timeout-minutes: 28
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          target: google_apis
+          arch: x86_64
+          profile: pixel_6
+          cores: 4
+          ram-size: 4096M
+          heap-size: 512M
+          script: python3 -u ci/test.py "$APK"
+      - name: Screenshots
+        if: always()
+        run: |
+          python3 ci/sheet.py
+      - name: Publish release with the APK
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: star-align-v${{ env.BUILD_NUMBER }}
+          target_commitish: ${{ github.sha }}
+          name: Star Align v${{ env.BUILD_NUMBER }}
+          make_latest: 'false'
+          files: ${{ env.APK }}
