@@ -96,5 +96,6 @@ for a in (-12, 48, 90): pose(3, a); time.sleep(3); restart(); shot(f"9-dial{a}")
 pose(3, 52.5, .6)
 for size, dens in (("1080x2340", 450), ("1080x2109", 450), ("720x1280", 320), ("1440x3200", 560)):
     sh("wm", "size", size); sh("wm", "density", str(dens)); sh("settings", "put", "system", "font_scale", "1.3"); time.sleep(3); restart(); shot(f"7-{size}"); read()
+sh("wm", "size", "reset"); sh("wm", "density", "reset"); sh("am", "start", "-W", "-a", "android.settings.APPLICATION_DETAILS_SETTINGS", "-d", f"package:{PKG}"); time.sleep(8); shot("99-icon")
 need(not sh("logcat", "-d", "-b", "crash").count(PKG), "no crashes")
 print("ALL PASSED")
