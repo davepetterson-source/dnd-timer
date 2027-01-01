@@ -26,7 +26,7 @@ final class Screen extends View {
     private final TextPaint tp = new TextPaint(Paint.ANTI_ALIAS_FLAG);
     private final Typeface medium = Typeface.create("sans-serif-medium", Typeface.NORMAL);
     private final Typeface regular = Typeface.create("sans-serif", Typeface.NORMAL);
-    private final Bitmap arch, round, tube, bArch, bRound, bTube;
+    private final Bitmap arch, round, tube, bRound, bTube;
     private final RectF rHeader = new RectF(), rCal = new RectF(), rZero = new RectF(), rLock = new RectF(),
             rA = new RectF(), rB = new RectF(), box = new RectF();
     private float scale = 1, offX, offY;
@@ -35,7 +35,7 @@ final class Screen extends View {
         super(c);
         taps = t;
         arch = load(R.drawable.level_arc); round = load(R.drawable.level_round); tube = load(R.drawable.level_tube);
-        bArch = load(R.drawable.bubble_arc); bRound = load(R.drawable.bubble_round); bTube = load(R.drawable.bubble_tube);
+        bRound = load(R.drawable.bubble_round); bTube = load(R.drawable.bubble_tube);
         setBackgroundColor(NIGHT);
     }
 
@@ -64,14 +64,14 @@ final class Screen extends View {
     }
 
     @Override protected void onDraw(Canvas c) {
-        scale = Math.min(getWidth() / 1080f, getHeight() / 1900f);
+        scale = Math.min(getWidth() / 1080f, getHeight() / 1740f);
         float h = getHeight() / scale;
         offX = (getWidth() - 1080 * scale) / 2; offY = 0;
         c.save();
         c.translate(offX, offY); c.scale(scale, scale);
 
-        float extra = Math.min(h - 1900, 320);
-        float top = (h - 1900 - extra) / 2;           // very tall screens: keep it together in the middle
+        float extra = Math.min(h - 1740, 460);
+        float top = (h - 1740 - extra) / 2;           // very tall screens: keep it together in the middle
         float R = 345 + Math.min(extra, 240) / 2;     // the dial takes the spare room first
         float gap = (extra - 2 * (R - 345)) / 6;
         float cx = 540, y = top;
@@ -170,8 +170,7 @@ final class Screen extends View {
         c.drawBitmap(arch, null, box, p);
         c.save();
         c.rotate((float) Aim.archAngle(altitude), cx, cy);
-        float bw = R * .15f;
-        picture(c, bArch, cx, cy - R * .608f, bw);
+        picture(c, bTube, cx, cy - R * .628f, R * .2f);
         c.restore();
         for (int d = 0; d <= 90; d++) {
             c.save();
@@ -200,7 +199,7 @@ final class Screen extends View {
         }
 
         // Round level, for the tripod: inner ring 2 degrees, outer ring 4
-        float rr = R * .33f, ry = cy + R * .12f;
+        float rr = R * .35f, ry = cy + R * .14f;
         picture(c, round, cx, ry, 2 * rr);
         double f = rr / 512, px = sideTilt * 71 * f, py = -altitude * 71 * f, far = Math.hypot(px, py), lim = 350 * f;
         if (far > lim) { px *= lim / far; py *= lim / far; }

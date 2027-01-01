@@ -67,11 +67,11 @@ tap("lock"); time.sleep(3); r = read(); need(abs(float(r["altitude"]) - 30) < .2
 
 tap("cal"); time.sleep(1); shot("5-calibrate"); need(read()["step"] == "4", "calibrate opens"); tap("a"); need(read()["step"] == "0", "calibrate closes")
 # Zero: refused on a slope, refused if not turned round, then done properly on a table that isn't level.
-tap("zero"); shot("6-zero-1"); tap("a"); time.sleep(4); need(read()["step"] == "5", "refuses to zero on a slope"); shot("6-zero-refused"); tap("a")
+tap("zerobtn"); shot("6-zero-1"); tap("a"); time.sleep(4); need(read()["step"] == "5", "refuses to zero on a slope"); shot("6-zero-refused"); tap("a")
 pose(10, .8, 1.5, 1, .6, -1.0); time.sleep(3); restart()
-tap("zero"); tap("a"); time.sleep(4); need(read()["step"] == "2", "first reading taken"); shot("6-zero-2")
+tap("zerobtn"); tap("a"); time.sleep(4); need(read()["step"] == "2", "first reading taken"); shot("6-zero-2")
 tap("a"); time.sleep(4); need(read()["step"] == "5" and read()["zero"] == "0.00,0.00", "refuses when not turned round"); tap("a")
-tap("zero"); tap("a"); time.sleep(4); need(read()["step"] == "2", "first reading taken")
+tap("zerobtn"); tap("a"); time.sleep(4); need(read()["step"] == "2", "first reading taken")
 pose(190, -.8, -1.5, 1, .6, -1.0)
 for _ in range(30):
     time.sleep(3); r = read()
@@ -80,7 +80,7 @@ tap("a"); time.sleep(4); shot("6-zero-done"); r = read(); zx, zy = map(float, r[
 need(abs(zx - .6) < .1 and abs(zy + 1) < .1, "finds the phone's own error, not the table's", r["zero"]); tap("a")
 r = read(); need(abs(float(r["altitude"]) + .8) < .15 and abs(float(r["side"]) + 1.5) < .15, "true slope of the table after zeroing", r)
 restart(); need(read()["zero"] == r["zero"], "zero remembered")
-tap("zero"); tap("b"); need(read()["zero"] == "0.00,0.00", "zero can be cleared")
+tap("zerobtn"); tap("b"); need(read()["zero"] == "0.00,0.00", "zero can be cleared")
 
 pose(3, 52.5, .6)
 for size, dens in (("1080x2340", 450), ("1080x2109", 450), ("720x1280", 320), ("1440x3200", 560)):
