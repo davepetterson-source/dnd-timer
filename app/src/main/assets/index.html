@@ -247,7 +247,10 @@ function drawMap(){
   layer((a,o)=>{const o0=Math.floor(o),a0=Math.floor(a),fo=o-o0,fa=a-a0;
    const p=(v(o0,a0)*(1-fo)+v(o0+1,a0)*fo)*(1-fa)+(v(o0,a0+1)*(1-fo)+v(o0+1,a0+1)*fo)*fa;
    return [20,215,85,p<3?0:Math.min(190,p*5)];});}
- if(showCloud&&grid)drawCloud(g,X,Y,s);
+ if(showCloud&&grid){drawCloud(g,X,Y,s);
+  /* coastline again on top, so the map still reads under full cloud */
+  g.strokeStyle='rgba(60,90,70,.65)';g.lineWidth=1;
+  for(const ring of LAND){g.beginPath();ring.forEach((p,i)=>i?g.lineTo(X(p[0]),Y(p[1])):g.moveTo(X(p[0]),Y(p[1])));g.closePath();g.stroke();}}
  const dot=(lat,lon,name,home)=>{const x=X(lon),y=Y(lat);g.beginPath();g.arc(x,y,home?6:3,0,7);g.fillStyle=home?'#ff4d8d':'#222';g.fill();
   if(home){g.strokeStyle='#fff';g.lineWidth=2;g.stroke();}
   g.font=(home?'bold 15px':'12px')+' sans-serif';g.textBaseline='middle';
@@ -274,7 +277,7 @@ function drawCloud(g,X,Y,s){
   if(c>20&&chance*65<c-15)for(const k of [w,d]){k.beginPath();k.arc(X(lo),Y(la),r,0,7);k.fill();}}
  g.save();g.filter='blur(9px)';
  g.globalAlpha=.25;g.drawImage(shade,4,7,W/ratio,H/ratio);
- g.globalAlpha=.8;g.drawImage(white,0,0,W/ratio,H/ratio);
+ g.globalAlpha=.72;g.drawImage(white,0,0,W/ratio,H/ratio);
  g.restore();
 }
 function toggleCloud(){showCloud=!showCloud;$('cloudBtn').classList.toggle('on',showCloud);drawMap();}
