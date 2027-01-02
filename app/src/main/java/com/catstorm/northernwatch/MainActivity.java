@@ -2,11 +2,15 @@ package com.catstorm.northernwatch;
 
 import android.Manifest;
 import android.app.Activity;
+import android.content.ClipData;
 import android.content.Intent;
+import android.graphics.*;
 import android.net.Uri;
 import android.os.*;
 import android.provider.Settings;
+import android.view.PixelCopy;
 import android.webkit.*;
+import java.io.FileOutputStream;
 import org.json.*;
 
 public class MainActivity extends Activity {
@@ -46,6 +50,25 @@ public class MainActivity extends Activity {
         web.evaluateJavascript("window.goBack&&goBack()", r -> { if (!"true".equals(r)) finish(); });
     }
 
+    /** Takes a picture of the screen, down to the tabs, and offers it to other apps. */
+    private void sharePicture(String text, int height) {
+        int[] at = new int[2];
+        web.getLocationInWindow(at);
+        int w = web.getWidth(), h = Math.max(1, Math.min(height, web.getHeight()));
+        Bitmap pic = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888);
+        PixelCopy.request(getWindow(), new Rect(at[0], at[1], at[0] + w, at[1] + h), pic, result -> {
+            Intent send = new Intent(Intent.ACTION_SEND).putExtra(Intent.EXTRA_TEXT, text).setType("text/plain");
+            if (result == PixelCopy.SUCCESS) try (FileOutputStream out = new FileOutputStream(ShareFile.file(this))) {
+                pic.compress(Bitmap.CompressFormat.PNG, 100, out);
+                Uri uri = ShareFile.uri(this);
+                send.setType("image/png").putExtra(Intent.EXTRA_STREAM, uri).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+                send.setClipData(ClipData.newRawUri("Aurora", uri));
+            } catch (java.io.IOException e) { android.util.Log.w("NorthernWatch", e); }
+            android.util.Log.i("NorthernWatch", "share: picture " + result + " " + w + "x" + h);
+            startActivity(Intent.createChooser(send, "Share"));
+        }, new Handler(Looper.getMainLooper()));
+    }
+
     class Bridge {
         @JavascriptInterface
         public void fetch(String id, String url) {
@@ -81,9 +104,7 @@ public class MainActivity extends Activity {
         }
 
         @JavascriptInterface
-        public void share(String text) {
-            startActivity(Intent.createChooser(new Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, text), "Share"));
-        }
+        public void share(String text, int height) { runOnUiThread(() -> sharePicture(text, height)); }
 
         @JavascriptInterface
         public void open(String url) {

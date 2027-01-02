@@ -1,4 +1,4 @@
-name: Build Northern Watch
+name: Build Aurora
 on:
   push:
     branches: [northern-watch]
@@ -16,7 +16,7 @@ jobs:
       - name: Number this build
         run: |
           echo "BUILD_NUMBER=$(git rev-list --count HEAD)" >> $GITHUB_ENV
-          echo "APK=NorthernWatch-v$(git rev-list --count HEAD).apk" >> $GITHUB_ENV
+          echo "APK=Aurora-v$(git rev-list --count HEAD).apk" >> $GITHUB_ENV
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
@@ -56,7 +56,7 @@ jobs:
         with:
           tag_name: northern-watch-v${{ env.BUILD_NUMBER }}
           target_commitish: ${{ github.sha }}
-          name: Northern Watch v${{ env.BUILD_NUMBER }}
+          name: Aurora v${{ env.BUILD_NUMBER }}
           make_latest: 'false'
           files: |
             ${{ env.APK }}
