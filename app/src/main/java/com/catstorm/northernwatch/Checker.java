@@ -34,6 +34,7 @@ public class Checker extends BroadcastReceiver {
         int level = Rules.level(Net.get(STATUS));
         long now = System.currentTimeMillis(), since = now - p.getLong("lastTime", 0);
         int last = p.getInt("lastLevel", 0);
+        android.util.Log.i("NorthernWatch", "woke: level " + level);
         if (level == 0 && since > Rules.REARM) { p.edit().putInt("lastLevel", 0).apply(); return; }
         boolean[] wanted = {false, p.getBoolean("yellow", false), p.getBoolean("amber", true), p.getBoolean("red", true)};
         int cloud = -1;

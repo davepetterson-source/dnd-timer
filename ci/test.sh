@@ -16,6 +16,9 @@ tab 1 20; shot 2-map
 tab 3; shot 3-more
 adb shell input tap 540 420; sleep 20; shot 4-forecast
 tab 4; shot 5-settings
+adb shell input tap 540 1062; sleep 3
+adb shell cmd statusbar expand-notifications; sleep 3; shot 6-test-alert
+adb shell cmd statusbar collapse
 adb shell am broadcast -a check -n $PKG/.Checker
 sleep 10
 adb logcat -d | grep -E "NorthernWatch|AndroidRuntime|FATAL" > shots/log.txt
