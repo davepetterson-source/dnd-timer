@@ -51,6 +51,21 @@ jobs:
         with:
           name: test-pictures
           path: shots
+      - name: Put small pictures in the log if a test failed
+        if: failure()
+        run: |
+          pip install -q --break-system-packages pillow
+          python3 - <<'PY'
+          import glob,io,base64
+          from PIL import Image
+          fs=sorted(glob.glob('shots/*.png')); o=Image.new('RGB',(244*len(fs),540))
+          for k,f in enumerate(fs):
+              try: i=Image.open(f).convert('RGB'); i.thumbnail((240,540)); o.paste(i,(k*244,0))
+              except Exception as e: print(f,e)
+          b=io.BytesIO(); o.save(b,'JPEG',quality=60); d=base64.b64encode(b.getvalue()).decode()
+          print('PICS',fs)
+          for n in range(0,len(d),4000): print('PIC:'+d[n:n+4000])
+          PY
       - name: Publish release with the APK
         uses: softprops/action-gh-release@v2
         with:
