@@ -1,0 +1,64 @@
+name: Build Northern Watch
+on:
+  push:
+    branches: [northern-watch]
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Number this build
+        run: |
+          echo "BUILD_NUMBER=$(git rev-list --count HEAD)" >> $GITHUB_ENV
+          echo "APK=NorthernWatch-v$(git rev-list --count HEAD).apk" >> $GITHUB_ENV
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.7'
+      - name: Check the alert rules
+        run: |
+          mkdir -p /tmp/t && javac -d /tmp/t app/src/main/java/com/catstorm/northernwatch/Rules.java ci/RulesTest.java && java -cp /tmp/t com.catstorm.northernwatch.RulesTest
+      - name: Build APK
+        run: |
+          gradle assembleRelease
+          cp app/build/outputs/apk/release/app-release.apk "$APK"
+      - name: Allow the emulator to run fast
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - name: Try it on a real Android
+        timeout-minutes: 25
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          target: google_apis
+          arch: x86_64
+          profile: pixel_6
+          script: bash ci/test.sh "$APK"
+      - name: Test pictures
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: test-pictures
+          path: shots
+      - name: Publish release with the APK
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: northern-watch-v${{ env.BUILD_NUMBER }}
+          target_commitish: ${{ github.sha }}
+          name: Northern Watch v${{ env.BUILD_NUMBER }}
+          make_latest: 'false'
+          files: |
+            ${{ env.APK }}
+            shots/*.png
+            shots/log.txt

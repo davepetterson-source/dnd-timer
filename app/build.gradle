@@ -1,0 +1,23 @@
+plugins { id 'com.android.application' }
+android {
+    namespace 'com.catstorm.northernwatch'
+    compileSdk 34
+    defaultConfig {
+        applicationId 'com.catstorm.northernwatch'
+        minSdk 28
+        targetSdk 34
+        def buildNo = (System.getenv('BUILD_NUMBER') ?: '1').toInteger()
+        versionCode buildNo
+        versionName "1.${buildNo}"
+    }
+    signingConfigs {
+        stable {
+            storeFile file('northernwatch.keystore')
+            storePassword 'northernwatch'
+            keyAlias 'nw'
+            keyPassword 'northernwatch'
+        }
+    }
+    buildTypes { release { signingConfig signingConfigs.stable } }
+    compileOptions { sourceCompatibility JavaVersion.VERSION_17; targetCompatibility JavaVersion.VERSION_17 }
+}

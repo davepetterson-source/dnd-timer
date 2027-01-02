@@ -1,0 +1,284 @@
+<!DOCTYPE html>
+<html lang="en-GB"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
+<style>
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent;user-select:none}
+html,body{height:100%;overflow:hidden;background:#0b0f16;color:#fff;font-family:sans-serif}
+body{display:flex;flex-direction:column;background:#0b0f16 url(sky.jpg) center/cover}
+header{text-align:center;padding:10px 0 8px;flex:none}
+header h1{font-size:23px}
+#sub{font-size:12px;color:#8fa3b8;margin-top:2px}
+main{flex:1;min-height:0;position:relative}
+section{position:absolute;inset:0;display:none;flex-direction:column;overflow-y:auto}
+section.on{display:flex}
+nav{flex:none;display:flex;background:#0b0f16;padding:6px 0 8px}
+nav button{flex:1;background:none;border:0;color:#8a93a0;font-size:12px;display:flex;flex-direction:column;align-items:center;gap:3px}
+nav button.on{color:#4cf08f;font-weight:bold}
+nav svg{width:26px;height:26px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+#banner{padding:12px 16px;text-align:center;color:#000;background:#5a6472;flex:none}
+#banner h2{font-size:19px;margin-bottom:5px}
+#banner p{font-size:13px;line-height:1.35}
+h3{text-align:center;font-size:15px;margin:10px 0 2px;flex:none}
+#chart{width:100%;flex:1;min-height:150px}
+.big{text-align:center;flex:none}
+#nt{font-size:46px;line-height:1.1}
+.link{color:#4cf08f;background:none;border:0;font-size:14px;padding:6px}
+.small{font-size:13px;color:#c3ccd6;text-align:center;padding:3px 10px;flex:none}
+#mapBox{flex:1;min-height:0;margin:0 10px;position:relative}
+#map{position:absolute;inset:0;width:100%;height:100%}
+#cloudBtn{position:absolute;right:10px;bottom:10px;width:52px;height:52px;border-radius:26px;border:1.5px solid #fff;background:#16202e}
+#cloudBtn svg{width:34px;height:34px;margin-top:4px;stroke:#fff;stroke-width:1.8;fill:none}
+#cloudBtn.on svg{fill:#fff}
+.card{background:#151d2be8;border-radius:14px;margin:6px 14px;padding:4px 16px;flex:none}
+.row{display:flex;justify-content:space-between;align-items:center;min-height:48px;font-size:16px;width:100%;background:none;border:0;color:#fff;text-align:left}
+.row span:last-child{color:#4cf08f}
+.sw{width:48px;height:27px;border-radius:14px;background:#444c59;position:relative;flex:none}
+.sw:after{content:"";position:absolute;width:21px;height:21px;border-radius:11px;background:#fff;top:3px;left:3px}
+.on>.sw{background:#2fbf71}.on>.sw:after{left:24px}
+.back{align-self:flex-start;font-size:16px;margin-left:8px;flex:none}
+.text{font-size:15px;line-height:1.5;padding:8px 18px}
+.text p{margin-bottom:12px}
+#globe{width:100%;max-height:62%;object-fit:contain;flex:none}
+#towns .row{border-bottom:1px solid #2a3446}
+</style></head><body>
+<header><h1>Northern Watch</h1><div id="sub">Loading…</div></header>
+<main>
+<section id="aurora" class="on">
+  <div id="banner"><h2 id="bTitle">Checking…</h2><p id="bText"></p></div>
+  <h3>Last 24 hours</h3>
+  <canvas id="chart"></canvas>
+  <div class="big"><div style="font-size:17px">Disturbance level</div><div id="nt">–</div>
+  <button class="link" onclick="page('meaning')">What does this mean?</button></div>
+  <div class="small" id="sky"></div>
+  <div class="small" id="recorded" style="padding-bottom:8px"></div>
+</section>
+<section id="map_">
+  <div id="mapBox"><canvas id="map"></canvas>
+  <button id="cloudBtn" class="on" aria-label="Show or hide cloud" onclick="toggleCloud()"><svg viewBox="0 0 24 24"><path d="M7 18a4.5 4.5 0 0 1-.4-9A6 6 0 0 1 18 10a4 4 0 0 1-.5 8z"/></svg></button></div>
+  <div class="small" id="mapNote" style="padding:8px"></div>
+</section>
+<section id="more">
+  <div class="card">
+    <button class="row" onclick="page('forecast')"><span>30 minute forecast</span><span>›</span></button>
+    <button class="row" onclick="page('meaning')"><span>What does this mean?</span><span>›</span></button>
+    <button class="row" onclick="page('about')"><span>Where the data comes from</span><span>›</span></button>
+  </div>
+</section>
+<section id="forecast">
+  <button class="link back" onclick="page('more')">‹ More</button>
+  <h3 style="margin:0 0 8px">30 minute forecast</h3>
+  <img id="globe" alt="NOAA 30 minute aurora forecast">
+  <div class="text"><p id="globeNote"></p><p>Where the aurora is expected in about half an hour, worked out by NOAA from the solar wind measured between the Earth and the Sun. The colour shows how likely it is to be visible.</p></div>
+</section>
+<section id="meaning">
+  <button class="link back" onclick="page(from)">‹ Back</button>
+  <div class="text">
+  <p>The disturbance level is how much the Earth's magnetic field is being shaken, measured in nanotesla (nT) by AuroraWatch UK's sensors. The bigger the number, the further south the aurora can reach.</p>
+  <p><b style="color:#36e85a">Green, under 50 nT:</b> no significant activity. Aurora is unlikely anywhere in the UK.</p>
+  <p><b style="color:#ffe438">Yellow, 50 nT:</b> minor geomagnetic activity. Possible from Scotland; a camera may pick it up from northern England and Northern Ireland.</p>
+  <p><b style="color:#ff9f1a">Amber, 100 nT:</b> possible aurora. Likely by eye from Scotland, northern England and Northern Ireland, and in photographs from anywhere in the UK.</p>
+  <p><b style="color:#ff3030">Red, 200 nT:</b> aurora likely, by eye and camera from anywhere in the UK.</p>
+  <p>You still need a dark, clear sky. Look north, away from street lights.</p></div>
+</section>
+<section id="about">
+  <button class="link back" onclick="page('more')">‹ More</button>
+  <div class="text">
+  <p>Alert status and magnetic readings are generated by AuroraWatch UK, Space and Planetary Physics group, Lancaster University.</p>
+  <p><button class="link" onclick="A.open('https://aurorawatch.lancs.ac.uk')">aurorawatch.lancs.ac.uk</button></p>
+  <p>Aurora forecast: NOAA Space Weather Prediction Center.</p>
+  <p>Cloud: Open-Meteo.com (CC BY 4.0). Coastlines: Natural Earth.</p>
+  <p>This is a personal app. It is not official and not endorsed by AuroraWatch UK.</p></div>
+</section>
+<section id="settings">
+  <div class="card">
+    <button class="row" data-k="yellow"><span>Yellow alerts</span><i class="sw"></i></button>
+    <button class="row" data-k="amber"><span>Amber alerts</span><i class="sw"></i></button>
+    <button class="row" data-k="red"><span>Red alerts</span><i class="sw"></i></button>
+    <button class="row" data-k="cloudFilter"><span>Only if cloud under 50%</span><i class="sw"></i></button>
+  </div>
+  <div class="card">
+    <button class="row" onclick="page('towns')"><span>Location</span><span id="townName"></span></button>
+    <button class="row" onclick="A.testAlert()"><span>Send a test alert</span><span>›</span></button>
+    <button class="row" onclick="A.allowBackground()"><span>Check while phone is asleep</span><span id="bat"></span></button>
+    <button class="row" id="notifRow" onclick="A.allowNotifications()"><span>Notifications are off</span><span>Turn on ›</span></button>
+  </div>
+</section>
+<section id="towns">
+  <button class="link back" onclick="page('settings')">‹ Settings</button>
+  <div class="card" id="townList"></div>
+</section>
+</main>
+<nav id="nav"></nav>
+<script src="land.js"></script>
+<script>
+const $=id=>document.getElementById(id);
+const A=window.Android;
+const API='https://aurorawatch-api.lancs.ac.uk/0.2/status/';
+const NOAA='https://services.swpc.noaa.gov/';
+const LEVELS={
+ green:['#36e85a','No significant activity','Aurora is unlikely to be visible from anywhere in the UK.'],
+ yellow:['#ffe438','Minor geomagnetic activity','Aurora may be visible from Scotland, and by camera from northern England and Northern Ireland.'],
+ amber:['#ff9f1a','Amber alert: possible aurora','Likely visible by eye from Scotland, northern England and Northern Ireland.'],
+ red:['#ff3030','Red alert: aurora likely','Likely visible by eye and camera from anywhere in the UK.']};
+const TOWNS=[['Scarborough',54.28,-.40],['Whitby',54.49,-.61],['York',53.96,-1.08],['Hull',53.74,-.34],['Middlesbrough',54.57,-1.23],['Newcastle',54.98,-1.61],['Leeds',53.80,-1.55],['Sheffield',53.38,-1.47],['Carlisle',54.89,-2.94],['Manchester',53.48,-2.24],['Edinburgh',55.95,-3.19],['Glasgow',55.86,-4.25],['Aberdeen',57.15,-2.10],['Inverness',57.48,-4.22],['Lerwick',60.15,-1.15],['Belfast',54.60,-5.93],['Norwich',52.63,1.30],['Birmingham',52.48,-1.90],['Cardiff',51.48,-3.18],['Bristol',51.45,-2.59],['London',51.51,-.12],['Plymouth',50.37,-4.14]];
+const CITIES=[['Aberdeen',57.15,-2.10],['Edinburgh',55.95,-3.19],['Newcastle',54.98,-1.61],['Belfast',54.60,-5.93],['Manchester',53.48,-2.24],['Birmingham',52.48,-1.90],['Cardiff',51.48,-3.18],['London',51.51,-.12]];
+let S=JSON.parse(A.settings()), current='aurora', from='aurora';
+let status=null, activity=[], townCloud=null, grid=null, ovation=null, showCloud=true, failed={};
+
+/* tabs */
+const ICONS={Aurora:'<path d="M3 10c4-6 7 3 11 0s5-4 7-3M3 17c4-6 7 3 11 0s5-4 7-3"/>',Map:'<path d="M3 6l6-2 6 2 6-2v14l-6 2-6-2-6 2zM9 4v14M15 6v14"/>',Share:'<path d="M6 12l12-6M6 12l12 6"/><circle cx="6" cy="12" r="2.5"/><circle cx="18" cy="6" r="2.5"/><circle cx="18" cy="18" r="2.5"/>',More:'<circle cx="5" cy="12" r="1.5"/><circle cx="12" cy="12" r="1.5"/><circle cx="19" cy="12" r="1.5"/>',Settings:'<path d="M4 6h16M4 12h16M4 18h16"/><circle cx="8" cy="6" r="2" fill="#0b0f16"/><circle cx="15" cy="12" r="2" fill="#0b0f16"/><circle cx="11" cy="18" r="2" fill="#0b0f16"/>'};
+for(const n in ICONS){const b=document.createElement('button');b.id='tab'+n;b.innerHTML='<svg viewBox="0 0 24 24">'+ICONS[n]+'</svg>'+n;
+ b.onclick=()=>n==='Share'?share():page(n.toLowerCase());$('nav').appendChild(b);}
+function page(p){
+ if(p==='meaning'&&current!=='meaning')from=current;
+ current=p;
+ document.querySelectorAll('section').forEach(s=>s.classList.toggle('on',s.id===(p==='map'?'map_':p)));
+ const tab={aurora:'Aurora',map:'Map',more:'More',forecast:'More',about:'More',settings:'Settings',towns:'Settings',meaning:from==='aurora'?'Aurora':'More'}[p];
+ document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('on',b.id==='tab'+tab));
+ if(p==='map'){loadMap();drawMap();}
+ if(p==='aurora')drawChart();
+ if(p==='forecast')loadGlobe();
+ if(p==='settings')drawSettings();
+}
+function goBack(){
+ const up={towns:'settings',forecast:'more',about:'more',meaning:from,map:'aurora',more:'aurora',settings:'aurora'}[current];
+ if(!up)return false;page(up);return true;
+}
+function share(){
+ const l=status&&LEVELS[status];
+ A.share(l?'Aurora watch: '+l[1]+'. '+l[2]+(activity.length?' Disturbance '+activity[activity.length-1].v.toFixed(0)+' nT.':'')+' (Status from AuroraWatch UK, Lancaster University)':'Aurora watch: no reading yet. https://aurorawatch.lancs.ac.uk');
+}
+
+/* data */
+function cloudUrl(pts){return 'https://api.open-meteo.com/v1/forecast?latitude='+pts.map(p=>p[0].toFixed(2)).join()+'&longitude='+pts.map(p=>p[1].toFixed(2)).join()+'&current=cloud_cover';}
+const LATS=[],LONS=[];for(let a=49;a<=61.5;a+=1.25)LATS.push(a);for(let o=-11;o<=3;o+=1.4)LONS.push(+o.toFixed(2));
+function refresh(){
+ A.fetch('status',API+'current-status.xml');
+ A.fetch('activity',API+'project/awn/sum-activity.xml');
+ A.fetch('cloud',cloudUrl([[S.lat,S.lon]]));
+ if(current==='map')loadMap();
+ if(current==='forecast')loadGlobe();
+}
+function loadMap(){
+ A.fetch('grid',cloudUrl(LATS.flatMap(a=>LONS.map(o=>[a,o]))));
+ A.fetch('ovation',NOAA+'json/ovation_aurora_latest.json');
+}
+function loadGlobe(){
+ const i=$('globe');
+ i.onload=()=>$('globeNote').textContent='';
+ i.onerror=()=>$('globeNote').textContent='Could not load the NOAA picture. Check your signal.';
+ i.src=NOAA+'images/aurora-forecast-northern-hemisphere.jpg?t='+Math.floor(Date.now()/300000);
+}
+function onData(id,ok,text){
+ failed[id]=!ok;
+ if(ok)try{
+  if(id==='status'){const m=text.match(/status_id="(\w+)"/);if(m&&LEVELS[m[1]])status=m[1];else failed[id]=true;}
+  if(id==='activity'){const x=new DOMParser().parseFromString(text,'text/xml');
+   activity=[...x.getElementsByTagName('activity')].map(e=>({s:e.getAttribute('status_id'),t:new Date(e.getElementsByTagName('datetime')[0].textContent.replace('+0000','Z')),v:+e.getElementsByTagName('value')[0].textContent}));
+   const u=x.getElementsByTagName('updated')[0];
+   if(u)$('recorded').textContent='Recorded '+new Date(u.textContent.trim().replace('+0000','Z')).toLocaleString('en-GB',{weekday:'long',day:'numeric',month:'long',hour:'2-digit',minute:'2-digit'});}
+  if(id==='cloud')townCloud=JSON.parse(text).current.cloud_cover;
+  if(id==='grid')grid=JSON.parse(text).map(p=>p.current.cloud_cover);
+  if(id==='ovation'){const j=JSON.parse(text);ovation={};
+   for(const c of j.coordinates){const lon=c[0]>180?c[0]-360:c[0];if(lon>=-14&&lon<=7&&c[1]>=46&&c[1]<=64)ovation[lon+','+c[1]]=c[2];}}
+ }catch(e){console.log(id+' '+e);failed[id]=true;}
+ render();
+}
+
+/* Sun height, degrees: dark enough below -6 */
+function sunAlt(lat,lon,date){
+ const r=Math.PI/180,d=date.getTime()/86400000-10957.5;
+ const g=(357.529+.98560028*d)*r,q=280.459+.98564736*d;
+ const L=(q+1.915*Math.sin(g)+.02*Math.sin(2*g))*r,e=(23.439-.00000036*d)*r;
+ const ra=Math.atan2(Math.cos(e)*Math.sin(L),Math.cos(L)),dec=Math.asin(Math.sin(e)*Math.sin(L));
+ const h=((18.697374558+24.06570982441908*d)%24*15+lon)*r-ra;
+ return Math.asin(Math.sin(lat*r)*Math.sin(dec)+Math.cos(lat*r)*Math.cos(dec)*Math.cos(h))/r;
+}
+
+/* drawing */
+function render(){
+ if(status){const l=LEVELS[status];$('banner').style.background=l[0];$('bTitle').textContent=l[1];$('bText').textContent=l[2];}
+ else if(failed.status){$('bTitle').textContent='No connection';$('bText').textContent='Could not reach AuroraWatch UK.';}
+ $('sub').textContent=failed.status&&status?S.town+' • could not update, showing the last reading':S.town;
+ if(activity.length){const a=activity[activity.length-1];$('nt').textContent=a.v.toFixed(1)+' nT';$('nt').style.color=(LEVELS[a.s]||['#fff'])[0];}
+ $('sky').textContent=(townCloud===null?'Cloud unknown':'Cloud at '+S.town+' '+townCloud+'%')+'  •  '+(sunAlt(S.lat,S.lon,new Date())<-6?'Sky dark':'Not dark yet');
+ if(current==='aurora')drawChart();
+ if(current==='map')drawMap();
+}
+function ctx(c){
+ const r=devicePixelRatio||1,w=c.clientWidth,h=c.clientHeight;
+ c.width=w*r;c.height=h*r;const g=c.getContext('2d');g.scale(r,r);return [g,w,h];
+}
+function drawChart(){
+ const [g,w,h]=ctx($('chart'));if(!w)return;
+ const x0=34,x1=w-10,y0=h-22,y1=10;
+ const max=Math.max(250,...activity.map(a=>a.v*1.1));
+ const sy=v=>y0-v/max*(y0-y1);
+ g.font='12px sans-serif';g.textAlign='right';g.textBaseline='middle';
+ for(const [v,c] of [[0,'#8a93a0'],[50,'#ffe438'],[100,'#ff9f1a'],[200,'#ff3030']]){
+  g.strokeStyle=c;g.lineWidth=1;g.beginPath();g.moveTo(x0,sy(v));g.lineTo(x1,sy(v));g.stroke();
+  g.fillStyle='#c3ccd6';g.fillText(v,x0-5,sy(v));}
+ g.textAlign='center';
+ const step=(x1-x0)/24;
+ activity.slice(-24).forEach((a,i)=>{
+  const x=x0+step*(i+.5);g.strokeStyle=(LEVELS[a.s]||['#fff'])[0];g.lineWidth=Math.min(9,step*.65);g.lineCap='round';
+  g.beginPath();g.moveTo(x,y0-4);g.lineTo(x,Math.min(y0-4,sy(a.v)+4));g.stroke();
+  if(i%4===0){g.fillStyle='#c3ccd6';g.fillText(String(a.t.getHours()).padStart(2,'0'),x,y0+13);}});
+ if(!activity.length){g.fillStyle='#c3ccd6';g.fillText(failed.activity?'No readings: check your signal':'Loading readings…',w/2,h/2);}
+}
+const merc=a=>Math.log(Math.tan(Math.PI/4+a*Math.PI/360))*180/Math.PI;
+function drawMap(){
+ const [g,w,h]=ctx($('map'));if(!w)return;
+ const s=Math.min(w/14.5,h/(merc(61.2)-merc(49.6)));
+ const X=o=>w/2+(o+4)*s, mid=(merc(61.2)+merc(49.6))/2, Y=a=>h/2-(merc(a)-mid)*s;
+ g.fillStyle='#a9d8f0';g.fillRect(0,0,w,h);
+ g.fillStyle='#f4f2ea';g.strokeStyle='#9aa89a';g.lineWidth=.8;
+ for(const ring of LAND){g.beginPath();ring.forEach((p,i)=>i?g.lineTo(X(p[0]),Y(p[1])):g.moveTo(X(p[0]),Y(p[1])));g.closePath();g.fill();g.stroke();}
+ /* soft layers: draw small, then stretch smoothly */
+ const layer=(fn)=>{const c=document.createElement('canvas');c.width=60;c.height=Math.max(1,Math.round(60*h/w));
+  const k=c.getContext('2d'),img=k.createImageData(c.width,c.height);
+  for(let j=0;j<c.height;j++)for(let i=0;i<c.width;i++){
+   const lon=(i/c.width*w-w/2)/s-4, m=mid-(j/c.height*h-h/2)/s, lat=(Math.atan(Math.exp(m*Math.PI/180))*360/Math.PI)-90;
+   img.data.set(fn(lat,lon),(j*c.width+i)*4);}
+  k.putImageData(img,0,0);g.imageSmoothingEnabled=true;g.drawImage(c,0,0,w,h);};
+ let peak=0;
+ if(ovation){for(const k in ovation){const [o,a]=k.split(',').map(Number);if(o>=-11&&o<=2&&a>=50&&a<=61)peak=Math.max(peak,ovation[k]);}
+  const v=(o,a)=>ovation[o+','+a]||0;
+  layer((a,o)=>{const o0=Math.floor(o),a0=Math.floor(a),fo=o-o0,fa=a-a0;
+   const p=(v(o0,a0)*(1-fo)+v(o0+1,a0)*fo)*(1-fa)+(v(o0,a0+1)*(1-fo)+v(o0+1,a0+1)*fo)*fa;
+   return [20,215,85,Math.min(190,p*5)];});}
+ if(showCloud&&grid){const n=LONS.length,cl=(x,a,b)=>Math.max(a,Math.min(b,x));
+  layer((a,o)=>{const y=cl((a-LATS[0])/1.25,0,LATS.length-1.001),x=cl((o-LONS[0])/1.4,0,n-1.001),j=y|0,i=x|0,fy=y-j,fx=x-i;
+   const p=(grid[j*n+i]*(1-fx)+grid[j*n+i+1]*fx)*(1-fy)+(grid[(j+1)*n+i]*(1-fx)+grid[(j+1)*n+i+1]*fx)*fy;
+   const edge=a<48.5||a>62||o<-12||o>4?0:1;
+   return [150,160,175,p*1.7*edge];});}
+ const dot=(lat,lon,name,home)=>{const x=X(lon),y=Y(lat);g.beginPath();g.arc(x,y,home?6:3,0,7);g.fillStyle=home?'#ff4d8d':'#222';g.fill();
+  if(home){g.strokeStyle='#fff';g.lineWidth=2;g.stroke();}
+  g.font=(home?'bold 15px':'12px')+' sans-serif';g.textBaseline='middle';
+  const right=home&&x+12+g.measureText(name).width<w;g.textAlign=right?'left':'right';
+  const tx=right?x+10:x-(home?10:7);g.lineWidth=3;g.lineJoin='round';g.strokeStyle='#fff';g.strokeText(name,tx,y);g.fillStyle='#111';g.fillText(name,tx,y);};
+ CITIES.filter(c=>c[0]!==S.town).forEach(c=>dot(c[1],c[2],c[0],false));
+ dot(S.lat,S.lon,S.town,true);
+ const a=failed.ovation?'Aurora forecast unavailable.':!ovation?'Loading aurora forecast…':peak<3?'No aurora forecast over the UK right now.':'Green: where NOAA expects aurora shortly.';
+ const c=failed.grid?' Cloud unavailable.':!grid?'':showCloud?' Grey: cloud now.':' Cloud hidden.';
+ $('mapNote').textContent=a+c;
+}
+function toggleCloud(){showCloud=!showCloud;$('cloudBtn').classList.toggle('on',showCloud);drawMap();}
+
+/* settings */
+function drawSettings(){
+ S=JSON.parse(A.settings());
+ document.querySelectorAll('[data-k]').forEach(b=>b.classList.toggle('on',S[b.dataset.k]));
+ $('townName').textContent=S.town+' ›';
+ $('bat').textContent=S.batteryOk?'Allowed':'Allow ›';
+ $('notifRow').style.display=S.notifyOk?'none':'flex';
+}
+document.querySelectorAll('[data-k]').forEach(b=>b.onclick=()=>{A.flag(b.dataset.k,!S[b.dataset.k]);drawSettings();});
+for(const t of TOWNS){const b=document.createElement('button');b.className='row';b.innerHTML='<span>'+t[0]+'</span><span>›</span>';
+ b.onclick=()=>{A.town(t[0],t[1],t[2]);drawSettings();townCloud=null;page('settings');refresh();render();};$('townList').appendChild(b);}
+function resumed(){drawSettings();refresh();}
+window.onresize=render;
+setInterval(()=>{if(!document.hidden)refresh();},190000);
+page('aurora');drawSettings();refresh();render();
+</script>
+</body></html>
