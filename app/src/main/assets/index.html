@@ -247,10 +247,7 @@ function drawMap(){
   layer((a,o)=>{const o0=Math.floor(o),a0=Math.floor(a),fo=o-o0,fa=a-a0;
    const p=(v(o0,a0)*(1-fo)+v(o0+1,a0)*fo)*(1-fa)+(v(o0,a0+1)*(1-fo)+v(o0+1,a0+1)*fo)*fa;
    return [20,215,85,p<3?0:Math.min(190,p*5)];});}
- if(showCloud&&grid){const n=LONS.length,cl=(x,a,b)=>Math.max(a,Math.min(b,x));
-  layer((a,o)=>{const y=cl((a-LATS[0])/1.25,0,LATS.length-1.001),x=cl((o-LONS[0])/1.4,0,n-1.001),j=y|0,i=x|0,fy=y-j,fx=x-i;
-   const p=(grid[j*n+i]*(1-fx)+grid[j*n+i+1]*fx)*(1-fy)+(grid[(j+1)*n+i]*(1-fx)+grid[(j+1)*n+i+1]*fx)*fy;
-   return [150,160,175,p*1.7];});}
+ if(showCloud&&grid)drawCloud(g,X,Y,s);
  const dot=(lat,lon,name,home)=>{const x=X(lon),y=Y(lat);g.beginPath();g.arc(x,y,home?6:3,0,7);g.fillStyle=home?'#ff4d8d':'#222';g.fill();
   if(home){g.strokeStyle='#fff';g.lineWidth=2;g.stroke();}
   g.font=(home?'bold 15px':'12px')+' sans-serif';g.textBaseline='middle';
@@ -259,8 +256,26 @@ function drawMap(){
  CITIES.filter(c=>c[0]!==S.town).forEach(c=>dot(c[1],c[2],c[0],false));
  dot(S.lat,S.lon,S.town,true);
  const a=failed.ovation?'Aurora forecast unavailable.':!ovation?'Loading aurora forecast…':peak<10?'No aurora forecast over the UK right now.':'Green: where NOAA expects aurora shortly.';
- const c=failed.grid?' Cloud unavailable.':!grid?'':showCloud?' Grey: cloud now.':' Cloud hidden.';
+ const c=failed.grid?' Cloud unavailable.':!grid?'':showCloud?' White: cloud now.':' Cloud hidden.';
  $('mapNote').textContent=a+c;
+}
+/* white puffs: the more cloud, the more of them. Seeded, so they stay put between redraws. */
+function drawCloud(g,X,Y,s){
+ const n=LONS.length,cl=(x,a,b)=>Math.max(a,Math.min(b,x));
+ const at=(a,o)=>{const y=cl((a-LATS[0])/1.25,0,LATS.length-1.001),x=cl((o-LONS[0])/1.4,0,n-1.001),j=y|0,i=x|0,fy=y-j,fx=x-i;
+  return (grid[j*n+i]*(1-fx)+grid[j*n+i+1]*fx)*(1-fy)+(grid[(j+1)*n+i]*(1-fx)+grid[(j+1)*n+i+1]*fx)*fy;};
+ let seed=7;const rnd=()=>(seed=seed*16807%2147483647)/2147483647;
+ const W=g.canvas.width,H=g.canvas.height,ratio=W/g.canvas.clientWidth;
+ /* solid puffs first, then blur the lot together so they read as cloud, not separate dots */
+ const sheet=(colour)=>{const c=document.createElement('canvas');c.width=W;c.height=H;const k=c.getContext('2d');k.scale(ratio,ratio);k.fillStyle=colour;return [c,k];};
+ const [white,w]=sheet('#fff'),[shade,d]=sheet('#3c5069');
+ for(let a=47;a<=63.5;a+=.3)for(let o=-13;o<=6;o+=.5){
+  const la=a+(rnd()-.5)*.8,lo=o+(rnd()-.5)*1.3,r=(.35+rnd()*.5)*s,chance=rnd(),c=at(la,lo);
+  if(c>20&&chance*65<c-15)for(const k of [w,d]){k.beginPath();k.arc(X(lo),Y(la),r,0,7);k.fill();}}
+ g.save();g.filter='blur(9px)';
+ g.globalAlpha=.25;g.drawImage(shade,4,7,W/ratio,H/ratio);
+ g.globalAlpha=.8;g.drawImage(white,0,0,W/ratio,H/ratio);
+ g.restore();
 }
 function toggleCloud(){showCloud=!showCloud;$('cloudBtn').classList.toggle('on',showCloud);drawMap();}
 
