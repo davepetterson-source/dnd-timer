@@ -87,6 +87,7 @@ public class MainActivity extends Activity {
                 android.content.SharedPreferences p = Checker.prefs(MainActivity.this);
                 return new JSONObject().put("yellow", p.getBoolean("yellow", false)).put("amber", p.getBoolean("amber", true))
                         .put("red", p.getBoolean("red", true)).put("cloudFilter", p.getBoolean("cloudFilter", true))
+                        .put("clearSky", p.getBoolean("clearSky", true)).put("skyCloud", p.getInt("skyCloud", 20))
                         .put("town", p.getString("town", "Scarborough")).put("lat", p.getFloat("lat", 54.28f))
                         .put("lon", p.getFloat("lon", -0.40f))
                         .put("batteryOk", getSystemService(PowerManager.class).isIgnoringBatteryOptimizations(getPackageName()))
@@ -97,6 +98,9 @@ public class MainActivity extends Activity {
 
         @JavascriptInterface
         public void flag(String key, boolean v) { Checker.prefs(MainActivity.this).edit().putBoolean(key, v).apply(); }
+
+        @JavascriptInterface
+        public void skyCloud(int limit) { Checker.prefs(MainActivity.this).edit().putInt("skyCloud", limit).apply(); }
 
         @JavascriptInterface
         public void town(String name, float lat, float lon) {
@@ -112,7 +116,7 @@ public class MainActivity extends Activity {
         }
 
         @JavascriptInterface
-        public void testAlert() { Checker.show(MainActivity.this, 2, "Test: amber alert", "This is what an aurora alert will look like."); }
+        public void testAlert() { Checker.show(MainActivity.this, Checker.CHANNEL, 0xffff9f1a, "Test: amber alert", "This is what an aurora alert will look like."); }
 
         @JavascriptInterface
         public void allowBackground() {

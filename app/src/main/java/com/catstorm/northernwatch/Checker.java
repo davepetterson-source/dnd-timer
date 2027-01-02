@@ -3,12 +3,14 @@ package com.catstorm.northernwatch;
 import android.app.*;
 import android.content.*;
 import android.os.SystemClock;
-import org.json.JSONObject;
+import java.text.SimpleDateFormat;
+import java.util.*;
+import org.json.*;
 
-/** Wakes about every 15 minutes, reads the alert level and notifies if wanted. */
+/** Wakes about every 15 minutes: checks the aurora level, then the sky for astronomy, and notifies if wanted. */
 public class Checker extends BroadcastReceiver {
     static final String STATUS = "https://aurorawatch-api.lancs.ac.uk/0.2/status/current-status.xml";
-    static final String CHANNEL = "alerts";
+    static final String CHANNEL = "alerts", SKY = "sky";
 
     static SharedPreferences prefs(Context c) { return c.getSharedPreferences("nw", Context.MODE_PRIVATE); }
 
@@ -25,6 +27,7 @@ public class Checker extends BroadcastReceiver {
         PendingResult r = goAsync();
         new Thread(() -> {
             try { check(c); } catch (Exception e) { android.util.Log.w("NorthernWatch", e); }
+            try { checkSky(c); } catch (Exception e) { android.util.Log.w("NorthernWatch", e); }
             r.finish();
         }).start();
     }
@@ -47,15 +50,38 @@ public class Checker extends BroadcastReceiver {
         if (!Rules.notify(level, wanted, p.getBoolean("cloudFilter", true), cloud, last, since)) return;
         String[] titles = {"", "Yellow: minor geomagnetic activity", "Amber alert: possible aurora", "Red alert: aurora likely"};
         String text = "Look north from a dark spot." + (cloud < 0 ? "" : " Cloud at " + p.getString("town", "Scarborough") + " " + cloud + "%.");
-        if (show(c, level, titles[level], text)) p.edit().putInt("lastLevel", level).putLong("lastTime", now).apply();
+        int[] col = {0xff36e85a, 0xffffe438, 0xffff9f1a, 0xffff3030};
+        if (show(c, CHANNEL, col[level], titles[level], text)) p.edit().putInt("lastLevel", level).putLong("lastTime", now).apply();
     }
 
-    static boolean show(Context c, int level, String title, String text) {
+    /** Once a night, before 11pm: tell him when it is dark, clear and staying clear. */
+    static void checkSky(Context c) throws Exception {
+        SharedPreferences p = prefs(c);
+        long now = System.currentTimeMillis();
+        int hour = Calendar.getInstance().get(Calendar.HOUR_OF_DAY);
+        String today = new SimpleDateFormat("yyyy-MM-dd", Locale.UK).format(new Date(now));
+        float lat = p.getFloat("lat", 54.28f), lon = p.getFloat("lon", -0.40f);
+        if (!p.getBoolean("clearSky", true) || hour < 12 || hour >= 23 || today.equals(p.getString("skyTold", ""))
+                || !Rules.dark(lat, lon, now)) return;
+        JSONObject j = new JSONObject(Net.get("https://api.open-meteo.com/v1/forecast?latitude=" + lat + "&longitude=" + lon
+                + "&current=cloud_cover&hourly=cloud_cover&forecast_hours=24&timeformat=unixtime"));
+        JSONArray t = j.getJSONObject("hourly").getJSONArray("time"), v = j.getJSONObject("hourly").getJSONArray("cloud_cover");
+        long[] times = new long[t.length()];
+        int[] clouds = new int[t.length()];
+        for (int i = 0; i < times.length; i++) { times[i] = t.getLong(i) * 1000; clouds[i] = v.isNull(i) ? 100 : v.getInt(i); }
+        int cloud = j.getJSONObject("current").getInt("cloud_cover"), limit = p.getInt("skyCloud", 20);
+        long until = Rules.clearUntil(now, cloud, times, clouds, limit, lat, lon);
+        String end = new SimpleDateFormat("HH:mm", Locale.UK).format(new Date(until));
+        android.util.Log.i("NorthernWatch", "sky: cloud " + cloud + " limit " + limit + " hours " + times.length + " clear until " + (until == 0 ? "-" : end));
+        if (until != 0 && show(c, SKY, 0xff5aa9ff, "Clear sky tonight: telescope weather", p.getString("town", "Scarborough") + ": " + cloud
+                + "% cloud and dark now. Forecast to stay clear until about " + end + ".")) p.edit().putString("skyTold", today).apply();
+    }
+
+    static boolean show(Context c, String channel, int colour, String title, String text) {
         NotificationManager nm = c.getSystemService(NotificationManager.class);
-        nm.createNotificationChannel(new NotificationChannel(CHANNEL, "Aurora alerts", NotificationManager.IMPORTANCE_HIGH));
+        nm.createNotificationChannel(new NotificationChannel(channel, channel.equals(SKY) ? "Clear sky for astronomy" : "Aurora alerts", NotificationManager.IMPORTANCE_HIGH));
         if (!nm.areNotificationsEnabled()) return false;
-        int[] col = {0xff36e85a, 0xffffe438, 0xffff9f1a, 0xffff3030};
-        nm.notify(1, new Notification.Builder(c, CHANNEL).setSmallIcon(R.drawable.ic_wave).setColor(col[level])
+        nm.notify(channel.equals(SKY) ? 2 : 1, new Notification.Builder(c, channel).setSmallIcon(R.drawable.ic_wave).setColor(colour)
                 .setContentTitle(title).setContentText(text).setStyle(new Notification.BigTextStyle().bigText(text))
                 .setContentIntent(PendingIntent.getActivity(c, 0, new Intent(c, MainActivity.class), PendingIntent.FLAG_IMMUTABLE))
                 .setAutoCancel(true).build());

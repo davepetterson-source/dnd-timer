@@ -55,7 +55,29 @@ adb shell dumpsys window | grep mCurrentFocus | grep -q com.android.settings || 
 adb shell input keyevent BACK; sleep 3
 adb shell am broadcast -a check -n $PKG/.Checker
 sleep 10
-adb logcat -d | grep -E "NorthernWatch|AndroidRuntime|FATAL" > shots/log.txt
+# Astronomy alert: pretend it is 9pm and allow any amount of cloud, so it must go off once and only once
+adb shell dumpsys package $PKG >/dev/null
+P=/data/data/$PKG/shared_prefs/nw.xml
+adb shell am force-stop $PKG
+OWN=$(adb shell stat -c %u:%g /data/data/$PKG)
+adb shell "cat $P" > nw.xml 2>/dev/null || true
+grep -q "<map>" nw.xml || echo "<map></map>" > nw.xml
+BEFORE=$(adb logcat -d | grep -c 'sky: cloud')
+sed -i '/skyTold/d' nw.xml
+sed -i 's#</map>#<int name="skyCloud" value="100" /></map>#' nw.xml
+adb push nw.xml $P; adb shell "chown $OWN $P; chmod 660 $P; restorecon $P"
+adb shell settings put global auto_time 0; adb shell setprop persist.sys.timezone Europe/London
+adb shell date $(date +%m%d)2100.00
+adb shell am start -W -n $PKG/.MainActivity; sleep 8
+press "Settings"; sleep 3; shot 10-slider
+adb shell am broadcast -a check -n $PKG/.Checker; sleep 12
+adb shell cmd statusbar expand-notifications; sleep 3; shot 11-clear-sky
+adb shell cmd statusbar collapse
+adb shell am broadcast -a check -n $PKG/.Checker; sleep 10
+adb shell dumpsys notification --noredact | grep -q "telescope weather" || case $(date +%m) in 05|06|07|08) ;; *) adb logcat -d | grep NorthernWatch | tail; echo "no clear sky alert"; exit 1;; esac
+adb logcat -d | grep "sky: cloud"
+[ "$(adb logcat -d | grep -c 'sky: cloud')" -le $((BEFORE+1)) ] || { echo "asked twice in one night"; exit 1; }
+adb logcat -d | grep -E "NorthernWatch|FATAL|E AndroidRuntime" > shots/log.txt
 echo "end of log" >> shots/log.txt
 adb shell pidof $PKG || { echo "app is not running"; exit 1; }
 ! grep -q "FATAL EXCEPTION" shots/log.txt

@@ -32,6 +32,7 @@ h3{text-align:center;font-size:15px;margin:10px 0 2px;flex:none}
 .card{background:#151d2be8;border-radius:14px;margin:6px 14px;padding:4px 16px;flex:none}
 .row{display:flex;justify-content:space-between;align-items:center;min-height:48px;font-size:16px;width:100%;background:none;border:0;color:#fff;text-align:left}
 .row span:last-child{color:#4cf08f}
+.row small{display:block;font-size:13px;color:#a9b5c2;margin-top:3px}
 .sw{width:48px;height:27px;border-radius:14px;background:#444c59;position:relative;flex:none}
 .sw:after{content:"";position:absolute;width:21px;height:21px;border-radius:11px;background:#fff;top:3px;left:3px}
 .on>.sw{background:#2fbf71}.on>.sw:after{left:24px}
@@ -55,6 +56,12 @@ h3{text-align:center;font-size:15px;margin:10px 0 2px;flex:none}
 .keyText{font-size:14px;line-height:1.4;padding:6px 16px 10px;color:#dfe6ee}
 #keyClose{display:block;margin:0 auto;min-width:140px;height:44px;border-radius:22px;border:0;background:#2fbf71;color:#04140b;font-size:16px;font-weight:bold}
 section.drag{display:flex}
+#skyRow{padding:2px 0 12px}#skyRow.off{opacity:.4;pointer-events:none}
+#skyRow>div{display:flex;justify-content:space-between;font-size:16px}#skyVal{color:#4cf08f}
+#skyRow .ends{font-size:12px;color:#a9b5c2}
+#skyMax{-webkit-appearance:none;appearance:none;width:100%;height:40px;background:none;display:block;touch-action:none}
+#skyMax::-webkit-slider-runnable-track{height:8px;border-radius:4px;background:linear-gradient(90deg,#2fbf71 var(--p,33%),#444c59 var(--p,33%))}
+#skyMax::-webkit-slider-thumb{-webkit-appearance:none;width:28px;height:28px;border-radius:14px;background:#fff;margin-top:-10px}
 #towns .row{border-bottom:1px solid #2a3446}
 </style></head><body>
 <header><h1>Aurora</h1><div id="sub">Loading…</div></header>
@@ -83,6 +90,10 @@ section.drag{display:flex}
     <button class="row" data-k="amber"><span>Amber alerts</span><i class="sw"></i></button>
     <button class="row" data-k="red"><span>Red alerts</span><i class="sw"></i></button>
     <button class="row" data-k="cloudFilter"><span>Only if cloud under 50%</span><i class="sw"></i></button>
+  </div>
+  <div class="card">
+    <button class="row" data-k="clearSky" style="min-height:66px"><span>Clear sky for astronomy<small>Once a night, when it's dark and staying clear</small></span><i class="sw"></i></button>
+    <div id="skyRow"><div><span>Cloud limit</span><b id="skyVal"></b></div><input type="range" id="skyMax" min="5" max="50" step="5" oninput="skyLabel()" onchange="A.skyCloud(+this.value)"><div class="ends"><span>Fewer, clearer nights</span><span>More alerts</span></div></div>
   </div>
   <div class="card">
     <button class="row" onclick="page('towns')"><span>Location</span><span id="townName"></span></button>
@@ -151,7 +162,7 @@ function goBack(){
 let drag=null;
 const M=document.querySelector('main');
 M.addEventListener('touchstart',e=>{
- if($('key').classList.contains('on'))return;
+ if($('key').classList.contains('on')||e.target.type==='range')return; /* the slider keeps its own drag */
  if(drag&&drag.on)return; /* already sliding: ignore extra fingers */
  drag=e.touches.length===1&&TABS.includes(current)?{x:e.touches[0].clientX,y:e.touches[0].clientY,t:Date.now(),dx:0}:null;
 },{passive:true});
@@ -235,7 +246,7 @@ function render(){
  else if(failed.status){$('bTitle').textContent='No connection';$('bText').textContent='Could not reach AuroraWatch UK.';}
  $('sub').textContent=failed.status&&status?S.town+' • could not update, showing the last reading':S.town;
  if(activity.length){const a=activity[activity.length-1];$('nt').textContent=a.v.toFixed(1)+' nT';$('nt').style.color=(LEVELS[a.s]||['#fff'])[0];}
- $('sky').textContent=(townCloud===null?'Cloud unknown':'Cloud at '+S.town+' '+townCloud+'%')+'  •  '+(sunAlt(S.lat,S.lon,new Date())<-6?'Sky dark':'Not dark yet');
+ $('sky').textContent=(townCloud===null?'Cloud unknown':'Cloud at '+S.town+' '+townCloud+'%')+'  •  '+(sunAlt(S.lat,S.lon,new Date())<-6?'Sky dark':'Sky not dark');
  if(current==='aurora')drawChart();
  if(current==='map')drawMap();
 }
@@ -317,9 +328,11 @@ function drawCloud(g,X,Y,s){
 function toggleCloud(){showCloud=!showCloud;$('cloudBtn').classList.toggle('on',showCloud);drawMap();}
 
 /* settings */
+function skyLabel(){const v=+$('skyMax').value;$('skyVal').textContent=v+'% or less';$('skyMax').style.setProperty('--p',(v-5)/45*100+'%');}
 function drawSettings(){
  S=JSON.parse(A.settings());
  document.querySelectorAll('[data-k]').forEach(b=>b.classList.toggle('on',S[b.dataset.k]));
+ $('skyMax').value=S.skyCloud;skyLabel();$('skyRow').classList.toggle('off',!S.clearSky);
  $('townName').textContent=S.town+' ›';
  $('bat').textContent=S.batteryOk?'On ›':'Turn on ›';
  $('notifRow').style.display=S.notifyOk?'none':'flex';
