@@ -250,8 +250,7 @@ function drawMap(){
  if(showCloud&&grid){const n=LONS.length,cl=(x,a,b)=>Math.max(a,Math.min(b,x));
   layer((a,o)=>{const y=cl((a-LATS[0])/1.25,0,LATS.length-1.001),x=cl((o-LONS[0])/1.4,0,n-1.001),j=y|0,i=x|0,fy=y-j,fx=x-i;
    const p=(grid[j*n+i]*(1-fx)+grid[j*n+i+1]*fx)*(1-fy)+(grid[(j+1)*n+i]*(1-fx)+grid[(j+1)*n+i+1]*fx)*fy;
-   const edge=a<48.5||a>62||o<-12||o>4?0:1;
-   return [150,160,175,p*1.7*edge];});}
+   return [150,160,175,p*1.7];});}
  const dot=(lat,lon,name,home)=>{const x=X(lon),y=Y(lat);g.beginPath();g.arc(x,y,home?6:3,0,7);g.fillStyle=home?'#ff4d8d':'#222';g.fill();
   if(home){g.strokeStyle='#fff';g.lineWidth=2;g.stroke();}
   g.font=(home?'bold 15px':'12px')+' sans-serif';g.textBaseline='middle';
