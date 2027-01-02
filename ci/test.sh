@@ -36,6 +36,14 @@ adb shell dumpsys window | grep mCurrentFocus
 adb shell input swipe 950 1200 120 1200 200; sleep 20; shot 2-map
 adb shell input swipe 950 1200 120 1200 200; sleep 15; shot 4-forecast
 adb shell input swipe 950 1200 120 1200 200; sleep 4; shot 5-settings
+# three more laps at different speeds: every swipe must land
+on() { for n in 1 2 3; do adb shell uiautomator dump /sdcard/u.xml >/dev/null; adb shell cat /sdcard/u.xml | grep -q "$1" && return 0; sleep 2; done; echo "swipe missed: expected $1"; exit 1; }
+for MS in 120 250 500; do
+  adb shell input swipe 200 1200 950 1200 $MS; sleep 2; on "30 minute forecast"
+  adb shell input swipe 200 1200 950 1200 $MS; sleep 2; on "Show or hide cloud"
+  adb shell input swipe 200 1200 950 1200 $MS; sleep 2; on "Last 24 hours"
+  for k in 1 2 3; do adb shell input swipe 950 1200 200 1200 $MS; sleep 2; done; on "Send a test alert"
+done
 press "Send a test alert[^\"]*" || exit 1
 sleep 3
 adb shell cmd statusbar expand-notifications; sleep 3; shot 6-test-alert

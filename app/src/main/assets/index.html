@@ -8,7 +8,9 @@ body{display:flex;flex-direction:column;background:#0b0f16 url(sky.jpg) center/c
 header{text-align:center;padding:10px 0 8px;flex:none}
 header h1{font-size:23px}
 #sub{font-size:12px;color:#8fa3b8;margin-top:2px}
-main{flex:1;min-height:0;position:relative}
+main{flex:1;min-height:0;position:relative;overflow:hidden}
+main,main *{touch-action:pan-y} /* sideways drags are ours, so the browser never cancels a swipe */
+#globe{pointer-events:none;-webkit-user-drag:none}
 section{position:absolute;inset:0;display:none;flex-direction:column;overflow-y:auto}
 section.on{display:flex}
 nav{flex:none;display:flex;background:#0b0f16;padding:6px 0 8px}
@@ -166,18 +168,19 @@ M.addEventListener('touchstart',e=>{
  if(drag&&drag.on)return; /* already sliding: ignore extra fingers */
  drag=e.touches.length===1&&TABS.includes(current)?{x:e.touches[0].clientX,y:e.touches[0].clientY,t:Date.now(),dx:0}:null;
 },{passive:true});
-M.addEventListener('touchmove',e=>{
+M.addEventListener('touchmove',e=>{slide(e.touches[0],e);},{passive:false});
+function slide(at,e){
  if(!drag||drag.busy)return;
- const dx=e.touches[0].clientX-drag.x,dy=e.touches[0].clientY-drag.y;
+ const dx=at.clientX-drag.x,dy=at.clientY-drag.y;
  if(!drag.on){if(Math.abs(dy)>12&&Math.abs(dy)>Math.abs(dx)){drag=null;return;}if(Math.abs(dx)<12)return;drag.on=true;}
- e.preventDefault();
+ if(e.cancelable)e.preventDefault();
  const next=TABS[TABS.indexOf(current)+(dx<0?1:-1)];
  if(drag.next!==next){if(drag.next){sec(drag.next).classList.remove('drag');sec(drag.next).style.transform='';}
   drag.next=next;if(next){sec(next).classList.add('drag');show(next);}}
  drag.dx=next?dx:dx/4;
  sec(current).style.transform='translateX('+drag.dx+'px)';
  if(next)sec(next).style.transform='translateX('+(drag.dx+(dx<0?1:-1)*M.clientWidth)+'px)';
-},{passive:false});
+}
 function drop(){
  if(!drag||drag.busy)return;
  if(!drag.on){drag=null;return;}
@@ -188,7 +191,7 @@ function drop(){
  if(d.next)sec(d.next).style.transform='translateX('+(go?0:-way*w)+'px)';
  setTimeout(()=>{drag=null;page(go?d.next:current);},210);
 }
-M.addEventListener('touchend',drop);M.addEventListener('touchcancel',drop);
+M.addEventListener('touchend',e=>{if(!e.touches.length)slide(e.changedTouches[0],e);drop();});M.addEventListener('touchcancel',drop);
 function share(){
  const l=status&&LEVELS[status];
  A.share(l?'Aurora: '+l[1]+'. '+l[2]+(activity.length?' Disturbance '+activity[activity.length-1].v.toFixed(0)+' nT.':'')+' (Status from AuroraWatch UK, Lancaster University)':'Aurora: no reading yet. https://aurorawatch.lancs.ac.uk',Math.round($('nav').getBoundingClientRect().top*(devicePixelRatio||1)));
