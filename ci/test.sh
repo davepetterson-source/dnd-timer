@@ -16,8 +16,9 @@ tab 1 20; shot 2-map
 tab 3; shot 3-more
 adb shell input tap 540 420; sleep 20; shot 4-forecast
 tab 4; shot 5-settings
-adb shell am broadcast -a android.intent.action.MY_PACKAGE_REPLACED -n $PKG/.Checker
+adb shell am broadcast -a check -n $PKG/.Checker
 sleep 10
 adb logcat -d | grep -E "NorthernWatch|AndroidRuntime|FATAL" > shots/log.txt
+echo "end of log" >> shots/log.txt
 adb shell pidof $PKG || { echo "app is not running"; exit 1; }
 ! grep -q "FATAL EXCEPTION" shots/log.txt

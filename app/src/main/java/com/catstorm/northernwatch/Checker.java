@@ -42,6 +42,7 @@ public class Checker extends BroadcastReceiver {
                     + "&longitude=" + p.getFloat("lon", -0.40f) + "&current=cloud_cover";
             cloud = new JSONObject(Net.get(url)).getJSONObject("current").getInt("cloud_cover");
         } catch (Exception e) { android.util.Log.w("NorthernWatch", e); }
+        android.util.Log.i("NorthernWatch", "check: level " + level + " cloud " + cloud);
         if (!Rules.notify(level, wanted, p.getBoolean("cloudFilter", true), cloud, last, since)) return;
         String[] titles = {"", "Yellow: minor geomagnetic activity", "Amber alert: possible aurora", "Red alert: aurora likely"};
         String text = "Look north from a dark spot." + (cloud < 0 ? "" : " Cloud at " + p.getString("town", "Scarborough") + " " + cloud + "%.");
