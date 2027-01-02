@@ -95,7 +95,10 @@ public class MainActivity extends Activity {
 
         @JavascriptInterface
         public void allowBackground() {
-            startActivity(new Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS, Uri.parse("package:" + getPackageName())));
+            // Android shows nothing if this is already allowed, so open the app's own settings page instead.
+            boolean on = getSystemService(PowerManager.class).isIgnoringBatteryOptimizations(getPackageName());
+            startActivity(new Intent(on ? Settings.ACTION_APPLICATION_DETAILS_SETTINGS : Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS,
+                    Uri.parse("package:" + getPackageName())));
         }
 
         @JavascriptInterface

@@ -287,7 +287,7 @@ function drawSettings(){
  S=JSON.parse(A.settings());
  document.querySelectorAll('[data-k]').forEach(b=>b.classList.toggle('on',S[b.dataset.k]));
  $('townName').textContent=S.town+' ›';
- $('bat').textContent=S.batteryOk?'Allowed':'Allow ›';
+ $('bat').textContent=S.batteryOk?'✓ On ›':'Turn on ›';
  $('notifRow').style.display=S.notifyOk?'none':'flex';
 }
 document.querySelectorAll('[data-k]').forEach(b=>b.onclick=()=>{A.flag(b.dataset.k,!S[b.dataset.k]);drawSettings();});
